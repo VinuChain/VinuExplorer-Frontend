@@ -18531,10 +18531,10 @@ pg-types@^4.0.1:
     postgres-interval "^3.0.0"
     postgres-range "^1.1.1"
 
-phoenix@^1.6.15:
-  version "1.8.19"
-  resolved "https://registry.yarnpkg.com/phoenix/-/phoenix-1.8.19.tgz#5ecbd64cf782dc80bb0e5746251e9f5611a84298"
-  integrity sha512-sHm1ecGxB5nLTPWy4/zpuN/HIhr5cgRpclPLhw2FARqaH1elLMpG5zzb897zVaSqik5jMeMfsXy/qxu7OHQf+A==
+phoenix@~1.6.17:
+  version "1.6.18"
+  resolved "https://registry.yarnpkg.com/phoenix/-/phoenix-1.6.18.tgz#d88c3c55ba8408411de69edea3042e291936b61f"
+  integrity sha512-ZT0ugixjuTVyuZDko6/A9V4xqEbxfR5u7F9tKNwGrkyx/ZCiPPzkzYU3h3DIi/3TkuDUkgpqqFjZkwf7/hp1Sg==
 
 picocolors@^1.0.0:
   version "1.1.0"

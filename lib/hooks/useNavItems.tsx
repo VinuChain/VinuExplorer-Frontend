@@ -261,20 +261,17 @@ export default function useNavItems(): ReturnType {
     ].filter(Boolean);
 
     // Mainnet-only dapps (chain 207, see docs/FORK.md); testnet has no deployment to link to.
-    const validatorsNavItems = config.chain.id === '207' ? [
-      {
-        text: 'Validators',
-        url: 'https://validator.v9000.dev/',
-        icon: 'validator',
-        isActive: false,
-      },
-      {
-        text: 'Staking',
-        url: 'https://stake.vinu.cash/',
-        icon: 'payment_link',
-        isActive: false,
-      },
-    ] : [];
+    const stakingNavItem: NavItem | null = config.chain.id === '207' ? {
+      text: 'Staking',
+      url: 'https://www.vinuchain.org/staking',
+      icon: 'payment_link',
+    } : null;
+
+    const validatorsExternalNavItem: NavItem | null = config.chain.id === '207' ? {
+      text: 'Validators',
+      url: 'https://validator.v9000.dev/',
+      icon: 'validator',
+    } : null;
 
     const statsNavItem = (() => {
       const uptimeItem = {
@@ -368,12 +365,8 @@ export default function useNavItems(): ReturnType {
         isActive: tokensNavItems.flat().some(item => isInternalItem(item) && item.isActive),
         subItems: tokensNavItems,
       },
-      validatorsNavItems.length > 0 ? {
-        text: 'Validators',
-        icon: 'validator',
-        isActive: false,
-        subItems: validatorsNavItems,
-      } : null,
+      stakingNavItem,
+      validatorsExternalNavItem,
       marketplaceFeature.isEnabled ? {
         text: marketplaceFeature.titles.menu_item,
         nextRoute: { pathname: '/apps' as const },

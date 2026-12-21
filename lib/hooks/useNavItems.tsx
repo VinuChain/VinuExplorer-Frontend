@@ -320,15 +320,18 @@ export default function useNavItems(): ReturnType {
       isActive: pathname.startsWith('/api-docs'),
     } : null;
 
+    const verifyContractNavItem: NavItem = config.features.opSuperchain.isEnabled ? {
+      text: 'Verify contract',
+      url: 'https://vera.blockscout.com',
+      icon: 'verified',
+    } : {
+      text: 'Verify contract',
+      nextRoute: { pathname: '/contract-verification' as const },
+      icon: 'verified',
+      isActive: pathname.startsWith('/contract-verification'),
+    };
+
     const otherNavItems: Array<NavItem> | Array<Array<NavItem>> = [
-      config.features.opSuperchain.isEnabled ? {
-        text: 'Verify contract',
-        url: 'https://vera.blockscout.com',
-      } : {
-        text: 'Verify contract',
-        nextRoute: { pathname: '/contract-verification' as const },
-        isActive: pathname.startsWith('/contract-verification'),
-      },
       config.features.gasTracker.isEnabled && {
         text: 'Gas tracker',
         nextRoute: { pathname: '/gas-tracker' as const },
@@ -375,6 +378,7 @@ export default function useNavItems(): ReturnType {
       } : null,
       statsNavItem,
       apiNavItem,
+      verifyContractNavItem,
       {
         text: 'Other',
         icon: 'gear',

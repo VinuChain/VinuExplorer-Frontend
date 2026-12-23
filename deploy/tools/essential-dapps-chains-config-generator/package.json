@@ -9,7 +9,7 @@
     "dev": "./dev.sh"
   },
   "dependencies": {
-    "es-toolkit": "1.39.10",
+    "es-toolkit": "1.53.1",
     "viem": "2.38.6"
   },
   "devDependencies": {

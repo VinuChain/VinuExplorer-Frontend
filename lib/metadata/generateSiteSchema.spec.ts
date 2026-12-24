@@ -25,7 +25,7 @@ describe('generateSiteSchema', () => {
       expect(org?.url).toBe('https://mainnet.vinuexplorer.org');
       expect((org as { sameAs?: Array<string> }).sameAs).toContain('https://www.vinuchain.org');
       expect((org as { sameAs?: Array<string> }).sameAs).toContain('https://vinuchain.vinuswap.org');
-      expect((org as { sameAs?: Array<string> }).sameAs).toContain('https://www.vinufinance.app');
+      expect((org as { sameAs?: Array<string> }).sameAs?.some((link) => link.includes('vinufinance.app'))).toBe(false);
       expect((org as { sameAs?: Array<string> }).sameAs).toContain('https://vinu.org');
     });
 

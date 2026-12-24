@@ -8,7 +8,6 @@ import config from 'configs/app';
 const SAME_AS_LINKS = [
   'https://www.vinuchain.org',
   'https://vinuchain.vinuswap.org',
-  'https://www.vinufinance.app',
   'https://vinu.org',
 ];
 

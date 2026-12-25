@@ -21,7 +21,14 @@ vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => <div dat
 vi.mock('toolkit/hooks/useDisclosure', () => ({ useDisclosure: () => ({ open: false }) }));
 vi.mock('./NftFallback', () => ({ 'default': () => <div data-testid="placeholder"/> }));
 vi.mock('./NftHtml', () => ({ 'default': () => null }));
-vi.mock('./NftImage', () => ({ 'default': ({ src }: { src: string }) => <div data-testid="image">{ src }</div> }));
+vi.mock('./NftImage', () => {
+  // The real one reports that the image has loaded, which ends the loading state
+  const NftImage = ({ src, onLoad }: { src: string; onLoad: () => void }) => {
+    React.useEffect(onLoad, [ onLoad ]);
+    return <div data-testid="image">{ src }</div>;
+  };
+  return { 'default': NftImage };
+});
 vi.mock('./NftMediaFullscreenModal', () => ({ 'default': () => null }));
 vi.mock('./NftVideo', () => ({ 'default': ({ src }: { src: string }) => <div data-testid="video">{ src }</div> }));
 

@@ -38,7 +38,8 @@ const LinkTextTooltipStory = ({ count = 1, hasOwnDescription, textComesLater, in
             <span>icon</span>{ ' ' }
             { hasText && (
               <LinkTextTooltip
-                content={ `full text ${ index }` }
+                // an element of its own, so that a test can tell it from the hidden description
+                content={ <span>{ `full text ${ index }` }</span> }
                 description={ `full text ${ index }` }
                 disabled={ isDisabled }
                 interactive={ interactive }

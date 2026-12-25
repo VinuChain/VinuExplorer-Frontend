@@ -15,7 +15,10 @@ const getText = (page: Page) => page.getByText('text', { exact: true });
 const getLink = (page: Page) => page.getByRole('link');
 const getButton = (page: Page, name: 'Add' | 'Remove' | 'Enable' | 'Disable') => page.getByRole('button', { name });
 const getTooltip = (page: Page) => page.getByRole('tooltip');
-const getTooltipOf = (page: Page, index: number) => getTooltip(page).filter({ hasText: `full text ${ index }` });
+// by the text that it shows: it can also have a hidden one, which describes the link to a screen reader
+const getTooltipOf = (page: Page, index: number) => getTooltip(page).filter({
+  has: page.getByText(`full text ${ index }`, { exact: true }).filter({ visible: true }),
+});
 
 // an event without a press, so the focus stays where it is and nothing else closes the tooltip
 const clickWithoutPress = (page: Page, name: Parameters<typeof getButton>[1]) => getButton(page, name).dispatchEvent('click');
@@ -84,6 +87,9 @@ test.describe('mouse and keyboard', () => {
     await expect(page.getByRole('link')).toHaveCount(300);
 
     await expect.poll(() => getCounts(page)).toEqual({ listeners: 1, layoutReads: 0 });
+    // and it stays like this
+    await page.waitForTimeout(SETTLE_MS);
+    expect(await getCounts(page)).toEqual({ listeners: 1, layoutReads: 0 });
 
     await page.keyboard.press('Tab');
     await expect(getTooltipOf(page, 0)).toBeVisible();
@@ -209,6 +215,8 @@ test.describe('mouse and keyboard', () => {
       await sendEvents(page, [ 'mouse over', 'mouse move' ]);
       await page.keyboard.press('Tab');
       await expect(getButton(page, 'Remove')).toBeFocused();
+      // a tooltip that closes is still visible during its animation
+      await page.waitForTimeout(SETTLE_MS);
       await expect(getTooltip(page)).toBeVisible();
       await scrollPage(page);
       await expect(getTooltip(page)).toBeHidden();

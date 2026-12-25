@@ -149,6 +149,9 @@ test.describe('keyboard focus on a link', () => {
     await expect(getLink(page)).toHaveCount(300);
 
     await expect.poll(() => getCounts(page)).toEqual({ listeners: 1, layoutReads: 0 });
+    // and it stays like this
+    await page.waitForTimeout(SETTLE_MS);
+    expect(await getCounts(page)).toEqual({ listeners: 1, layoutReads: 0 });
 
     await page.keyboard.press('Tab');
     await expect(getTooltip(page)).toBeVisible();

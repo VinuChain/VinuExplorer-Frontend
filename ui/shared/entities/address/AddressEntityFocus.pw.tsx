@@ -27,6 +27,10 @@ const getLink = (page: Page, name: string) => page.getByRole('link', { name });
 const getNextButton = (page: Page) => page.getByRole('button', { name: 'Next' });
 const getTooltip = (page: Page) => page.getByRole('tooltip');
 
+// While the link has the focus, the tooltip also has a hidden text, which describes the link to a screen reader.
+// Playwright finds hidden text too, so a test of what the tooltip shows has to leave it out.
+const SHOWN = { useInnerText: true };
+
 const getCutText = (page: Page, text: string) => getLink(page, text).getByText(text, { exact: true });
 
 const isCut = (page: Page, text: string) => getCutText(page, text).evaluate(({ parentElement }) => (
@@ -56,8 +60,8 @@ test.describe('a name', () => {
 
     await getLink(page, NAME).hover();
     await expect(getTooltip(page)).toBeVisible();
-    await expect(getTooltip(page)).toContainText(NAME);
-    await expect(getTooltip(page)).toContainText(addressMock.hash);
+    await expect(getTooltip(page)).toContainText(NAME, SHOWN);
+    await expect(getTooltip(page)).toContainText(addressMock.hash, SHOWN);
   });
 
   test('keyboard focus shows the same as hover', async({ render, page }) => {
@@ -66,8 +70,8 @@ test.describe('a name', () => {
     await page.keyboard.press('Tab');
     await expect(getLink(page, NAME)).toBeFocused();
     await expect(getTooltip(page)).toBeVisible();
-    await expect(getTooltip(page)).toContainText(NAME);
-    await expect(getTooltip(page)).toContainText(addressMock.hash);
+    await expect(getTooltip(page)).toContainText(NAME, SHOWN);
+    await expect(getTooltip(page)).toContainText(addressMock.hash, SHOWN);
   });
 
   test('a screen reader gets the address with the link', async({ render, page }) => {
@@ -158,7 +162,7 @@ test.describe('a proxy contract', () => {
     await page.keyboard.press('Tab');
     await expect(getLink(page, IMPLEMENTATION_NAME)).toBeFocused();
     await expect(getTooltip(page)).toBeVisible();
-    await expect(getTooltip(page)).toContainText(`Implementation (${ IMPLEMENTATION_NAME })`);
+    await expect(getTooltip(page)).toContainText(`Implementation (${ IMPLEMENTATION_NAME })`, SHOWN);
   });
 
   test('a screen reader gets one sentence with the full addresses', async({ render, page }) => {
@@ -208,7 +212,7 @@ test.describe('a proxy contract', () => {
     // the tooltip is already visible while it is in the page corner, before it gets its position below the name
     await expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(SPACE_ABOVE);
 
-    await page.getByText('Proxy contract').click();
+    await getTooltip(page).getByText('Proxy contract').filter({ visible: true }).click();
     await expect(getLink(page, IMPLEMENTATION_NAME)).not.toBeFocused();
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeVisible();
@@ -233,7 +237,7 @@ test.describe('a proxy contract', () => {
       await getCutText(page, LONG_NAME).hover(AT_START);
       await page.waitForTimeout(SETTLE_MS);
       expect(await getTooltipsWithoutProxy(page)).toEqual([]);
-      await expect(getTooltip(page)).toContainText(`Implementation (${ LONG_NAME })`);
+      await expect(getTooltip(page)).toContainText(`Implementation (${ LONG_NAME })`, SHOWN);
     });
 
     test('hover leaves the tooltip open that the keyboard focus has opened', async({ render, page }) => {
@@ -246,7 +250,7 @@ test.describe('a proxy contract', () => {
       await expect.poll(() => isCut(page, LONG_NAME)).toBe(true);
 
       await page.keyboard.press('Tab');
-      await expect(getTooltip(page)).toContainText(`Implementation (${ LONG_NAME })`);
+      await expect(getTooltip(page)).toContainText(`Implementation (${ LONG_NAME })`, SHOWN);
       await getCutText(page, LONG_NAME).hover(AT_START);
       await page.waitForTimeout(SETTLE_MS);
       expect(await getTooltipsWithoutProxy(page)).toEqual([]);
@@ -275,8 +279,8 @@ test.describe('a proxy contract', () => {
       await expect.poll(() => isCut(page, longTag)).toBe(true);
 
       await page.keyboard.press('Tab');
-      await expect(getTooltip(page)).toContainText('Proxy contract');
-      await expect(getTooltip(page)).toContainText(longTag);
+      await expect(getTooltip(page)).toContainText('Proxy contract', SHOWN);
+      await expect(getTooltip(page)).toContainText(longTag, SHOWN);
     });
   });
 });

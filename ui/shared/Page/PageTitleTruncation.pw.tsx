@@ -114,6 +114,8 @@ test.describe('tap', () => {
     const sendFont = await addLateFont(page);
     await render(<PageTitleTruncationStory font={ LATE_FONT } titles={ [ SHORT_TITLE ] }/>);
 
+    // a tap before the title is measured would open nothing in any case
+    await page.waitForTimeout(SETTLE_MS);
     await page.getByRole('heading').tap();
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeHidden();
@@ -176,6 +178,8 @@ test.describe('mouse', () => {
   test('a title that fits has no tooltip', async({ render, page }) => {
     await render(<PageTitleTruncationStory font={ FALLBACK_FONT } titles={ [ SHORT_TITLE ] }/>);
 
+    // a hover before the title is measured would open nothing in any case
+    await page.waitForTimeout(SETTLE_MS);
     await page.getByRole('heading').hover();
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeHidden();

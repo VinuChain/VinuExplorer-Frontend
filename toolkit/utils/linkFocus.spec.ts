@@ -96,8 +96,9 @@ describe('a page with hundreds of texts', () => {
     expect(countFocusListeners(add)).toBe(2);
   });
 
-  it('measures nothing before a link gets the focus, and then only the text of that link', () => {
+  it('measures nothing before a link gets the focus, and then only the text of that link', async() => {
     const texts = Array.from({ length: COUNT }, (_, index) => addText(get(`text-${ index }`)));
+    await settle();
     expect(readLayout).not.toHaveBeenCalled();
 
     focusByKeyboard(get('link-150'));

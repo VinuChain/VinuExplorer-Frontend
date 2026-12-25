@@ -322,6 +322,7 @@ const START_EVENTS = {
   'opened by a mouse click': [ 'mouse over', 'mouse down', 'mouse up', 'mouse click', 'wait', 'mouse down', 'mouse up', 'mouse click' ],
   'opened by a tap': [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click' ],
   'opened by the focus': [ 'focus' ],
+  'opened by the focus after Escape has closed it for the mouse': [ 'mouse over', 'wait', 'escape', 'wait', 'focus' ],
 };
 
 interface PointerCase {
@@ -537,9 +538,9 @@ const POINTER_CASES: Array<PointerCase> = [
 // In a link, the mouse holds the tooltip open when the focus leaves. These are the mice that must not.
 const LINK_ONLY_CASES: Array<PointerCase> = [
   {
-    start: 'opened by a hover',
-    name: 'Escape closes it, then the focus opens it and leaves',
-    events: [ 'escape', 'wait', 'focus', 'wait', 'blur' ],
+    start: 'opened by the focus after Escape has closed it for the mouse',
+    name: 'the focus leaves',
+    events: [ 'blur' ],
     isOpen: false,
   },
   {

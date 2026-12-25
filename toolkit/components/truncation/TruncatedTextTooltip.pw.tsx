@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import React from 'react';
 
 import { test, expect } from 'playwright/lib';
 
-import { TruncatedTextTooltipStory } from './TruncatedTextTooltipStory';
+import { TruncatedTextTooltipOwnPropsStory, TruncatedTextTooltipStory } from './TruncatedTextTooltipStory';
 
 const NARROW = { width: 300, height: 200 };
 const WIDE = { width: 1200, height: 200 };
@@ -19,14 +19,22 @@ test.beforeEach(({ page }) => page.mouse.move(OUTSIDE.x, OUTSIDE.y));
 const getText = (page: Page) => page.getByRole('button', { name: 'a long text' });
 const getTooltip = (page: Page) => page.getByRole('tooltip');
 
-const moveIntoTooltip = async(page: Page) => {
-  // the tooltip is already visible while it is in the page corner, before it gets its position below the text
-  await expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(80);
-  const box = await getTooltip(page).boundingBox();
+const getBox = async(locator: Locator) => {
+  const box = await locator.boundingBox();
   if (!box) {
-    throw new Error('Tooltip has no box');
+    throw new Error('Element has no box');
   }
-  await page.mouse.move(box.x + 12, box.y + box.height / 2, { steps: 5 });
+  return box;
+};
+
+// the tooltip is already visible while it is in the page corner, before it gets its position below the text
+const waitForPosition = (page: Page) => expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(80);
+
+// in one step: the pointer leaves the text and enters the tooltip in the same event, so the speed of the machine does not matter
+const moveIntoTooltip = async(page: Page) => {
+  await waitForPosition(page);
+  const box = await getBox(getTooltip(page));
+  await page.mouse.move(box.x + 12, box.y + box.height / 2);
 };
 
 test('keyboard focus stays on the same element when the tooltip opens', async({ render, page }) => {
@@ -97,6 +105,173 @@ test('the pointer can move into an interactive tooltip and back', async({ render
 
   await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
   await expect(getTooltip(page)).toBeHidden();
+});
+
+test('an interactive tooltip stays open while the pointer crosses the gap below the text', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+
+  await getText(page).hover({ position: { x: 5, y: 5 } });
+  await expect(getTooltip(page)).toBeVisible();
+
+  // The page itself times the crossing: its timers run in the order they are due,
+  // so the 50 ms in the gap always end before the 100 ms close delay, on a slow machine too.
+  const stateInGap = await getTooltip(page).evaluate(async(tooltip, text) => {
+    const eventInit = { bubbles: true, pointerType: 'mouse' };
+    text?.dispatchEvent(new PointerEvent('pointerout', eventInit));
+    await new Promise((resolve) => window.setTimeout(resolve, 50));
+    const state = tooltip.getAttribute('data-state');
+    tooltip.dispatchEvent(new PointerEvent('pointerover', eventInit));
+    return state;
+  }, await getText(page).elementHandle());
+  expect(stateInGap).toBe('open');
+
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+});
+
+test('a resize right after the pointer has left the text does not keep an interactive tooltip open', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+
+  await getText(page).hover({ position: { x: 5, y: 5 } });
+  await expect(getTooltip(page)).toBeVisible();
+
+  // the resize is sent while the page handles the pointer event, so it always comes before the end of the close delay
+  await page.evaluate(() => {
+    window.addEventListener('pointerout', () => window.dispatchEvent(new Event('resize')), { once: true });
+  });
+  await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('the focus can move into an interactive tooltip and back, the tooltip closes when the focus leaves both', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+
+  await page.keyboard.press('Tab');
+  await expect(getTooltip(page)).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'details' })).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(getText(page)).toBeFocused();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'details' })).toBeFocused();
+  await page.getByRole('link', { name: 'details' }).blur();
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('Escape inside an interactive tooltip closes it and returns the focus to the text', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+
+  await page.keyboard.press('Tab');
+  await expect(getTooltip(page)).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'details' })).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(getText(page)).toBeFocused();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('Enter on the focused text closes the tooltip and opens it again', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+
+  await page.keyboard.press('Tab');
+  await expect(getTooltip(page)).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(getTooltip(page)).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(getTooltip(page)).toBeVisible();
+  await expect(getText(page)).toBeFocused();
+});
+
+test('a pen tap opens the tooltip and leaves it open, the next one closes it', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+  const box = await getBox(getText(page));
+  const cdp = await page.context().newCDPSession(page);
+  // a pen hovers over the text before it touches it
+  const tapWithPen = async() => {
+    const pen = { x: box.x + 5, y: box.y + 5, pointerType: 'pen' as const };
+    await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseMoved' });
+    await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, force: 0.5 });
+    await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 });
+  };
+
+  await tapWithPen();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await tapWithPen();
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test.describe('text with its own props', () => {
+  test('its pointer and click handlers are called', async({ render, page }) => {
+    await render(<TruncatedTextTooltipOwnPropsStory/>);
+
+    await getText(page).hover({ position: { x: 5, y: 5 } });
+    await expect(getTooltip(page)).toBeVisible();
+    await expect(page.getByText('events: pointerenter', { exact: true })).toBeVisible();
+
+    await getText(page).click({ position: { x: 5, y: 5 } });
+    await expect(getTooltip(page)).toBeHidden();
+    await expect(page.getByText('events: pointerenter,click', { exact: true })).toBeVisible();
+
+    await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+    await expect(page.getByText('events: pointerenter,click,pointerleave', { exact: true })).toBeVisible();
+  });
+
+  test('its ref is attached once', async({ render, page }) => {
+    await render(<TruncatedTextTooltipOwnPropsStory/>);
+    await expect(getText(page)).toHaveAttribute('data-attached', '1');
+
+    await getText(page).hover({ position: { x: 5, y: 5 } });
+    await expect(getTooltip(page)).toBeVisible();
+    await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+    await expect(getTooltip(page)).toBeHidden();
+    await expect(getText(page)).toHaveAttribute('data-attached', '1');
+  });
+
+  test('its description is joined with the content of the tooltip', async({ render, page }) => {
+    await render(<TruncatedTextTooltipOwnPropsStory/>);
+    await expect(getText(page)).toHaveAccessibleDescription('own hint');
+
+    await getText(page).hover({ position: { x: 5, y: 5 } });
+    await expect(getTooltip(page)).toBeVisible();
+    await expect(getText(page)).toHaveAccessibleDescription(/own hint.*full text/);
+
+    await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+    await expect(getText(page)).toHaveAccessibleDescription('own hint');
+  });
+
+  test('its id is kept, and the tooltip uses it to get its position', async({ render, page }) => {
+    await render(<TruncatedTextTooltipOwnPropsStory/>);
+
+    await getText(page).hover({ position: { x: 5, y: 5 } });
+    await expect(getTooltip(page)).toBeVisible();
+    await expect(getText(page)).toHaveAttribute('id', 'own-id');
+    await waitForPosition(page);
+  });
+
+  test('a click inside an interactive tooltip does not reach a clickable parent', async({ render, page }) => {
+    await render(<TruncatedTextTooltipOwnPropsStory interactive/>);
+
+    await page.keyboard.press('Tab');
+    await expect(getTooltip(page)).toBeVisible();
+    await page.getByText('full text').click({ position: { x: 5, y: 5 } });
+    await page.getByRole('link', { name: 'details' }).click();
+    await expect(getTooltip(page)).toBeHidden();
+
+    // the parent does record a click of its own, and it is the first one
+    await page.getByText('own hint').dispatchEvent('click');
+    await expect(page.getByText('events: parent', { exact: true })).toBeVisible();
+  });
 });
 
 test('a press inside an interactive tooltip keeps it open, a followed link closes it', async({ render, page }) => {

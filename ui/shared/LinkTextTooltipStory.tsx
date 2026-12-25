@@ -7,6 +7,7 @@ interface Props {
   count?: number;
   hasOwnDescription?: boolean;
   textComesLater?: boolean;
+  interactive?: boolean;
 }
 
 const OWN_DESCRIPTION_ID = 'own-description';
@@ -15,7 +16,8 @@ const stayOnPage = (event: React.MouseEvent) => event.preventDefault();
 
 // test story: links with an icon and a text, where only the text has a tooltip
 // the space above keeps them clear of the page corner, where a tooltip is drawn for a moment before it gets its position
-const LinkTextTooltipStory = ({ count = 1, hasOwnDescription, textComesLater }: Props) => {
+// the space below each link is for its tooltip, which would cover the next link
+const LinkTextTooltipStory = ({ count = 1, hasOwnDescription, textComesLater, interactive }: Props) => {
   const [ hasText, setHasText ] = React.useState(!textComesLater);
   const [ isDisabled, setIsDisabled ] = React.useState(false);
 
@@ -31,11 +33,11 @@ const LinkTextTooltipStory = ({ count = 1, hasOwnDescription, textComesLater }: 
   return (
     <Box p={ 2 } pt="80px">
       { Array.from({ length: count }, (_, index) => (
-        <Box key={ index }>
+        <Box key={ index } mb="60px">
           <a href="#target" onClick={ stayOnPage } aria-describedby={ hasOwnDescription ? OWN_DESCRIPTION_ID : undefined }>
             <span>icon</span>{ ' ' }
             { hasText && (
-              <LinkTextTooltip content={ `full text ${ index }` } disabled={ isDisabled }>
+              <LinkTextTooltip content={ `full text ${ index }` } disabled={ isDisabled } interactive={ interactive }>
                 <span>text</span>
               </LinkTextTooltip>
             ) }

@@ -19,6 +19,24 @@ const getTooltip = (page: Page) => page.getByRole('tooltip');
 // an event without a press, so the focus stays where it is and nothing else closes the tooltip
 const clickWithoutPress = (page: Page, name: Parameters<typeof getButton>[1]) => getButton(page, name).dispatchEvent('click');
 
+// Under Playwright a tooltip stays for 10 seconds after the pointer has left. This gives it the time of the app; call it before the render.
+const setCloseDelayOfApp = (page: Page) => page.evaluate(() => {
+  const startTimer = window.setTimeout;
+  Object.assign(window, {
+    setTimeout: (handler: (...args: Array<unknown>) => void, delay?: number, ...args: Array<unknown>) => (
+      startTimer(() => handler(...args), delay === 10_000 ? 100 : delay)
+    ),
+  });
+});
+
+// the page itself sends the events to the first text, so the browser adds none of its own; an event is written as "<pointer type> <action>"
+const sendEvents = (page: Page, events: Array<string>) => getText(page).first().evaluate((text, list) => {
+  list.forEach((event) => {
+    const [ pointerType, action ] = event.split(' ');
+    text.dispatchEvent(new PointerEvent(`pointer${ action }`, { bubbles: true, pointerType }));
+  });
+}, events);
+
 // counts the moments when the link names an element that is not in the page; call it before the render
 const startWatchingDescription = (page: Page) => page.evaluate(() => {
   const moments = { described: 0, broken: 0 };
@@ -145,6 +163,143 @@ test.describe('mouse and keyboard', () => {
       await page.waitForTimeout(SETTLE_MS);
       await expect(getLink(page)).toBeFocused();
       await expect(getTooltip(page)).toBeHidden();
+    });
+  });
+
+  test.describe('a tooltip that the keyboard focus has opened', () => {
+    test('stays open when a mouse passes over the text, and Escape closes it', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      await getText(page).hover();
+      await page.mouse.move(1000, 600);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+      await expect(getLink(page)).toHaveAccessibleDescription('full text 0');
+
+      await page.keyboard.press('Escape');
+      await expect(getTooltip(page)).toBeHidden();
+      await expect(getLink(page)).toBeFocused();
+    });
+
+    test('stays open when the mouse that was there before the focus leaves, until the focus leaves too', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await getText(page).hover();
+      await expect(getTooltip(page)).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(getLink(page)).toHaveAccessibleDescription('full text 0');
+      await page.mouse.move(1000, 600);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('stays open when the focus comes right after the mouse has left', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await sendEvents(page, [ 'mouse over', 'mouse move' ]);
+      await expect(getTooltip(page)).toBeVisible();
+      // the page itself times the focus: its timers run in the order they are due, so the focus always comes before the end of the close delay
+      await getText(page).evaluate(async(text) => {
+        text.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, pointerType: 'mouse' }));
+        await new Promise((resolve) => window.setTimeout(resolve, 50));
+        text.closest('a')?.focus();
+      });
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+      await expect(getLink(page)).toHaveAccessibleDescription('full text 0');
+
+      await page.keyboard.press('Escape');
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('stays open when a mouse passes over the tooltip, until a press inside has taken the focus', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory interactive/>);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      // the tooltip is already visible while it is in the page corner, before it gets its position below the text
+      await expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(80);
+      await getTooltip(page).hover();
+      await page.mouse.move(1000, 600);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+
+      await getTooltip(page).click();
+      await expect(getLink(page)).not.toBeFocused();
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+      await page.mouse.move(1000, 600);
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('closes when the mouse goes from the text to another one', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory count={ 2 }/>);
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await getText(page).first().hover();
+      await getText(page).last().hover();
+      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
+      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+    });
+
+    test('closes when the mouse passes over the text and comes to another one later', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory count={ 2 }/>);
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await getText(page).first().hover();
+      await page.mouse.move(1000, 600);
+      await page.waitForTimeout(SETTLE_MS);
+      await getText(page).last().hover();
+      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
+      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+    });
+
+    test('closes when the mouse passes over the text, a finger touches it, and then the mouse comes to another one', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory count={ 2 }/>);
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await getText(page).first().hover();
+      await page.mouse.move(1000, 600);
+      await page.waitForTimeout(SETTLE_MS);
+      await sendEvents(page, [ 'touch over', 'touch out' ]);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await getText(page).last().hover();
+      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
+      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+    });
+
+    test('closes when the mouse comes to another one, also if it had left the text while the tooltip was closed', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory count={ 2 }/>);
+
+      await getText(page).first().hover();
+      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+      await page.mouse.move(1000, 600);
+
+      await page.keyboard.press('Tab');
+      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await getText(page).last().hover();
+      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
+      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
     });
   });
 

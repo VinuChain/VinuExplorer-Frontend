@@ -58,6 +58,37 @@ test.describe('keyboard focus on a link', () => {
     await expect(getLink(page)).toBeFocused();
   });
 
+  test('keeps the tooltip open when a mouse passes over the text', async({ render, page }) => {
+    await render(<TruncatedTextLinkStory texts={ [ LONG_TEXT ] }/>);
+
+    await page.keyboard.press('Tab');
+    await expect(getTooltip(page)).toBeVisible();
+    await getTextInLink(page).hover(AT_START);
+    await page.mouse.move(1000, 600);
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(getNextButton(page)).toBeFocused();
+    await expect(getTooltip(page)).toBeHidden();
+  });
+
+  test('keeps the tooltip open when the mouse that has opened it leaves', async({ render, page }) => {
+    await render(<TruncatedTextLinkStory texts={ [ LONG_TEXT ] }/>);
+
+    await getTextInLink(page).hover(AT_START);
+    await expect(getTooltip(page)).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(getLink(page)).toBeFocused();
+    await page.mouse.move(1000, 600);
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    await expect(getNextButton(page)).toBeFocused();
+    await expect(getTooltip(page)).toBeHidden();
+  });
+
   test('shows only the first text that is cut', async({ render, page }) => {
     await render(<TruncatedTextLinkStory texts={ [ SHORT_TEXT, LONG_TEXT, OTHER_LONG_TEXT ] }/>);
 

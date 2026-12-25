@@ -512,7 +512,7 @@ const POINTER_CASES: Array<PointerCase> = [
     start: 'opened by the focus',
     name: 'the mouse enters and leaves',
     events: [ 'mouse over', 'mouse out' ],
-    isOpen: false,
+    isOpen: true,
   },
 ];
 
@@ -733,6 +733,20 @@ test('a press inside an interactive tooltip keeps it open, a followed link close
 
   await page.getByRole('link', { name: 'details' }).click();
   await expect(page).toHaveURL(/#details$/);
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('a press inside an interactive tooltip takes the focus from the text, so the tooltip closes when the pointer leaves', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+
+  await page.keyboard.press('Tab');
+  await expect(getTooltip(page)).toBeVisible();
+  await page.getByText('full text').click({ position: { x: 5, y: 5 } });
+  await expect(getText(page)).not.toBeFocused();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
   await expect(getTooltip(page)).toBeHidden();
 });
 

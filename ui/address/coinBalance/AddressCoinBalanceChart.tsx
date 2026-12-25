@@ -14,10 +14,11 @@ interface Props {
   addressHash: string;
   tokenFilter: string;
   token?: TokenInfo;
+  isTokenPending?: boolean;
   isQueryEnabled?: boolean;
 }
 
-const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isQueryEnabled = true }: Props) => {
+const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isTokenPending, isQueryEnabled = true }: Props) => {
   // The parent turns this off while an address-like route is still being resolved or redirected.
   const { data, isPending, isError } = useApiQuery('general:address_coin_balance_chart', {
     pathParams: { hash: addressHash },
@@ -34,7 +35,7 @@ const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isQueryEnabl
     const items: AddressCoinBalanceHistoryChart['items'] = Array.isArray(data) ?
       data as AddressCoinBalanceHistoryChart['items'] :
       data.items;
-    const decimals = Number(token?.decimals ?? config.chain.currency.decimals);
+    const decimals = token ? Number(token.decimals ?? 0) : config.chain.currency.decimals;
     const units = token?.symbol || currencyUnits.ether;
 
     return [
@@ -56,7 +57,7 @@ const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isQueryEnabl
       isError={ isError }
       title="Balances"
       charts={ charts }
-      isLoading={ isPending }
+      isLoading={ isPending || Boolean(isTokenPending) }
       h="300px"
       emptyText={ !Array.isArray(data) && data?.days ? `Insufficient data for the past ${ data.days } days` : undefined }
     />

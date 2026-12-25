@@ -28,7 +28,7 @@ type Props = AddressCoinBalanceHistoryItem & {
 };
 
 const AddressCoinBalanceTableItem = (props: Props) => {
-  const decimals = Number(props.token?.decimals ?? WEI_DECIMALS);
+  const decimals = props.token ? Number(props.token.decimals ?? 0) : WEI_DECIMALS;
   const deltaBn = BigNumber(props.delta).div(BigNumber(10).pow(decimals));
   const isPositiveDelta = deltaBn.gte(ZERO);
   const ticker = props.token?.symbol || currencyUnits.ether;

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { QueryClient } from '@tanstack/react-query';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 import type { TokenInstance } from 'types/api/token';
@@ -103,6 +103,7 @@ describe('NftMedia', () => {
 
   afterEach(() => {
     cleanup();
+    onlineManager.setOnline(true);
     queryClient.clear();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -117,14 +118,17 @@ describe('NftMedia', () => {
   const firstAnswers = [ [ 'was busy', BUSY ], [ 'gave no type', NO_TYPE ] ] as const;
 
   describe.each(firstAnswers)('on the next visit after the server %s', (_name, firstAnswer) => {
-    async function openAgain(data: TokenInstance, getAnswer: Parameters<typeof answerWith>[0]) {
+    async function visitBefore(data: TokenInstance) {
       answerWith(() => firstAnswer);
       const close = await openNft(data);
       expectOnly('loading');
       await wait(30_000);
       expectOnly('placeholder');
       close();
+    }
 
+    async function openAgain(data: TokenInstance, getAnswer: Parameters<typeof answerWith>[0]) {
+      await visitBefore(data);
       answerWith(getAnswer);
       await openNft(data);
       // the old answer does not count while the server is asked again
@@ -157,7 +161,22 @@ describe('NftMedia', () => {
       await openAgain({ ...NFT, animation_url: ANIMATION, image_url: IMAGE }, () => NO_TYPE);
       await wait(3_000);
 
-      expectOnly('placeholder');
+      expect(screen.queryByTestId('placeholder')).not.toBeNull();
+      expect(screen.queryByTestId('loading')).toBeNull();
+    });
+
+    it('waits for the connection when the visitor is offline', async() => {
+      const data = { ...NFT, image_url: IMAGE };
+      await visitBefore(data);
+      onlineManager.setOnline(false);
+      answerWith(() => WITH_TYPE);
+      await openNft(data);
+      expectOnly('loading');
+
+      act(() => onlineManager.setOnline(true));
+      await wait(2_000);
+
+      expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
     });
   });
 

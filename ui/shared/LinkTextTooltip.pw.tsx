@@ -15,6 +15,7 @@ const getText = (page: Page) => page.getByText('text', { exact: true });
 const getLink = (page: Page) => page.getByRole('link');
 const getButton = (page: Page, name: 'Add' | 'Remove' | 'Enable' | 'Disable') => page.getByRole('button', { name });
 const getTooltip = (page: Page) => page.getByRole('tooltip');
+const getTooltipOf = (page: Page, index: number) => getTooltip(page).filter({ hasText: `full text ${ index }` });
 
 // an event without a press, so the focus stays where it is and nothing else closes the tooltip
 const clickWithoutPress = (page: Page, name: Parameters<typeof getButton>[1]) => getButton(page, name).dispatchEvent('click');
@@ -85,10 +86,10 @@ test.describe('mouse and keyboard', () => {
     await expect.poll(() => getCounts(page)).toEqual({ listeners: 1, layoutReads: 0 });
 
     await page.keyboard.press('Tab');
-    await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+    await expect(getTooltipOf(page, 0)).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
-    await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+    await expect(getTooltipOf(page, 1)).toBeVisible();
+    await expect(getTooltipOf(page, 0)).toBeHidden();
     expect((await getCounts(page)).listeners).toBe(1);
   });
 
@@ -373,11 +374,11 @@ test.describe('mouse and keyboard', () => {
       await render(<LinkTextTooltipStory count={ 2 }/>);
 
       await page.keyboard.press('Tab');
-      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeVisible();
       await getText(page).first().hover();
       await getText(page).last().hover();
-      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
-      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+      await expect(getTooltipOf(page, 1)).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeHidden();
     });
 
     test('closes when the mouse passes over the text and comes to another one later', async({ render, page }) => {
@@ -385,13 +386,13 @@ test.describe('mouse and keyboard', () => {
       await render(<LinkTextTooltipStory count={ 2 }/>);
 
       await page.keyboard.press('Tab');
-      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeVisible();
       await getText(page).first().hover();
       await page.mouse.move(1000, 600);
       await page.waitForTimeout(SETTLE_MS);
       await getText(page).last().hover();
-      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
-      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+      await expect(getTooltipOf(page, 1)).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeHidden();
     });
 
     test('closes when the mouse passes over the text, a finger touches it, and then the mouse comes to another one', async({ render, page }) => {
@@ -399,16 +400,16 @@ test.describe('mouse and keyboard', () => {
       await render(<LinkTextTooltipStory count={ 2 }/>);
 
       await page.keyboard.press('Tab');
-      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeVisible();
       await getText(page).first().hover();
       await page.mouse.move(1000, 600);
       await page.waitForTimeout(SETTLE_MS);
       await sendEvents(page, [ 'touch over', 'touch out' ]);
       await page.waitForTimeout(SETTLE_MS);
-      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeVisible();
       await getText(page).last().hover();
-      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
-      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+      await expect(getTooltipOf(page, 1)).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeHidden();
     });
 
     test('closes when the mouse comes to another one, also if it had left the text while the tooltip was closed', async({ render, page }) => {
@@ -416,16 +417,16 @@ test.describe('mouse and keyboard', () => {
       await render(<LinkTextTooltipStory count={ 2 }/>);
 
       await getText(page).first().hover();
-      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+      await expect(getTooltipOf(page, 0)).toBeHidden();
       await page.mouse.move(1000, 600);
 
       await page.keyboard.press('Tab');
-      await expect(page.getByText('full text 0', { exact: true })).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeVisible();
       await getText(page).last().hover();
-      await expect(page.getByText('full text 1', { exact: true })).toBeVisible();
-      await expect(page.getByText('full text 0', { exact: true })).toBeHidden();
+      await expect(getTooltipOf(page, 1)).toBeVisible();
+      await expect(getTooltipOf(page, 0)).toBeHidden();
     });
   });
 

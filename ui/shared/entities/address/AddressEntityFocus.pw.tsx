@@ -4,6 +4,7 @@ import React from 'react';
 
 import { AddressHighlightProvider } from 'lib/contexts/addressHighlight';
 import * as addressMock from 'mocks/address/address';
+import * as implementationsMock from 'mocks/address/implementations';
 import * as metadataMock from 'mocks/metadata/address';
 import { test, expect } from 'playwright/lib';
 
@@ -73,7 +74,8 @@ test.describe('a name', () => {
     await render(<Box pt={ `${ SPACE_ABOVE }px` }><AddressEntity address={ addressMock.validator }/></Box>);
 
     await page.keyboard.press('Tab');
-    await expect(getLink(page, NAME)).toHaveAccessibleDescription(`${ NAME } ${ addressMock.hash }`);
+    // the name of the link is the name of the address already
+    await expect(getLink(page, NAME)).toHaveAccessibleDescription(addressMock.hash);
     await page.keyboard.press('Tab');
     await expect(getLink(page, NAME)).toHaveAccessibleDescription('');
   });
@@ -157,6 +159,31 @@ test.describe('a proxy contract', () => {
     await expect(getLink(page, IMPLEMENTATION_NAME)).toBeFocused();
     await expect(getTooltip(page)).toBeVisible();
     await expect(getTooltip(page)).toContainText(`Implementation (${ IMPLEMENTATION_NAME })`);
+  });
+
+  test('a screen reader gets one sentence with the full addresses', async({ render, page }) => {
+    await render(<Box pt={ `${ SPACE_ABOVE }px` }><AddressEntity address={ addressMock.contract }/></Box>);
+
+    await page.keyboard.press('Tab');
+    await expect(getTooltip(page)).toBeVisible();
+    await expect(getLink(page, IMPLEMENTATION_NAME)).toHaveAccessibleDescription(
+      `Proxy contract ${ addressMock.contract.name } ${ addressMock.hash }, ` +
+      `implementation: ${ IMPLEMENTATION_NAME } ${ addressMock.contract.implementations?.[0].address_hash }`,
+    );
+    await page.keyboard.press('Tab');
+    await expect(getLink(page, IMPLEMENTATION_NAME)).toHaveAccessibleDescription('');
+  });
+
+  test('a screen reader gets every implementation, and not the name that the link shows', async({ render, page }) => {
+    const [ first, second ] = implementationsMock.multiple;
+    const address = { ...addressMock.contract, implementations: [ first, second ] };
+    await render(<Box pt={ `${ SPACE_ABOVE }px` }><AddressEntity address={ address }/></Box>);
+
+    await page.keyboard.press('Tab');
+    await expect(getTooltip(page)).toBeVisible();
+    await expect(getLink(page, addressMock.contract.name as string)).toHaveAccessibleDescription(
+      `Proxy contract ${ addressMock.hash }, implementations: ${ first.address_hash }, ${ second.name } ${ second.address_hash }`,
+    );
   });
 
   test('without a tooltip stays without it', async({ render, page }) => {

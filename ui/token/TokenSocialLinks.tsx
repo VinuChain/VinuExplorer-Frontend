@@ -30,6 +30,8 @@ const SOCIAL_CONFIG: Array<SocialEntry> = [
   { key: 'linkedin', label: 'LinkedIn', icon: 'social/linkedin_filled' },
   { key: 'facebook', label: 'Facebook', icon: 'social/facebook_filled' },
   { key: 'reddit', label: 'Reddit', icon: 'social/reddit_filled' },
+  { key: 'youtube', label: 'YouTube', icon: 'social/youtube_filled' },
+  { key: 'instagram', label: 'Instagram', icon: 'social/instagram_filled' },
   { key: 'coinmarketcap', label: 'CoinMarketCap', icon: 'social/coinmarketcap' },
   { key: 'coingecko', label: 'CoinGecko', icon: 'social/coingecko' },
 ];

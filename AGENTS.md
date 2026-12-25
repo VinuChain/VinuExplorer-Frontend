@@ -1,0 +1,51 @@
+# Agent guide
+
+VinuExplorer Frontend is a **public** fork of `blockscout/frontend`.
+
+- Fork background, licence and upstream rules: [docs/FORK.md](docs/FORK.md)
+- Setup, tests and pull request steps: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
+
+## Always name the repo
+
+Pull requests, comments and pushes go to `VinuChain/VinuExplorer-Frontend` (`origin`).
+`blockscout/frontend` (`upstream`) is read-only for us: never push to it or open anything
+on it.
+
+- **`gh` picks upstream by default.** In a fork with an `upstream` remote and no default
+  repo set, a bare `gh pr create`, `gh pr view 12` or `gh pr checks` acts on
+  `blockscout/frontend`. Put `-R VinuChain/VinuExplorer-Frontend` on every `gh` command,
+  or use the full pull request URL.
+- **Open pull requests with**
+  `gh pr create -R VinuChain/VinuExplorer-Frontend --base main --head <branch>`.
+  Check that the URL it prints starts with
+  `https://github.com/VinuChain/VinuExplorer-Frontend/`.
+- **Tools without a repo setting** can make the same mistake. T3 Code's
+  `pull_request_create` fails here because it looks for `blockscout/frontend`. Use the
+  `gh` command above, then link the pull request by its URL. This is still an open tool
+  defect: list it as a gap in your report.
+- Issues are turned off in this repo. Report problems to whoever gave you the task.
+- `package.json` still carries upstream's name and homepage on purpose. They don't say
+  where pull requests go.
+
+## Everything here is public
+
+Branch names, commits, pull request text, comments and docs are all public, and an edit or
+a force-push doesn't fully remove them.
+
+- Leave out infrastructure, secrets, unfixed security problems and private tickets.
+- Write only what you have proven. State a rule as a rule. Don't write that the code meets
+  it, or that an audit is complete, unless that was proven for the whole repo.
+
+## Windows
+
+- Build the icon sprite with `bash ./deploy/scripts/build_sprite.sh`. Under Windows,
+  `yarn svg:build-sprite` can exit 0 without building anything, so check that the sprite
+  file was written. The script calls `yarn`, so `yarn` must be on your PATH.
+- `next build` can fail with `EMFILE` (too many open files). If it does, use the
+  "Production build" check on the pull request as the proof, and say so.
+- Install with `HUSKY=0` in a git worktree. Otherwise the install changes
+  `core.hooksPath` for every worktree of the clone.
+- Set `PLAYWRIGHT_SKIP_BROWSER_GC=1` for `playwright install`. Without it, Playwright can
+  delete browser builds that other projects use.
+- In Git Bash, put `MSYS_NO_PATHCONV=1` before `gh api /...`. Otherwise the leading slash
+  turns into a Windows path.

@@ -1,5 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import { httpLogger } from 'nextjs/utils/logger';
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StubServer } from 'vitest/utils/stubServer';
 import { redirectTo, settle, startStubServer } from 'vitest/utils/stubServer';
@@ -70,6 +72,24 @@ describe('fetchProxy', () => {
     expect(result).toMatchObject(rejectedWith(otherHost.origin));
   });
 
+  it('does not follow a redirect to another scheme on the same host and port', async() => {
+    const target = api.origin.replace('http:', 'https:');
+    api.respond = redirectTo(`${ target }/landing`);
+
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`));
+
+    expect(result).toMatchObject(rejectedWith(`redirect to ${ target }`));
+  });
+
+  it('fails at once on a redirect to a URL with a user name', async() => {
+    api.respond = redirectTo(`${ api.origin.replace('//', '//user:secret@') }/next`);
+
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`));
+
+    expect(api.requests).toHaveLength(1);
+    expect(result).toMatchObject(rejectedWith('credentials'));
+  });
+
   it('does not follow a redirect to a data: URL', async() => {
     api.respond = redirectTo('data:application/json,{}');
 
@@ -95,6 +115,44 @@ describe('fetchProxy', () => {
 
     expect(response.status).toBe(200);
     expect(api.requests.map(({ url }) => url)).toEqual([ '/api/account/auth/logout', '/' ]);
+  });
+
+  it('sends the body again on every redirect that keeps the method', async() => {
+    api.respond = (req, res) => req.url === '/third' ? req.pipe(res) : redirectTo(req.url === '/first' ? '/second' : '/third', 307)(req, res);
+
+    const response = await fetchFactory(createRequest())(`${ api.origin }/first`, { method: 'POST', body: '{"a":1}' });
+
+    expect(await response.text()).toBe('{"a":1}');
+    expect(api.requests.map(({ method, url }) => `${ method } ${ url }`)).toEqual([ 'POST /first', 'POST /second', 'POST /third' ]);
+  });
+
+  it.each([ 301, 302, 303 ])('asks for the result of a POST with GET after a %i redirect', async(status) => {
+    api.respond = (req, res) => req.url === '/first' ? redirectTo('/result', status)(req, res) : req.pipe(res);
+
+    const response = await fetchFactory(createRequest())(`${ api.origin }/first`, { method: 'POST', body: '{"a":1}' });
+
+    expect(await response.text()).toBe('');
+    expect(api.requests.map(({ method, url }) => `${ method } ${ url }`)).toEqual([ 'POST /first', 'GET /result' ]);
+  });
+
+  it('does not keep the connection of a redirect open', async() => {
+    const onClose = vi.fn();
+    api.respond = (req, res) => {
+      if (req.url !== '/first') {
+        res.end();
+        return;
+      }
+
+      res.on('close', onClose);
+      res.writeHead(302, { location: '/next' });
+      // more than the socket buffers hold
+      res.end(Buffer.alloc(32 * 1024 * 1024));
+    };
+
+    const response = await fetchFactory(createRequest())(`${ api.origin }/first`);
+
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 3_000 });
   });
 
   it('gives up on a redirect loop within the same API', async() => {
@@ -171,5 +229,8 @@ describe('callers', () => {
     expect(otherHost.requests).toHaveLength(0);
     expect(api.requests).toMatchObject([ { headers: { 'x-forwarded-for': '198.51.100.9' } } ]);
     expect(data).toBeUndefined();
+    expect(httpLogger.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.objectContaining({ message: expect.stringContaining(otherHost.origin) }) }),
+    );
   });
 });

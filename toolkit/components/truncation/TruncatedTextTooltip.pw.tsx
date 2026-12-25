@@ -64,13 +64,17 @@ const getPen = async(page: Page) => {
 // The page itself sends these events to the text, so they always come in this order, and the browser adds none of its own.
 // An event is written as "<pointer> <action>", and "wait" is a pause. "outside" after an event sends it to the page instead of the text.
 // "later" gives it a later time stamp: the component compares only the time stamps of events, so nobody has to wait.
-// "focus" goes to the link if the text is in one.
+// "focus" goes to the link if the text is in one, "blur" takes the focus away again, and "escape" is the key.
 // React calls "onPointerEnter" for "over" and "onPointerLeave" for "out".
 const sendEvents = (page: Page, events: Array<string>) => getText(page).evaluate(async(text, args) => {
   for (const event of args.events) {
     const [ pointer, action, extra ] = event.split(' ');
     if (event === 'focus') {
       (text.closest('a') ?? text).focus();
+    } else if (event === 'blur') {
+      (document.activeElement as HTMLElement).blur();
+    } else if (event === 'escape') {
+      text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     } else if (event !== 'wait') {
       const type = action === 'click' ? action : `pointer${ action }`;
       const pointerType = pointer === 'finger' ? 'touch' : pointer;
@@ -514,6 +518,42 @@ const POINTER_CASES: Array<PointerCase> = [
     events: [ 'mouse over', 'mouse out' ],
     isOpen: true,
   },
+  {
+    start: 'opened by a hover',
+    name: 'the text gets the focus and loses it',
+    events: [ 'focus', 'blur' ],
+    isOpen: false,
+    isOpenInLink: true,
+  },
+  {
+    start: 'opened by the focus',
+    name: 'the mouse enters, then the focus leaves',
+    events: [ 'mouse over', 'blur' ],
+    isOpen: false,
+    isOpenInLink: true,
+  },
+];
+
+// In a link, the mouse holds the tooltip open when the focus leaves. These are the mice that must not.
+const LINK_ONLY_CASES: Array<PointerCase> = [
+  {
+    start: 'opened by a hover',
+    name: 'Escape closes it, then the focus opens it and leaves',
+    events: [ 'escape', 'wait', 'focus', 'wait', 'blur' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by the focus',
+    name: 'the mouse enters, a pen hovers and leaves, then the focus leaves',
+    events: [ 'mouse over', 'pen over', 'pen out', 'blur' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by the focus',
+    name: 'the mouse enters right after a finger has been lifted without a click, then the focus leaves',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'mouse over', 'blur' ],
+    isOpen: false,
+  },
 ];
 
 const playCase = async(page: Page, { start, events }: PointerCase) => {
@@ -541,7 +581,7 @@ POINTER_CASES.forEach((pointerCase) => {
 // A press that gives the link the focus is left out too: that focus is not a visible one, so it opens nothing, but one that a script gives is.
 const LINK_CASES = POINTER_CASES.filter(({ start, events }) => (
   start !== 'opened by a mouse click' && start !== 'opened by a tap' && !(events.includes('pen down') && events.includes('focus'))
-));
+)).concat(LINK_ONLY_CASES);
 
 LINK_CASES.forEach((pointerCase) => {
   const { start, name, isOpen, isOpenInLink = isOpen, interactive } = pointerCase;

@@ -221,6 +221,84 @@ test.describe('mouse and keyboard', () => {
       await expect(getTooltip(page)).toBeHidden();
     });
 
+    test('stays open when the focus moves on and the mouse that was there before is still on the text, until the mouse leaves too', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await getText(page).hover();
+      await expect(getTooltip(page)).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(getLink(page)).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+      await expect(getLink(page)).toHaveAccessibleDescription('');
+
+      await page.mouse.move(1000, 600);
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('stays open when the focus moves on and a mouse that has come later is still on the text, until the mouse leaves too', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      await sendEvents(page, [ 'mouse over', 'mouse move' ]);
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+
+      await sendEvents(page, [ 'mouse out' ]);
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('closes when the focus moves on and the page has brought the text to a mouse that nobody moves', async({ render, page }) => {
+      await render(<LinkTextTooltipStory/>);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      await sendEvents(page, [ 'mouse over' ]);
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('closes when the focus moves on and Escape has closed it for the mouse before', async({ render, page }) => {
+      await render(<LinkTextTooltipStory/>);
+
+      await sendEvents(page, [ 'mouse over', 'mouse move' ]);
+      await expect(getTooltip(page)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(getTooltip(page)).toBeHidden();
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('stays open when the focus moves on and the mouse is inside the tooltip, until the mouse leaves too', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory interactive/>);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      // the tooltip is already visible while it is in the page corner, before it gets its position below the text
+      await expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(80);
+      await getTooltip(page).hover();
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+
+      await page.mouse.move(1000, 600);
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
     test('stays open when a mouse passes over the tooltip, until a press inside has taken the focus', async({ render, page }) => {
       await setCloseDelayOfApp(page);
       await render(<LinkTextTooltipStory interactive/>);

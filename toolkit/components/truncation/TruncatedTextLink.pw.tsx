@@ -89,6 +89,22 @@ test.describe('keyboard focus on a link', () => {
     await expect(getTooltip(page)).toBeHidden();
   });
 
+  test('leaves the tooltip open for the mouse that is still on the text, until the mouse leaves too', async({ render, page }) => {
+    await render(<TruncatedTextLinkStory texts={ [ LONG_TEXT ] }/>);
+
+    await getTextInLink(page).hover(AT_START);
+    await expect(getTooltip(page)).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(getLink(page)).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(getNextButton(page)).toBeFocused();
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeVisible();
+
+    await page.mouse.move(1000, 600);
+    await expect(getTooltip(page)).toBeHidden();
+  });
+
   test('shows only the first text that is cut', async({ render, page }) => {
     await render(<TruncatedTextLinkStory texts={ [ SHORT_TEXT, LONG_TEXT, OTHER_LONG_TEXT ] }/>);
 

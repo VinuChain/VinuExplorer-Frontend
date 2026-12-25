@@ -42,6 +42,20 @@ test.describe('mouse and keyboard', () => {
     await expect(getLink(page, LONG_ID)).toHaveAccessibleDescription(LONG_ID);
   });
 
+  test('the tooltip stays open for the mouse when the focus leaves the ID, until the mouse leaves too', async({ render, page }) => {
+    await render(<TokenInventoryItemStory id={ LONG_ID }/>);
+
+    await getLink(page, LONG_ID).hover();
+    await expect(getTooltip(page)).toBeVisible();
+    await getLink(page, LONG_ID).focus();
+    await getLink(page, LONG_ID).blur();
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeVisible();
+
+    await page.mouse.move(1000, 600);
+    await expect(getTooltip(page)).toBeHidden();
+  });
+
   test('an ID that fits has no tooltip', async({ render, page }) => {
     await render(<TokenInventoryItemStory id={ SHORT_ID }/>);
 

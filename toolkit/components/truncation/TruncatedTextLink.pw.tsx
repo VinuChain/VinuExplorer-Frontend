@@ -48,6 +48,16 @@ test.describe('keyboard focus on a link', () => {
     await expect(getTooltip(page)).toBeHidden();
   });
 
+  test('does not describe the link or its text with the same text again', async({ render, page }) => {
+    await render(<TruncatedTextLinkStory texts={ [ LONG_TEXT ] }/>);
+
+    await page.keyboard.press('Tab');
+    await expect(getTooltip(page)).toBeVisible();
+    await expect(getLink(page)).toHaveAccessibleName(new RegExp(LONG_TEXT));
+    await expect(getLink(page)).toHaveAccessibleDescription('');
+    await expect(getLink(page).locator('[aria-describedby]')).toHaveCount(0);
+  });
+
   test('Escape closes the tooltip and keeps the focus', async({ render, page }) => {
     await render(<TruncatedTextLinkStory texts={ [ LONG_TEXT ] }/>);
 

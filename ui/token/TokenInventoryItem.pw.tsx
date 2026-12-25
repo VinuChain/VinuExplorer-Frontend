@@ -39,7 +39,8 @@ test.describe('mouse and keyboard', () => {
     await getLink(page, LONG_ID).focus();
     await expect(getTooltip(page)).toBeVisible();
     await expect(getLink(page, LONG_ID)).toBeFocused();
-    await expect(getLink(page, LONG_ID)).toHaveAccessibleDescription(LONG_ID);
+    // the name of the link is the whole ID already
+    await expect(getLink(page, LONG_ID)).toHaveAccessibleDescription('');
   });
 
   test('the tooltip stays open for the mouse when the focus leaves the ID, until the mouse leaves too', async({ render, page }) => {

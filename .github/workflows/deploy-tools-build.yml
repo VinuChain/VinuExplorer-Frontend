@@ -1,8 +1,10 @@
 name: Deploy tools build
 
-# The Dockerfile installs and builds these three tools while it makes the
-# release image, but no pull-request check did. A lockfile or build that broke
-# one of them merged green and only failed in the image build on main.
+# The Dockerfile installs these tools, and builds four of them, while it makes
+# the release image, but no pull-request check did. A lockfile or build that
+# broke one of them merged green and only failed in the image build on main.
+# Each entry runs the commands the Dockerfile runs for that tool. (The remaining
+# tool in the image, envs-validator, is covered by checks.yml.)
 #
 # This lives in its own file, like production-build.yml, because pull requests
 # cannot modify checks.yml (see scripts/workflow-policy-collect.mjs). It has no
@@ -20,14 +22,28 @@ jobs:
   deploy_tools_build:
     name: 'Deploy tools build / ${{ matrix.tool }}'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        tool:
-          - multichain-config-generator
-          - essential-dapps-chains-config-generator
-          - llms-txt-generator
+        include:
+          - tool: multichain-config-generator
+            build: yarn build
+            output: dist/index.js
+          - tool: essential-dapps-chains-config-generator
+            build: yarn build
+            output: dist/index.js
+          - tool: llms-txt-generator
+            build: yarn build
+            output: dist/index.js
+          # Type-checks configs/app, which uses types from the root packages.
+          - tool: feature-reporter
+            root_packages: true
+            build: yarn compile_config && yarn build
+            output: index.js
+          # The image only installs these two; they run from source.
+          - tool: favicon-generator
+          - tool: sitemap-generator
     defaults:
       run:
         working-directory: deploy/tools/${{ matrix.tool }}
@@ -40,13 +56,22 @@ jobs:
         with:
           node-version: 22.14.0
 
-      # The root packages are not installed, so a tool that relies on a package
-      # missing from its own manifest fails here.
+      # Only where a tool needs them, so that any other tool relying on a
+      # package missing from its own manifest fails here.
+      - name: Install root packages
+        if: matrix.root_packages
+        working-directory: .
+        run: yarn --frozen-lockfile
+
       - name: Install dependencies
         run: yarn --frozen-lockfile
 
       - name: Build the tool
-        run: yarn build
+        if: matrix.build
+        env:
+          NODE_ENV: production
+        run: ${{ matrix.build }}
 
       - name: Verify build output
-        run: test -s dist/index.js
+        if: matrix.output
+        run: test -s ${{ matrix.output }}

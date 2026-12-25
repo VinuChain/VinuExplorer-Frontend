@@ -7,6 +7,7 @@ import type { TokenInstance } from 'types/api/token';
 
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { useDisclosure } from 'toolkit/hooks/useDisclosure';
+import { useMetadataUpdateContext } from 'ui/tokenInstance/contexts/metadataUpdate';
 
 import NftFallback from './NftFallback';
 import NftHtml from './NftHtml';
@@ -27,7 +28,11 @@ interface Props extends Omit<HTMLChakraProps<'div'>, 'size'> {
   fallback?: React.ReactNode;
 }
 
-const NftMediaContent = ({ data, size = 'original', allowedTypes, isLoading, withFullscreen, autoplayVideo, fallback, ...rest }: Props) => {
+interface ContentProps extends Props {
+  onRetry: () => void;
+}
+
+const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoading, withFullscreen, autoplayVideo, fallback, ...rest }: ContentProps) => {
   const [ isMediaLoading, setIsMediaLoading ] = React.useState(true);
   const [ isMediaLoadingError, setIsMediaLoadingError ] = React.useState(false);
   const [ mediaInfoIndex, setMediaInfoIndex ] = React.useState(0);
@@ -76,6 +81,21 @@ const NftMediaContent = ({ data, size = 'original', allowedTypes, isLoading, wit
     setIsMediaLoading(false);
     setIsMediaLoadingError(true);
   }, [ mediaInfoField, mediaInfoIndex, mediaInfoQuery.data ]);
+
+  // After a metadata refresh, the media behind a placeholder gets one more chance. Media that is on the page stays as it is.
+  const { refreshCount } = useMetadataUpdateContext() || {};
+  const handledRefreshCount = React.useRef(refreshCount);
+
+  React.useEffect(() => {
+    if (handledRefreshCount.current === refreshCount) {
+      return;
+    }
+
+    handledRefreshCount.current = refreshCount;
+    if (isMediaLoadingError) {
+      onRetry();
+    }
+  }, [ refreshCount, isMediaLoadingError, onRetry ]);
 
   const { open, onOpen, onOpenChange } = useDisclosure();
 
@@ -141,9 +161,18 @@ const NftMediaContent = ({ data, size = 'original', allowedTypes, isLoading, wit
   );
 };
 
-// The state belongs to the media of one NFT, so it starts again for another NFT, or when the NFT gets other media
-const NftMedia = (props: Props) => (
-  <NftMediaContent key={ JSON.stringify([ props.data.id, props.data.animation_url, props.data.image_url ]) } { ...props }/>
-);
+// The state belongs to the media of one NFT, so it starts again for another NFT, when the NFT gets other media, or for a retry
+const NftMedia = (props: Props) => {
+  const [ retryCount, setRetryCount ] = React.useState(0);
+  const handleRetry = React.useCallback(() => setRetryCount((prev) => prev + 1), []);
+
+  return (
+    <NftMediaContent
+      key={ JSON.stringify([ props.data.id, props.data.animation_url, props.data.image_url, retryCount ]) }
+      { ...props }
+      onRetry={ handleRetry }
+    />
+  );
+};
 
 export default React.memo(NftMedia);

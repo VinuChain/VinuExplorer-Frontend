@@ -1,5 +1,5 @@
 import { Spinner, Center } from '@chakra-ui/react';
-import { useQueryClient } from '@tanstack/react-query';
+import { notifyManager, useQueryClient } from '@tanstack/react-query';
 import { delay, isEqual } from 'es-toolkit';
 import React from 'react';
 
@@ -42,7 +42,7 @@ function getRefusalMessage(error: unknown) {
 const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
   const abortController = React.useRef<AbortController>(undefined);
 
-  const { status, setStatus } = useMetadataUpdateContext() || {};
+  const { status, setStatus, countRefresh } = useMetadataUpdateContext() || {};
   const apiFetch = useApiFetch();
   const queryClient = useQueryClient();
   const recaptcha = useReCaptcha();
@@ -132,6 +132,10 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
         });
         setStatus?.('INITIAL');
       }
+
+      // React Query passes new data on a moment later. In the same queue, the count comes after it,
+      // so that media with a new URL is not checked at its old URL first.
+      countRefresh && notifyManager.schedule(countRefresh);
     } catch (error) {
       if (signal.aborted) {
         return;
@@ -144,7 +148,7 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
       });
       setStatus?.('ERROR');
     }
-  }, [ hash, id, queryClient, recaptcha, requestRefresh, setStatus, waitForChange ]);
+  }, [ countRefresh, hash, id, queryClient, recaptcha, requestRefresh, setStatus, waitForChange ]);
 
   const handleModalClose = React.useCallback(({ open }: { open: boolean }) => {
     if (!open) {

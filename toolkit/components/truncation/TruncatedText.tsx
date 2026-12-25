@@ -15,9 +15,10 @@ export interface TruncatedTextProps extends Omit<SkeletonTextProps, 'loading'> {
   tooltipContent?: string;
   tooltipPlacement?: Placement;
   tooltipInteractive?: boolean;
+  noTooltip?: boolean;
 }
 
-export const TruncatedText = ({ text, tooltipPlacement, tooltipInteractive, tooltipContent, loading, ...rest }: TruncatedTextProps) => {
+export const TruncatedText = ({ text, tooltipPlacement, tooltipInteractive, tooltipContent, noTooltip, loading, ...rest }: TruncatedTextProps) => {
   const valueElement = (
     <Skeleton
       loading={ loading }
@@ -31,6 +32,10 @@ export const TruncatedText = ({ text, tooltipPlacement, tooltipInteractive, tool
       <span>{ text }</span>
     </Skeleton>
   );
+
+  if (noTooltip) {
+    return valueElement;
+  }
 
   // if tooltipContent is provided, we display the tooltip content no matter if the value is truncated or not
   if (tooltipContent) {

@@ -49,11 +49,14 @@ test.beforeEach(async({ mockApiResponse, mockMultichainConfig, mockEnvs, mockAss
 test.describe('desktop', () => {
   test.use({ viewport: pwConfig.viewport.xl });
 
-  test('base view', async({ render }) => {
+  test('base view', async({ render, page }) => {
     const component = await render(
       <SearchResults/>,
       { hooksConfig },
     );
+    // the side menu shows its collapse button while the pointer is over it, and a new page's pointer
+    // starts at 0,0, inside the menu; move the pointer out of the page
+    await page.mouse.move(-1, -1);
 
     await expect(component).toHaveScreenshot();
   });

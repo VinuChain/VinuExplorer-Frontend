@@ -48,8 +48,9 @@ const TokenInventoryItem = ({ item, token, isLoading }: Props) => {
       { item.id && (
         <Flex mb={ 2 } ml={ 1 }>
           <Text whiteSpace="pre" color="text.secondary">ID# </Text>
-          <TruncatedTextTooltip label={ item.id }>
-            <Skeleton loading={ isLoading } overflow="hidden">
+          <Skeleton loading={ isLoading } overflow="hidden">
+            { /* the tooltip measures its child, so the child has to be the element that cuts the text */ }
+            <TruncatedTextTooltip label={ item.id }>
               <Link
                 overflow="hidden"
                 textOverflow="ellipsis"
@@ -60,8 +61,8 @@ const TokenInventoryItem = ({ item, token, isLoading }: Props) => {
               >
                 { item.id }
               </Link>
-            </Skeleton>
-          </TruncatedTextTooltip>
+            </TruncatedTextTooltip>
+          </Skeleton>
         </Flex>
       ) }
       { item.owner && (

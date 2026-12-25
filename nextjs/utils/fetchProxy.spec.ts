@@ -115,8 +115,8 @@ describe('callers', () => {
     vi.stubEnv('NEXT_PUBLIC_API_PORT', new URL(api.origin).port);
     vi.stubEnv('NEXT_PUBLIC_ADMIN_SERVICE_API_HOST', otherApi.origin);
 
-    const [ proxy, csrf ] = await Promise.all([ import('pages/api/proxy'), import('pages/api/csrf') ]);
-    return { proxy, csrf };
+    const [ proxy, csrf, fetchApi ] = await Promise.all([ import('pages/api/proxy'), import('pages/api/csrf'), import('./fetchApi') ]);
+    return { proxy, csrf, fetchApi };
   }
 
   let handlers: Awaited<ReturnType<typeof importHandlers>>;
@@ -160,5 +160,16 @@ describe('callers', () => {
     expect(otherHost.requests).toHaveLength(0);
     expect(api.requests).toHaveLength(1);
     expect(result).toMatchObject(rejectedWith(otherHost.origin));
+  });
+
+  it('fetchApi does not follow a redirect to another host', async() => {
+    api.respond = redirectTo(`${ otherHost.origin }/landing`);
+    const req = { headers: {}, socket: { remoteAddress: '198.51.100.9' } } as unknown as NextApiRequest;
+
+    const data = await handlers.fetchApi.default({ resource: 'general:config_backend_version', req });
+
+    expect(otherHost.requests).toHaveLength(0);
+    expect(api.requests).toMatchObject([ { headers: { 'x-forwarded-for': '198.51.100.9' } } ]);
+    expect(data).toBeUndefined();
   });
 });

@@ -5,7 +5,7 @@ import React from 'react';
 import type { TokenType } from 'types/api/token';
 import type { TokenTransfer } from 'types/api/tokenTransfer';
 
-import useTokenTransfersMetadata from 'lib/address/useTokenTransfersMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import getFilterValuesFromQuery from 'lib/getFilterValuesFromQuery';
 import { TOKEN_TYPE_IDS } from 'lib/token/tokenTypes';
 import { getTokenTransfersStub } from 'stubs/token';
@@ -44,7 +44,7 @@ const TxTokenTransfer = ({ txQuery, tokenTransferFilter }: Props) => {
     },
     filters: { type: typeFilter },
   });
-  const enrichedTokenTransferItems = useTokenTransfersMetadata(tokenTransferQuery.data?.items, tokenTransferQuery.isPlaceholderData);
+  const enrichedTokenTransferItems = useParticipantsMetadata(tokenTransferQuery.data?.items, tokenTransferQuery.isPlaceholderData);
 
   const handleTypeFilterChange = React.useCallback((nextValue: Array<TokenType>) => {
     tokenTransferQuery.onFilterChange({ type: nextValue });

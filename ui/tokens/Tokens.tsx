@@ -4,6 +4,7 @@ import React from 'react';
 import type { TokensSortingValue } from 'types/api/tokens';
 
 import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import { mergeTags } from 'lib/address/useAddressListMetadata';
 import { apos } from 'toolkit/utils/htmlEntities';
 import DataFetchAlert from 'ui/shared/DataFetchAlert';
 import DataListDisplay from 'ui/shared/DataListDisplay';
@@ -37,21 +38,16 @@ const Tokens = ({ query, onSortChange, sort, actionBar, description, hasActiveFi
     }
 
     return data.items.map((item) => {
-      const meta = getMetadata(item.address_hash);
-      const fetchedTags = meta?.tags ?? [];
+      const fetchedTags = getMetadata(item.address_hash)?.tags;
 
-      if (!fetchedTags.length) {
+      if (!fetchedTags?.length) {
         return item;
       }
-
-      const existing = 'metadata' in item ? item.metadata?.tags ?? [] : [];
-      const existingSlugs = new Set(existing.map((tag) => tag.slug));
-      const mergedTags = [ ...existing, ...fetchedTags.filter((tag) => !existingSlugs.has(tag.slug)) ];
 
       return {
         ...item,
         metadata: {
-          tags: mergedTags,
+          tags: mergeTags('metadata' in item ? item.metadata?.tags ?? [] : [], fetchedTags),
         },
       };
     });

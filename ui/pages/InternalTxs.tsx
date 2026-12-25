@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react';
 import React from 'react';
 
-import useInternalTransactionsMetadata from 'lib/address/useInternalTransactionsMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import { FilterInput } from 'toolkit/components/filters/FilterInput';
 import { apos } from 'toolkit/utils/htmlEntities';
@@ -19,7 +19,7 @@ const InternalTxs = () => {
 
   const { query, searchTerm, debouncedSearchTerm, onSearchTermChange } = useInternalTxsQuery();
   const { isError, isPlaceholderData, data, pagination } = query;
-  const enrichedItems = useInternalTransactionsMetadata(data?.items, isPlaceholderData);
+  const enrichedItems = useParticipantsMetadata(data?.items, isPlaceholderData);
 
   const filterInput = (
     <FilterInput

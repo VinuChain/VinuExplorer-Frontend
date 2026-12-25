@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react';
 import React from 'react';
 
-import useInternalTransactionsMetadata from 'lib/address/useInternalTransactionsMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import InternalTxsList from 'ui/internalTxs/InternalTxsList';
 import InternalTxsTable from 'ui/internalTxs/InternalTxsTable';
 import DataListDisplay from 'ui/shared/DataListDisplay';
@@ -14,7 +14,7 @@ interface Props {
 
 const BlockInternalTxs = ({ query, top }: Props) => {
   const { data, isPlaceholderData, isError } = query;
-  const enrichedItems = useInternalTransactionsMetadata(data?.items, isPlaceholderData);
+  const enrichedItems = useParticipantsMetadata(data?.items, isPlaceholderData);
 
   const content = enrichedItems ? (
     <>

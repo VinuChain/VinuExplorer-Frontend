@@ -8,7 +8,7 @@ import type { EntityTag as TEntityTag, EntityTagType } from 'ui/shared/EntityTag
 import { route } from 'nextjs/routes';
 
 import config from 'configs/app';
-import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import useAddressListMetadata from 'lib/address/useAddressListMetadata';
 import { useMultichainContext } from 'lib/contexts/multichain';
 import getQueryParamString from 'lib/router/getQueryParamString';
 import { TOP_ADDRESS } from 'stubs/address';
@@ -113,34 +113,7 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
     },
   });
 
-  const hashesForMetadata = React.useMemo(
-    () => (data?.items ?? []).map((item) => item.hash),
-    [ data?.items ],
-  );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
-
-  const enrichedItems = React.useMemo(() => {
-    if (!data?.items) return undefined;
-    return data.items.map((item) => {
-      const metadata = getMetadata(item.hash);
-      if (!metadata?.tags.length) return item;
-
-      const existingTags = item.metadata?.tags ?? [];
-      const existingSlugs = new Set(existingTags.map((tag) => tag.slug));
-      const tags = [
-        ...existingTags,
-        ...metadata.tags.filter((tag) => !existingSlugs.has(tag.slug)),
-      ];
-
-      return {
-        ...item,
-        metadata: {
-          reputation: item.metadata?.reputation ?? metadata.reputation,
-          tags,
-        },
-      };
-    });
-  }, [ data?.items, getMetadata ]);
+  const enrichedItems = useAddressListMetadata(data?.items, isPlaceholderData);
   const pageStartIndex = (pagination.page - 1) * LABEL_RESULTS_PAGE_SIZE;
   const addressRows = React.useMemo(() => {
     return enrichedItems?.map((item, index) => ({ item, rank: pageStartIndex + index + 1 }));

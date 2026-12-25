@@ -3,7 +3,7 @@ import React from 'react';
 
 import type { TokenType } from 'types/api/token';
 
-import useTokenTransfersMetadata from 'lib/address/useTokenTransfersMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import { apos } from 'toolkit/utils/htmlEntities';
 import AddressAdvancedFilterLink from 'ui/address/AddressAdvancedFilterLink';
@@ -30,7 +30,7 @@ interface Props {
 const TokenTransfersLocal = ({ query, filters, addressHash, onTypeFilterChange, onAddressFilterChange }: Props) => {
   const { isError, isPlaceholderData, data, pagination } = query;
   const isMobile = useIsMobile();
-  const enrichedItems = useTokenTransfersMetadata(data?.items, isPlaceholderData);
+  const enrichedItems = useParticipantsMetadata(data?.items, isPlaceholderData);
 
   const { showSocketAlert, newItemsCount } = useAddressTokenTransfersSocket({
     filters,

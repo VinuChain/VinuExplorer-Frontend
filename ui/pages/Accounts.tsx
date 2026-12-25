@@ -2,9 +2,7 @@ import { Box } from '@chakra-ui/react';
 import BigNumber from 'bignumber.js';
 import React from 'react';
 
-import type { AddressesItem } from 'types/api/addresses';
-
-import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import useAddressListMetadata from 'lib/address/useAddressListMetadata';
 import getItemIndex from 'lib/getItemIndex';
 import { TOP_ADDRESS } from 'stubs/address';
 import { generateListStub } from 'stubs/utils';
@@ -46,35 +44,7 @@ const Accounts = () => {
     return BigNumber(data?.total_supply || '0');
   }, [ data?.total_supply ]);
 
-  // /api/v2/addresses does not preload metadata.tags on the listing endpoint,
-  // so batch-fetch them via /api/v1/metadata and merge into item.metadata.
-  // `tagType === 'name'` tags are consumed by AddressEntity (replace the hex
-  // hash with the name); other tag types are rendered as EntityTag badges in
-  // the dedicated Label column.
-  const hashesForMetadata = React.useMemo(
-    () => (data?.items ?? []).map(i => i.hash),
-    [ data?.items ],
-  );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
-
-  const enrichedItems: Array<AddressesItem> | undefined = React.useMemo(() => {
-    if (!data?.items) return undefined;
-    return data.items.map(item => {
-      const meta = getMetadata(item.hash);
-      const fetchedTags = meta?.tags ?? [];
-      if (!fetchedTags.length) return item;
-      const existing = item.metadata?.tags ?? [];
-      const existingSlugs = new Set(existing.map(t => t.slug));
-      const mergedTags = [ ...existing, ...fetchedTags.filter(t => !existingSlugs.has(t.slug)) ];
-      return {
-        ...item,
-        metadata: {
-          reputation: item.metadata?.reputation ?? meta?.reputation ?? null,
-          tags: mergedTags,
-        },
-      };
-    });
-  }, [ data?.items, getMetadata ]);
+  const enrichedItems = useAddressListMetadata(data?.items, isPlaceholderData);
 
   const content = enrichedItems ? (
     <>

@@ -1,12 +1,12 @@
 import { Box } from '@chakra-ui/react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
-import React, { useMemo } from 'react';
+import React from 'react';
 
 import type { SocketMessage } from 'lib/socket/types';
 import type { TokenInfo, TokenInstance } from 'types/api/token';
 
-import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import type { ResourceError } from 'lib/api/resources';
 import useGradualIncrement from 'lib/hooks/useGradualIncrement';
 import useIsMobile from 'lib/hooks/useIsMobile';
@@ -67,24 +67,7 @@ const TokenTransfer = ({ transfersQuery, tokenId, tokenQuery, tabsHeight = TABS_
     handler: handleNewTransfersMessage,
   });
 
-  const items = data?.items;
-
-  const hashesForMetadata = useMemo(
-    () => (items ?? [])
-      .flatMap((i) => [ i.from?.hash, i.to?.hash ])
-      .filter((h): h is string => Boolean(h)),
-    [ items ],
-  );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
-
-  const enrichedItems = useMemo(() => {
-    if (!items) return items;
-    return items.map((i) => ({
-      ...i,
-      from: i.from && { ...i.from, metadata: getMetadata(i.from.hash) ?? i.from.metadata },
-      to: i.to && { ...i.to, metadata: getMetadata(i.to.hash) ?? i.to.metadata },
-    }));
-  }, [ items, getMetadata ]);
+  const enrichedItems = useParticipantsMetadata(data?.items, isPlaceholderData);
 
   if (!isMounted || !shouldRender) {
     return null;

@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react';
 import React from 'react';
 
-import useInternalTransactionsMetadata from 'lib/address/useInternalTransactionsMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import useIsMounted from 'lib/hooks/useIsMounted';
 import { apos } from 'toolkit/utils/htmlEntities';
 import InternalTxsList from 'ui/internalTxs/InternalTxsList';
@@ -24,7 +24,7 @@ const AddressInternalTxs = ({ shouldRender = true, isQueryEnabled = true }: Prop
   const { hash, query, filterValue, onFilterChange } = useAddressInternalTxsQuery({ enabled: isQueryEnabled });
   const { data, isPlaceholderData, isError, pagination } = query;
 
-  const enrichedItems = useInternalTransactionsMetadata(data?.items, isPlaceholderData);
+  const enrichedItems = useParticipantsMetadata(data?.items, isPlaceholderData);
 
   if (!isMounted || !shouldRender) {
     return null;

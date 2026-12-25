@@ -6,7 +6,7 @@ import type { AddressFromToFilter } from 'types/api/address';
 import type { Transaction, TransactionsSortingField, TransactionsSortingValue } from 'types/api/transaction';
 import type { PaginationParams } from 'ui/shared/pagination/types';
 
-import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import { apos } from 'toolkit/utils/htmlEntities';
 import AddressCsvExportLink from 'ui/address/AddressCsvExportLink';
@@ -65,26 +65,7 @@ const TxsContent = ({
     setSorting?.(value);
   }, [ sort, setSorting ]);
 
-  const hashesForMetadata = React.useMemo(
-    () => (items ?? [])
-      .flatMap((i) => [ i.from?.hash, i.to?.hash, i.created_contract?.hash ])
-      .filter((h): h is string => Boolean(h)),
-    [ items ],
-  );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
-
-  const enrichedItems: Array<Transaction> | undefined = React.useMemo(() => {
-    if (!items) return items;
-    return items.map((i) => ({
-      ...i,
-      from: i.from && { ...i.from, metadata: getMetadata(i.from.hash) ?? i.from.metadata },
-      to: i.to && { ...i.to, metadata: getMetadata(i.to.hash) ?? i.to.metadata },
-      created_contract: i.created_contract && {
-        ...i.created_contract,
-        metadata: getMetadata(i.created_contract.hash) ?? i.created_contract.metadata,
-      },
-    }));
-  }, [ items, getMetadata ]);
+  const enrichedItems = useParticipantsMetadata(items, isPlaceholderData);
 
   const translationQuery = useDescribeTxs(items, currentAddress, isPlaceholderData);
 

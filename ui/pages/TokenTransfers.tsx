@@ -3,7 +3,7 @@ import React from 'react';
 
 import type { TokenType } from 'types/api/token';
 
-import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import useParticipantsMetadata from 'lib/address/useParticipantsMetadata';
 import { apos } from 'toolkit/utils/htmlEntities';
 import ActionBar, { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
 import DataListDisplay from 'ui/shared/DataListDisplay';
@@ -17,24 +17,7 @@ import useTokenTransfersQuery from 'ui/tokenTransfers/useTokenTransfersQuery';
 
 const TokenTransfers = () => {
   const { query, typeFilter, onTokenTypesChange } = useTokenTransfersQuery({ enabled: true });
-  const items = query.data?.items;
-
-  const hashesForMetadata = React.useMemo(
-    () => (items ?? [])
-      .flatMap((i) => [ i.from?.hash, i.to?.hash ])
-      .filter((h): h is string => Boolean(h)),
-    [ items ],
-  );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !query.isPlaceholderData);
-
-  const enrichedItems = React.useMemo(() => {
-    if (!items) return items;
-    return items.map((i) => ({
-      ...i,
-      from: i.from && { ...i.from, metadata: getMetadata(i.from.hash) ?? i.from.metadata },
-      to: i.to && { ...i.to, metadata: getMetadata(i.to.hash) ?? i.to.metadata },
-    }));
-  }, [ items, getMetadata ]);
+  const enrichedItems = useParticipantsMetadata(query.data?.items, query.isPlaceholderData);
 
   const content = (
     <>

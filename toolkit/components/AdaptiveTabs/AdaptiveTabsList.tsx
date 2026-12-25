@@ -93,43 +93,20 @@ const AdaptiveTabsList = (props: Props) => {
   }
 
   const isReady = !isLoading && tabsCut !== undefined;
-  // The list can be mounted with nothing visible in it: with a single tab the triggers are gated
-  // off, and with `tabsCut === 0` every trigger is positioned off-screen. It stays mounted either
-  // way - axe puts `tablist` in the `reviewEmpty` set for `aria-required-children`, so an empty one
-  // is reported as incomplete rather than as a violation, which is a strict improvement on the
-  // invalid children it used to hold, and keeping it preserves the row's height.
-  //
-  // What an empty list must not do is earn a gap. It is still an in-flow flex item, so gapping
-  // against it adds space the old layout never had: `AddressContract` sets `ml: 0` on its slot in
-  // exactly the single-tab case, and the gap moved that slot 8px to the right.
+  // An empty list stays mounted to keep the row's height, but it must not add a gap before the slots.
+  // It has no visible triggers with a single tab, or when `tabsCut` is 0.
   const hasVisibleTriggers = !isReady || (tabs.length > 1 && (tabsCut ?? 0) > 0);
 
   return (
-    // `role="tablist"` may only contain tabs, and the slots hold links, navs and pagination
-    // controls. axe flagged the block page with `aria-required-children`:
-    // "Element has children which are not allowed: a[tabindex], nav[tabindex]". Only focusable
-    // descendants trip the rule, so the fix is to keep the slots out of the tablist rather than
-    // to relabel them - `role="presentation"`, `aria-owns` listing only the tabs, and
-    // `tabindex="-1"` were each measured against the rule and all three still failed.
-    //
-    // Every row-level style therefore moves from `TabsList` up to this wrapper, which keeps the
-    // three things that measure the row pointing at the same element they did before: the width
-    // `useAdaptiveTabs` cuts tabs against, the scroll container `useScrollToActiveTab` scrolls,
-    // and the element `useIsSticky` watches. `TabsList` is left holding only the tab triggers.
+    // `role="tablist"` may only contain tabs, so the slots and the menu trigger sit outside `TabsList`.
+    // This wrapper takes the row styles and `listRef`, since cutting, scrolling and stickiness apply to the whole row.
     <Box
       ref={ listRef }
-      // the two AddressContract tests screenshot this row; the tablist they used to target no
-      // longer holds the slots, so it is no longer the element that shows what they check
       data-testid="tabs-row"
       display="flex"
-      // `secondary` is the only variant whose recipe gaps the list, and the slots used to sit
-      // inside it and inherit that gap. They are siblings of the list now, so the row repeats it
-      // rather than letting the space between the tabs and the slots silently close up.
+      // Repeats the gap that the `secondary` recipe sets inside the list, which does not reach the slots.
       columnGap={ variant === 'secondary' && hasVisibleTriggers ? 2 : undefined }
-      // Hidden tabs and the hidden menu trigger are parked at `left: -9999px`, and the recipe
-      // makes `TabsList` `position: relative`, so it was their containing block. The wrapper takes
-      // that over now that they are no longer all inside the list, so they keep resolving against
-      // the tabs row.
+      // Positioned so that the hidden menu trigger (`left: -9999px`) resolves against this row.
       position={ props.stickyEnabled ? 'sticky' : 'relative' }
       flexWrap="nowrap"
       alignItems="center"
@@ -172,14 +149,8 @@ const AdaptiveTabsList = (props: Props) => {
         </Box>
       )
       }
-      { /* The recipe gives the list `width: 100%`, which would push the slots out of the row now
-         * that they are siblings rather than children, so it sizes to its tabs instead. That is a
-         * deliberate limitation: sizing to content means the root's `fitted` and `justify` props,
-         * which need spare width inside the list to distribute, do not work through this
-         * component. No caller uses them here - the one `fitted` usage builds its tabs from
-         * `TabsRoot`/`TabsList` directly - and `tabsListProps` is the escape hatch if one ever
-         * needs to. Vertical orientation is unsupported for the same reason: this row is a
-         * horizontal flex container. */ }
+      { /* The recipe's `width: 100%` would push the slots out of the row, so the list sizes to its tabs.
+         * That leaves `fitted` and `justify` no spare width to distribute. Vertical orientation is unsupported. */ }
       <TabsList w="auto" flexShrink={ 0 } flexWrap="nowrap" alignItems="center" { ...tabsListProps }>
         { tabs.length > 1 && tabs.map((tab, index) => {
           const value = getTabValue(tab);
@@ -220,11 +191,6 @@ const AdaptiveTabsList = (props: Props) => {
           );
         }) }
       </TabsList>
-      { /* The menu trigger is a Popover control rendered as a focusable div, not a `role="tab"`,
-         * so it trips the same `aria-required-children` rule as the slots whenever the tabs
-         * overflow and it becomes visible. Rendering it as a sibling keeps it in the same
-         * position in the row - the list sizes to its tabs - and keeps `tabsRefs[tabs.length]`,
-         * which is the width `useAdaptiveTabs` cuts against. */ }
       { tabs.length > 1 && (
         <AdaptiveTabsMenu
           ref={ tabsRefs[tabs.length] }

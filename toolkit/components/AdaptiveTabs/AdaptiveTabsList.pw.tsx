@@ -10,10 +10,8 @@ const tabs = [
   { id: 'tab2', title: 'Second', component: <div>Second content</div> },
 ];
 
-// axe's `aria-required-children` rejects focusable non-tab descendants of `role="tablist"` -
-// on the block page it reported "Element has children which are not allowed: a[tabindex],
-// nav[tabindex]" for the pagination and countdown link the right slot renders. Plain divs pass,
-// so this asserts the condition the rule actually checks rather than the shape of the markup.
+// axe's `aria-required-children` rejects focusable non-tab descendants of `role="tablist"` but passes plain divs,
+// so this asserts the condition the rule checks rather than the shape of the markup.
 test('keeps focusable slot content out of the tablist', async({ render }) => {
   const component = await render(
     <AdaptiveTabs
@@ -33,11 +31,7 @@ test('keeps focusable slot content out of the tablist', async({ render }) => {
   await expect(component.getByRole('link', { name: 'Block countdown' })).toBeVisible();
 });
 
-// Enough long-titled tabs that the list has to cut some into the overflow menu. That menu trigger
-// is a Popover control rendered as a focusable div, so while it sits inside the tablist it breaks
-// the same rule the slots did - and only in this state, because `getMenuStyles` hides it with
-// `visibility: hidden` when everything fits, which takes it out of the accessibility tree and
-// hides it from axe.
+// Enough long-titled tabs to overflow: the menu trigger is hidden, and so passes axe, when every tab fits.
 const manyTabs = Array.from({ length: 12 }, (_, index) => ({
   id: `tab${ index }`,
   title: `A fairly long tab title number ${ index }`,

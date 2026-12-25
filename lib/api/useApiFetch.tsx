@@ -61,7 +61,7 @@ export default function useApiFetch() {
         // Things to remember:
         //
         // A: Currently, we use only one API-related cookie, "_explorer_key," which is for the account feature.
-        // We include credentials only for core API requests.
+        // We include credentials only for core API requests and resources marked with `sessionAuth`.
         // Note that some APIs may share the same origin with the core API, but they don't require credentials (e.g the Stats API).
         //
         // B: We cannot limit the routes for which credentials should be sent exclusively to the "/account/**" routes.
@@ -74,7 +74,7 @@ export default function useApiFetch() {
         // And because of this, the account feature in cross-origin setup will not work.
         //
         // Considering all of the above, we use:
-        //   -  The "same-origin" option for all core API requests
+        //   -  The "same-origin" option for all core API requests and resources marked with `sessionAuth`
         //   -  The "omit" option for all other requests
         credentials: usesSessionAuth ? 'same-origin' : 'omit',
         headers,

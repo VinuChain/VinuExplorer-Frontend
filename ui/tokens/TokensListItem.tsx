@@ -70,10 +70,7 @@ const TokensListItem = ({
         gridTemplateColumns="minmax(0, 1fr)"
       >
         <GridItem display="flex">
-          { /* WCAG 2.5.8: the social icons sat flush against the name link, so
-            * neither cleared the 24px spacing exception. This is the wrapper
-            * TokensTableItem already uses; minW 0 is load-bearing for the
-            * name's tail truncation at 390px. */ }
+          { /* The gap gives the social icons WCAG 2.5.8 target spacing; minW 0 lets the token name truncate. */ }
           <Flex alignItems="center" columnGap={ 2 } minW={ 0 }>
             <TokenEntity
               token={ token }

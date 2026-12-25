@@ -10,18 +10,11 @@ import { Image } from 'toolkit/chakra/image';
 import HashStringShortenDynamic from 'ui/shared/HashStringShortenDynamic';
 import IconSvg from 'ui/shared/IconSvg';
 
-// Accepts both `SearchResultLabel` and `SearchResultTag` — they share
-// the same payload shape; the routing key differs but the dropdown
-// renders both with identical layout (icon + name + address row).
 const SearchBarSuggestLabel = ({ data, isMobile, searchTerm, addressFormat }: ItemsProps<SearchResultLabel | SearchResultTag>) => {
   const meta = data.metadata;
   const hash = data.filecoin_robust_address || (addressFormat === 'bech32' ? toBech32Address(data.address_hash) : data.address_hash);
 
-  // Prefer the tag's uploaded logo over the generic publictags glyph
-  // — matches the same swap AddressEntity.Icon does for the row view.
-  // Pass the glyph as `fallback` so broken / expired / CORS-blocked
-  // tag-icon URLs degrade to the previous visual instead of leaving
-  // the suggest row with a blank icon slot.
+  // The glyph is also the fallback when the tag's icon URL fails to load.
   const tagIconGlyphFallback = <IconSvg name="publictags_slim" boxSize={ 5 } color="icon.primary"/>;
   const icon = meta?.tagIcon ? (
     <Image
@@ -35,13 +28,7 @@ const SearchBarSuggestLabel = ({ data, isMobile, searchTerm, addressFormat }: It
     />
   ) : tagIconGlyphFallback;
 
-  // Only render a badge backdrop when BOTH bgColor and textColor are
-  // supplied. The previous code rendered a hard-coded gray.200 bg as
-  // a fallback when only one color was set, which read as a
-  // washed-out "negative" pill (especially for tags that uploaded
-  // only a textColor) and didn't adapt to dark mode. With this guard
-  // a single-color payload falls back to plain text using the
-  // submitter's textColor as a tint when present.
+  // A badge needs both colours. With only one, the name is plain text, tinted with textColor if it is set.
   const hasBadgeStyling = Boolean(meta?.bgColor && meta?.textColor);
 
   const nameInner = <span dangerouslySetInnerHTML={{ __html: highlightText(data.name, searchTerm) }}/>;

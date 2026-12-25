@@ -36,9 +36,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
   const [ socketAlert, setSocketAlert ] = React.useState(false);
   const queryClient = useQueryClient();
   const router = useRouter();
-  // useApiQuery keys every resource as [resource, chainId, params], so a cache
-  // write that omits the chain id addresses a different entry entirely on a
-  // multichain address page and silently does nothing.
+  // useApiQuery keys include the chain id, so a cache write without it silently does nothing on a multichain page.
   const chainId = useMultichainContext()?.chain?.id;
   const isMounted = useIsMounted();
 
@@ -125,11 +123,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
         };
       });
 
-    // The chart reads a different cache than the history list, and this view now
-    // always renders it, so a socket balance update refreshed the list while the
-    // chart kept showing the previous daily balance until something else
-    // refetched it. Both branches above leave the chart on the native filter,
-    // which is what the render below passes.
+    // The chart has its own cache entry. Both filters that reach this point show the chart on the native filter.
     queryClient.invalidateQueries({
       queryKey: getResourceKey('general:address_coin_balance_chart', {
         pathParams: { hash: addressHash },

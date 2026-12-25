@@ -39,9 +39,6 @@ Promise<GetServerSidePropsResult<Props<Pathname>>> => {
   let uuid = cookies.getFromCookieString(req.headers.cookie || '', cookies.NAMES.UUID);
   if (!uuid) {
     uuid = crypto.randomUUID();
-    // This one sets the header directly rather than through cookies.set, so it
-    // never picked up Path or Secure. Built from the same helper so the UUID
-    // cookie cannot be the one that still travels in the clear.
     const { path, secure } = cookies.getDefaultAttributes();
 
     res.setHeader(

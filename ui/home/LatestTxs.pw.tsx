@@ -69,8 +69,6 @@ test.describe('socket', () => {
     // the visible (desktop, at the default viewport) one.
     await expect(page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first()).toBeVisible();
 
-    // The refreshed first page (served once the user acts) carries a brand-new
-    // transaction at the top.
     const newTxHash = '0x0000000000000000000000000000000000000000000000000000000000001234';
     await mockApiResponse('general:homepage_txs', [
       { ...txMock.base, hash: newTxHash },
@@ -81,15 +79,12 @@ test.describe('socket', () => {
 
     socketServer.sendMessage(socket, channel, 'transaction', { transaction: 1 });
 
-    // Announced, not applied: the notice offers an accessible action and the
-    // list is unchanged.
     const notice = component.getByRole('button', { name: '1 more transaction' });
     await expect(notice).toBeVisible();
     await expect(page.locator(`a[href*="/tx/${ newTxHash }"]`)).toHaveCount(0);
 
     await notice.click();
 
-    // Applied on user action: the new row is in, the counter is back to zero.
     await expect(page.locator(`a[href*="/tx/${ newTxHash }"]:visible`).first()).toBeVisible();
     await expect(notice).toBeHidden();
   });

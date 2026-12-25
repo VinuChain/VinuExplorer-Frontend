@@ -5,10 +5,7 @@ import services from '../services';
 
 const title = 'Public tag submission';
 
-// Requires reCaptcha (spam prevention) and admin API host (submission endpoint).
-// Does not require the metadata service — tag types are served by the same backend
-// when NEXT_PUBLIC_ADMIN_SERVICE_API_HOST and NEXT_PUBLIC_METADATA_SERVICE_API_HOST
-// both point to the vinuexplorer backend.
+// The metadata service is optional: without it, PublicTagsSubmit uses its static list of tag types.
 const config: Feature<{}> = (() => {
   if (services.reCaptchaV2.siteKey && apis.admin) {
     return Object.freeze({

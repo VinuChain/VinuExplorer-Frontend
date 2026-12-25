@@ -32,11 +32,7 @@ vi.mock('../GasUsedToTargetRatio', () => ({
 describe('BlockGasUsed gas target', () => {
   afterEach(cleanup);
 
-  // Real mainnet values: gas limit is 2^48-1, so a block with a single
-  // transfer uses 7.46e-09% of it and the API reports a gas target of
-  // -99.9999999850786 on essentially every block. Rendering it produced a
-  // flat "-100% of Gas Target" chain-wide, which describes the gas limit
-  // rather than the block.
+  // Real mainnet values: the gas limit is 2^48-1 and the block holds a single transfer.
   it('hides the target when the block barely touches a huge gas limit', () => {
     render(
       <BlockGasUsed

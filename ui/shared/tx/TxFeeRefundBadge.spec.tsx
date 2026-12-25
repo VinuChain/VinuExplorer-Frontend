@@ -47,7 +47,6 @@ describe('TxFeeRefundBadge', () => {
   });
 
   it('renders "Quota-Subsidized" when fee_refund is partial (less than gross fee)', () => {
-    // refund of 5000 out of 21000
     render(<TxFeeRefundBadge tx={ makeTx('5000000000000', '21000000000000') }/>);
     expect(screen.getByText('Quota-Subsidized')).toBeTruthy();
   });
@@ -58,7 +57,6 @@ describe('TxFeeRefundBadge', () => {
   });
 
   it('renders "Gas-Free" when fee_refund exceeds gross fee', () => {
-    // refund > fee still counts as fully feeless
     const { getByText } = render(<TxFeeRefundBadge tx={ makeTx('99999999999999', '21000000000000') }/>);
     expect(getByText('Gas-Free')).toBeTruthy();
   });

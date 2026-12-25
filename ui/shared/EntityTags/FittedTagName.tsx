@@ -12,9 +12,7 @@ const FITTED_MIN_SCALE = 0.7;
 
 interface Props {
   text?: string;
-  // When provided, rendered via dangerouslySetInnerHTML (e.g. for
-  // highlighted search-match markup). `text` is still required as the
-  // re-measure key.
+  // Rendered as HTML in place of `text`. Pass the output of highlightText.
   html?: string;
 }
 

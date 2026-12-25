@@ -11,10 +11,6 @@ const SAME_AS_LINKS = [
   'https://vinu.org',
 ];
 
-/**
- * Generates Organization + WebSite JSON-LD schemas for the landing route.
- * Returns undefined for every other route.
- */
 export default function generateSiteSchema(pathname: Route['pathname']): Array<SiteSchema> | undefined {
   if (pathname !== '/') {
     return undefined;

@@ -25,7 +25,6 @@ export const formatBnValue = ({ value, accuracy, prefix, postfix, overflowed }: 
   const formattedValue = value.dp(accuracy).toFormat();
 
   if (formattedValue === '0' && !value.isEqualTo(ZERO) && !overflowed) {
-    // Value is non-zero but rounds to 0 at the given accuracy.
     // Show 4 significant figures so users see the real price (e.g. $0.000000001139).
     const num = value.abs().toNumber();
     if (num > 0 && isFinite(num)) {

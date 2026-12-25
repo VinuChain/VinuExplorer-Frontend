@@ -100,12 +100,7 @@ export function getItemCategory(item: QuickSearchResultItem | SearchResultAppIte
       return 'block';
     }
     case 'label': {
-      // Backend distinguishes category-expansion hits ('label') from
-      // tsvector-only specific-name hits ('tag'). The categorisation
-      // itself lives there: if the user searched for "Project" it
-      // expanded to every address with `tag_type='project'`; if they
-      // searched for "VIR" it stayed as specific tsvector matches on
-      // display_name. We just route the two types into their buckets.
+      // 'label' is a category match, 'tag' a name match (see SearchResultTagLikeBase).
       return 'label';
     }
     case 'tag': {

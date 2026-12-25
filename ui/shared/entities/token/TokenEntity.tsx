@@ -38,16 +38,8 @@ const Link = chakra((props: LinkProps) => {
 
 type IconProps = Pick<EntityProps, 'token' | 'className'> & EntityBase.IconBaseProps;
 
-// Negative cache for vinuchain-lists icons, so scrolling a token list does not
-// re-request raw.githubusercontent.com for the same missing token on every
-// mount.
-//
-// It expires, because an <img> error event carries no HTTP status: a transient
-// network failure, a GitHub 5xx and a real 404 are indistinguishable here.
-// Remembering them forever meant one blip hid that token's icon for the rest of
-// the session. A short TTL keeps the request saving for a genuine 404 while
-// letting a transient failure heal itself.
-// ponytail: TTL map, a registry-backed allowlist would remove the first request too.
+// Negative cache, so that a token list does not re-request the same missing vinuchain-lists icon on every mount.
+// Entries expire because an <img> error carries no HTTP status: a transient failure looks the same as a real 404.
 const MISSING_ICON_TTL_MS = 5 * 60 * 1000;
 const missingListIcons = new Map<string, number>();
 
@@ -67,12 +59,8 @@ function isListIconMissing(addressHash: string) {
 }
 
 function markListIconMissing(addressHash: string) {
-  // Sweep on write as well as on read. isListIconMissing/1 drops an entry only
-  // when that same address is rendered again, so a token list whose icons all
-  // fail once would hold every one of those addresses for the rest of the
-  // session even after the TTL passed - the TTL bounded staleness but not
-  // memory. Writes only happen on an icon error, so this scan is rare and the
-  // map it walks is small.
+  // Sweep on write too: a read drops an expired entry only when that same address renders again,
+  // so without this the map would keep growing.
   const now = Date.now();
 
   for (const [ hash, seenAt ] of missingListIcons) {

@@ -18,10 +18,7 @@ export interface AddressesMetadataSearchResult {
 }
 
 export interface AddressesMetadataSearchFilters {
-  // Optional — when omitted the backend's category-only branch
-  // filters by tag_type alone (see AddressTagSearch.list_by_type/2).
-  // The frontend sends `undefined` from AccountsLabelSearch when the
-  // route's slug path-param is the CATEGORY_BROWSE_SLUG sentinel.
+  // omitted = browse by tag_type alone
   slug?: string;
   tag_type: string;
 }

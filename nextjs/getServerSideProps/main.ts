@@ -43,5 +43,6 @@ export const disputeGames = factory([ guards.disputeGames ]);
 export const mud = factory([ guards.mud ]);
 export const tac = factory([ guards.tac ]);
 export const celo = factory([ guards.celo ]);
+export const epochs = factory([ [ guards.celo, guards.vinuEpochs ] ]);
 export const interopMessages = factory([ guards.interopMessages ]);
 export const opSuperchain = factory([ guards.opSuperchain ]);

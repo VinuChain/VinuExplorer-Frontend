@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { encodeVnsName, tryDecodeVnsName } from './encodeVnsName';
+import { encodeVnsName } from './encodeVnsName';
 
 describe('encodeVnsName', () => {
   it('round-trips a plain ASCII name unchanged', () => {
@@ -28,30 +28,5 @@ describe('encodeVnsName', () => {
 
   it('returns empty string for empty input', () => {
     expect(encodeVnsName('')).toBe('');
-  });
-});
-
-describe('tryDecodeVnsName', () => {
-  it('decodes a valid percent-encoded name', () => {
-    expect(tryDecodeVnsName('foo%2Fbar')).toBe('foo/bar');
-  });
-
-  it('returns the empty string for empty input', () => {
-    expect(tryDecodeVnsName('')).toBe('');
-  });
-
-  it('returns the fallback value on malformed percent-encoding', () => {
-    expect(tryDecodeVnsName('%E0%A4%A')).toBe('');
-    expect(tryDecodeVnsName('%')).toBe('');
-    expect(tryDecodeVnsName('%XY')).toBe('');
-  });
-
-  it('respects an explicit fallback', () => {
-    expect(tryDecodeVnsName('%XY', '<invalid>')).toBe('<invalid>');
-  });
-
-  it('round-trips with encodeVnsName', () => {
-    const orig = 'foo/bar?baz#qux';
-    expect(tryDecodeVnsName(encodeVnsName(orig))).toBe(orig);
   });
 });

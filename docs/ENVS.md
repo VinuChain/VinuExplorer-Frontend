@@ -410,7 +410,7 @@ Settings for meta tags, OG tags and SEO
 | --- | --- | --- | --- | --- | --- | --- |
 | NEXT_PUBLIC_IS_ACCOUNT_SUPPORTED | `boolean` | Set to true if network has account feature | Required | - | `true` | v1.0.x+ |
 | NEXT_PUBLIC_RE_CAPTCHA_APP_SITE_KEY | `boolean` | See [below](#google-recaptcha) | Required | - | `<your-secret>` | v1.0.x+ |
-| NEXT_PUBLIC_ACCOUNT_AUTH_URL | `string` | External account auth endpoint. When set, login and account-linking actions redirect to this URL instead of using the built-in account API modal. | - | - | `/auth/auth0` | - |
+| NEXT_PUBLIC_ACCOUNT_AUTH_URL | `string` | External account auth endpoint. When set, login and account-linking actions redirect to this URL instead of using the built-in account API modal, and `NEXT_PUBLIC_RE_CAPTCHA_APP_SITE_KEY` is no longer required. | - | - | `/auth/auth0` | - |
 
 &nbsp;
 
@@ -826,7 +826,7 @@ For blockchains that use the Celo platform.
 | Variable | Type| Description | Compulsoriness  | Default value | Example value | Version |
 | --- | --- | --- | --- | --- | --- | --- |
 | NEXT_PUBLIC_CELO_ENABLED | `boolean` | Indicates that it is a Celo-based chain. | - | - | `true` | v1.37.0+ |
-| NEXT_PUBLIC_VINU_EPOCHS_ENABLED | `boolean` | Shows the VinuChain staking Epochs page, read live from the SFC contract. Mutually exclusive with the Celo epochs page, which uses the same route. | - | - | `true` | - |
+| NEXT_PUBLIC_VINU_EPOCHS_ENABLED | `boolean` | Shows the VinuChain staking Epochs page, read live from the SFC contract. Uses the same route as the Celo epochs page and takes precedence over it when both are enabled. | - | - | `true` | - |
 
 &nbsp;
 

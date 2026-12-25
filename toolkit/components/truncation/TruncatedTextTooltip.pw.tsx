@@ -10,6 +10,8 @@ const WIDE = { width: 1200, height: 200 };
 const OUTSIDE = { x: 280, y: 180 };
 // longer than any open or close delay and than the closing animation
 const SETTLE_MS = 600;
+// as in the component: the time after a tap in which it takes a mouse for one that the browser has made up
+const MADE_UP_MOUSE_TIME = 1_000;
 
 test.use({ viewport: NARROW });
 
@@ -30,11 +32,16 @@ const getBox = async(locator: Locator) => {
 // the tooltip is already visible while it is in the page corner, before it gets its position below the text
 const waitForPosition = (page: Page) => expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(80);
 
-// in one step: the pointer leaves the text and enters the tooltip in the same event, so the speed of the machine does not matter
-const moveIntoTooltip = async(page: Page) => {
+const getPlaceInTooltip = async(page: Page) => {
   await waitForPosition(page);
   const box = await getBox(getTooltip(page));
-  await page.mouse.move(box.x + 12, box.y + box.height / 2);
+  return { x: box.x + 12, y: box.y + box.height / 2 };
+};
+
+// in one step: the pointer leaves the text and enters the tooltip in the same event, so the speed of the machine does not matter
+const moveIntoTooltip = async(page: Page) => {
+  const place = await getPlaceInTooltip(page);
+  await page.mouse.move(place.x, place.y);
 };
 
 // a pen over the text
@@ -42,14 +49,21 @@ const getPen = async(page: Page) => {
   const box = await getBox(getText(page));
   const cdp = await page.context().newCDPSession(page);
   const pen = { x: box.x + 5, y: box.y + 5, pointerType: 'pen' as const };
-  const hover = () => cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseMoved' });
+  const moveTo = (place: { x: number; y: number }) => cdp.send('Input.dispatchMouseEvent', { ...pen, ...place, type: 'mouseMoved' });
+  const hover = () => moveTo(pen);
   const tap = async() => {
     await hover();
     await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, force: 0.5 });
     await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 });
   };
-  return { hover, tap };
+  return { hover, moveTo, tap };
 };
+
+// The page itself sends these events, so the browser adds no mouse events of its own, as it can do after the moves of a pen.
+// React calls "onPointerEnter" for "pointerover" and "onPointerLeave" for "pointerout".
+const sendToText = (page: Page, pointerType: 'mouse' | 'pen', events: Array<string>) => getText(page).evaluate((text, args) => {
+  args.events.forEach((type) => text.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: args.pointerType })));
+}, { pointerType, events });
 
 test('keyboard focus stays on the same element when the tooltip opens', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory/>);
@@ -157,7 +171,7 @@ test('a resize right after the pointer has left the text does not keep an intera
   await expect(getTooltip(page)).toBeHidden();
 });
 
-test('the focus can move into an interactive tooltip and back, the tooltip closes when the focus leaves both', async({ render, page }) => {
+test('with nothing focusable after the text, the focus can move into an interactive tooltip and back, leaving both closes it', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory interactive/>);
 
   await page.keyboard.press('Tab');
@@ -179,7 +193,20 @@ test('the focus can move into an interactive tooltip and back, the tooltip close
   await expect(getTooltip(page)).toBeHidden();
 });
 
-test('Escape inside an interactive tooltip closes it and returns the focus to the text', async({ render, page }) => {
+// the content is at the end of the page, so Tab gets there only after everything that follows the text
+test('with a button after the text, Tab moves the focus to the button and closes an interactive tooltip', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive hasButtonAfter/>);
+
+  await page.keyboard.press('Tab');
+  await expect(getText(page)).toBeFocused();
+  await expect(getTooltip(page)).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'after' })).toBeFocused();
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('with nothing focusable after the text, Escape inside an interactive tooltip closes it and returns the focus to the text', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory interactive/>);
 
   await page.keyboard.press('Tab');
@@ -193,7 +220,7 @@ test('Escape inside an interactive tooltip closes it and returns the focus to th
   await expect(getTooltip(page)).toBeHidden();
 });
 
-test('a link followed with Enter inside an interactive tooltip closes it and returns the focus to the text', async({ render, page }) => {
+test('with nothing focusable after the text, Enter on a link in an interactive tooltip closes it and returns the focus', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory interactive/>);
 
   await page.keyboard.press('Tab');
@@ -253,8 +280,64 @@ test('a pen tap keeps a tooltip open that a mouse event has opened before the pr
   await page.waitForTimeout(SETTLE_MS);
   await expect(getTooltip(page)).toBeVisible();
 
+  // the pen is lifted and taken away
+  await pen.moveTo(OUTSIDE);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
   await pen.tap();
   await expect(getTooltip(page)).toBeHidden();
+});
+
+[
+  { when: 'without a press', events: [ 'pointerout' ] },
+  // the pen slides off the text or starts to scroll, so no click follows
+  { when: 'during a press', events: [ 'pointerdown', 'pointerout' ] },
+].forEach(({ when, events }) => {
+  test(`a pen that leaves the text ${ when } closes a tooltip that a mouse event has opened`, async({ render, page }) => {
+    await render(<TruncatedTextTooltipStory/>);
+
+    await sendToText(page, 'pen', [ 'pointerover' ]);
+    await sendToText(page, 'mouse', [ 'pointerover' ]);
+    await expect(getTooltip(page)).toBeVisible();
+
+    await sendToText(page, 'pen', events);
+    await expect(getTooltip(page)).toBeHidden();
+  });
+});
+
+test('a hovering pen can move into an interactive tooltip that a mouse event has opened, leaving it closes it', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+  const pen = await getPen(page);
+
+  await pen.hover();
+  await getText(page).hover({ position: { x: 5, y: 5 } });
+  await expect(getTooltip(page)).toBeVisible();
+
+  await pen.moveTo(await getPlaceInTooltip(page));
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await pen.moveTo(OUTSIDE);
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+// a pen that can't hover leaves as soon as it is lifted, before the click
+test('a pen that leaves the text between its lift and the click keeps a tooltip open that a mouse event has opened', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+
+  await sendToText(page, 'pen', [ 'pointerover' ]);
+  await sendToText(page, 'mouse', [ 'pointerover' ]);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await sendToText(page, 'pen', [ 'pointerdown', 'pointerup', 'pointerout' ]);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  // a click without "detail" would be one from the keyboard
+  await getText(page).dispatchEvent('click', { detail: 1 });
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
 });
 
 test('a mouse that enters and leaves the text after a pen tap does not close the tooltip, the next tap does', async({ render, page }) => {
@@ -287,6 +370,24 @@ test('a mouse event right after the pen tap that closes the tooltip does not ope
   await pen.tap();
   await page.waitForTimeout(SETTLE_MS);
   await expect(getTooltip(page)).toBeHidden();
+});
+
+test('a mouse opens the tooltip again some time after the pen tap that has closed it', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+  const pen = await getPen(page);
+
+  await pen.tap();
+  await expect(getTooltip(page)).toBeVisible();
+  await pen.tap();
+  await expect(getTooltip(page)).toBeHidden();
+
+  // this wait is the thing being tested: the component must ignore the mouse only for this time
+  await page.waitForTimeout(MADE_UP_MOUSE_TIME + 200);
+
+  // the made-up mouse of the browser can be on the text already, so it leaves first: only a mouse that enters opens the tooltip
+  await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+  await getText(page).hover({ position: { x: 5, y: 5 } });
+  await expect(getTooltip(page)).toBeVisible();
 });
 
 test.describe('text with its own props', () => {
@@ -382,8 +483,9 @@ test.describe('touch', () => {
     await render(<TruncatedTextTooltipStory/>);
 
     await getText(page).tap();
+    await expect(getTooltip(page)).toBeVisible();
     // Chromium sometimes reports right after a tap that the mouse has left the page
-    await getText(page).dispatchEvent('mouseout', { relatedTarget: null });
+    await sendToText(page, 'mouse', [ 'pointerout' ]);
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeVisible();
 

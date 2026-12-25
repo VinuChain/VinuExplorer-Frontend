@@ -7,9 +7,13 @@ interface Props {
   interactive?: boolean;
 }
 
+interface TruncatedTextTooltipStoryProps extends Props {
+  hasButtonAfter?: boolean;
+}
+
 // test story: focusable text that fits only when the viewport is wide
 // the space above keeps it clear of the page corner, where a tooltip is drawn for a moment before it gets its position
-export const TruncatedTextTooltipStory = ({ interactive }: Props) => (
+export const TruncatedTextTooltipStory = ({ interactive, hasButtonAfter }: TruncatedTextTooltipStoryProps) => (
   <chakra.div w="40vw" p={ 2 } pt="80px">
     <TruncatedTextTooltip
       label={ <span>full text <a href="#details">details</a></span> }
@@ -19,6 +23,7 @@ export const TruncatedTextTooltipStory = ({ interactive }: Props) => (
         a long text that does not fit
       </chakra.button>
     </TruncatedTextTooltip>
+    { hasButtonAfter && <button>after</button> }
   </chakra.div>
 );
 

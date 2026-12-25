@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { QueryClient } from '@tanstack/react-query';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 import type { TokenInstance } from 'types/api/token';
@@ -84,6 +84,22 @@ describe('useNftMediaInfo()', () => {
 
     expect(result.current.data).toEqual(IMAGE);
     expect(fetchStub.mock.calls.map(([ url ]) => url)).toEqual([ `/node-api/media-type?url=${ encodeURIComponent(NFT.image_url as string) }` ]);
+  });
+
+  it('keeps a known type on the next visit and after the connection was lost', async() => {
+    fetchStub.mockImplementation(answerImage);
+    const { unmount } = mount();
+    await wait(10);
+    unmount();
+
+    fetchStub.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { result } = mount();
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await wait(10);
+
+    expect(result.current.data).toEqual(IMAGE);
+    expect(fetchStub).toHaveBeenCalledTimes(1);
   });
 
   it.each([

@@ -10,7 +10,7 @@ const WIDE = { width: 1200, height: 200 };
 const OUTSIDE = { x: 280, y: 180 };
 // longer than any open or close delay and than the closing animation
 const SETTLE_MS = 600;
-// as in the component: the time after a tap in which it takes a mouse for one that the browser has made up
+// as in the component: the time after a pen or a finger in which it takes a mouse for one that the browser has made up
 const MADE_UP_MOUSE_TIME = 1_000;
 
 test.use({ viewport: NARROW });
@@ -18,7 +18,7 @@ test.use({ viewport: NARROW });
 // a new page starts with the pointer in its corner; keep it away from the content
 test.beforeEach(({ page }) => page.mouse.move(OUTSIDE.x, OUTSIDE.y));
 
-const getText = (page: Page) => page.getByRole('button', { name: 'a long text' });
+const getText = (page: Page) => page.getByText('a long text');
 const getTooltip = (page: Page) => page.getByRole('tooltip');
 
 const getBox = async(locator: Locator) => {
@@ -59,11 +59,24 @@ const getPen = async(page: Page) => {
   return { hover, moveTo, tap };
 };
 
-// The page itself sends these events, so the browser adds no mouse events of its own, as it can do after the moves of a pen.
-// React calls "onPointerEnter" for "pointerover" and "onPointerLeave" for "pointerout".
-const sendToText = (page: Page, pointerType: 'mouse' | 'pen', events: Array<string>) => getText(page).evaluate((text, args) => {
-  args.events.forEach((type) => text.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: args.pointerType })));
-}, { pointerType, events });
+// The page itself sends these events to the text, so they always come in this order, and the browser adds none of its own.
+// An event is written as "<pointer> <action>". "outside" after it sends it to the page instead of the text, "wait" is a pause.
+// React calls "onPointerEnter" for "over" and "onPointerLeave" for "out".
+const sendEvents = (page: Page, events: Array<string>) => getText(page).evaluate(async(text, args) => {
+  for (const event of args.events) {
+    const [ pointer, action, place ] = event.split(' ');
+    if (event === 'focus') {
+      text.focus();
+    } else if (event !== 'wait') {
+      const type = action === 'click' ? action : `pointer${ action }`;
+      const pointerType = pointer === 'finger' ? 'touch' : pointer;
+      // a click without "detail" would be one from the keyboard
+      (place === 'outside' ? document.body : text).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, detail: 1 }));
+    }
+    // a browser sends every event on its own, so React can render after each of them
+    await new Promise((resolve) => window.setTimeout(resolve, event === 'wait' ? args.waitMs : 10));
+  }
+}, { events, waitMs: SETTLE_MS });
 
 test('keyboard focus stays on the same element when the tooltip opens', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory/>);
@@ -289,21 +302,167 @@ test('a pen tap keeps a tooltip open that a mouse event has opened before the pr
   await expect(getTooltip(page)).toBeHidden();
 });
 
-[
-  { when: 'without a press', events: [ 'pointerout' ] },
-  // the pen slides off the text or starts to scroll, so no click follows
-  { when: 'during a press', events: [ 'pointerdown', 'pointerout' ] },
-].forEach(({ when, events }) => {
-  test(`a pen that leaves the text ${ when } closes a tooltip that a mouse event has opened`, async({ render, page }) => {
-    await render(<TruncatedTextTooltipStory/>);
+const START_EVENTS = {
+  closed: [],
+  'opened by a hover': [ 'mouse over' ],
+  'opened by a tap': [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click' ],
+  'opened by the focus': [ 'focus' ],
+};
 
-    await sendToText(page, 'pen', [ 'pointerover' ]);
-    await sendToText(page, 'mouse', [ 'pointerover' ]);
-    await expect(getTooltip(page)).toBeVisible();
+// How a pen, a finger and a mouse work together. A pen that can't hover and a finger leave the text before the click of their tap.
+// The mouse is a real one that rests on the text, or one that the browser has made up: the component can't tell them apart.
+const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; events: Array<string>; isOpen: boolean }> = [
+  {
+    start: 'closed',
+    name: 'the mouse enters while a finger is held down',
+    events: [ 'finger over', 'finger down', 'wait', 'wait', 'mouse over', 'finger up', 'finger out' ],
+    isOpen: false,
+  },
+  {
+    start: 'closed',
+    name: 'the mouse enters right after a finger has been lifted without a click',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'mouse over' ],
+    isOpen: false,
+  },
+  {
+    start: 'closed',
+    name: 'the mouse enters some time after a finger has been lifted without a click',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'wait', 'wait', 'mouse over' ],
+    isOpen: true,
+  },
+  {
+    start: 'closed',
+    name: 'the mouse enters during a pen tap and leaves after it',
+    events: [ 'pen over', 'pen down', 'mouse over', 'pen up', 'pen out', 'pen click', 'mouse out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a pen hovers and leaves',
+    events: [ 'pen over', 'pen out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a pen leaves and comes back at once',
+    events: [ 'pen over', 'pen out', 'pen over' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a pen presses and slides off',
+    events: [ 'pen over', 'pen down', 'pen out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a pen press gives the text the focus and makes no click',
+    events: [ 'pen over', 'pen down', 'focus', 'pen up', 'pen out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a pen presses outside and is lifted on the text',
+    events: [ 'pen down outside', 'pen over', 'pen up', 'pen out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'the mouse leaves during a pen tap',
+    events: [ 'pen over', 'pen down', 'mouse out', 'wait', 'pen up', 'pen out', 'pen click' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a finger is lifted without a click, the mouse stays',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a finger is lifted without a click, then the mouse leaves',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'mouse out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a hover',
+    name: 'a finger taps, then the mouse leaves',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click', 'mouse out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a tap',
+    name: 'a pen hovers and leaves',
+    events: [ 'pen over', 'pen out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a tap',
+    name: 'a finger is lifted without a click',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a tap',
+    name: 'the mouse leaves during the next tap',
+    events: [ 'finger over', 'finger down', 'mouse out', 'finger up', 'finger out', 'finger click' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a tap',
+    name: 'the mouse clicks and leaves',
+    events: [ 'mouse over', 'mouse down', 'mouse up', 'mouse click', 'mouse out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by the focus',
+    name: 'a pen is lifted without a click',
+    events: [ 'pen over', 'pen down', 'pen up', 'pen out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by the focus',
+    name: 'a finger taps',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by the focus',
+    name: 'the mouse enters and leaves',
+    events: [ 'mouse over', 'mouse out' ],
+    isOpen: false,
+  },
+];
 
-    await sendToText(page, 'pen', events);
-    await expect(getTooltip(page)).toBeHidden();
+POINTER_CASES.forEach(({ start, name, events, isOpen }) => {
+  const result = isOpen ? 'open' : 'closed';
+
+  test(`tooltip ${ start }: ${ name }, so it is ${ result }`, async({ render, page }) => {
+    // plain text can't take the focus, so a press on it sends nothing but the events in the list
+    const isPlainText = ![ ...START_EVENTS[start], ...events ].includes('focus');
+    await render(<TruncatedTextTooltipStory isPlainText={ isPlainText }/>);
+
+    await sendEvents(page, START_EVENTS[start]);
+    await expect(getTooltip(page)).toBeVisible({ visible: start !== 'closed' });
+
+    await sendEvents(page, events);
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeVisible({ visible: isOpen });
   });
+});
+
+test('a tooltip opened by a hover closes when a pen that was held down and lifted without a click goes away', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory isPlainText/>);
+
+  await sendEvents(page, [ 'mouse over' ]);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await sendEvents(page, [ 'pen over', 'pen down', 'wait', 'pen up' ]);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await sendEvents(page, [ 'pen out' ]);
+  await expect(getTooltip(page)).toBeHidden();
 });
 
 test('a hovering pen can move into an interactive tooltip that a mouse event has opened, leaving it closes it', async({ render, page }) => {
@@ -324,18 +483,23 @@ test('a hovering pen can move into an interactive tooltip that a mouse event has
 
 // a pen that can't hover leaves as soon as it is lifted, before the click
 test('a pen that leaves the text between its lift and the click keeps a tooltip open that a mouse event has opened', async({ render, page }) => {
-  await render(<TruncatedTextTooltipStory/>);
+  await render(<TruncatedTextTooltipStory isPlainText/>);
 
-  await sendToText(page, 'pen', [ 'pointerover' ]);
-  await sendToText(page, 'mouse', [ 'pointerover' ]);
+  await sendEvents(page, [ 'mouse over' ]);
   await expect(getTooltip(page)).toBeVisible();
 
-  await sendToText(page, 'pen', [ 'pointerdown', 'pointerup', 'pointerout' ]);
-  await page.waitForTimeout(SETTLE_MS);
-  await expect(getTooltip(page)).toBeVisible();
+  // The page itself times the click: its timers run in the order they are due,
+  // so the click always comes 50 ms after the leave and before the end of the 100 ms close delay, on a slow machine too.
+  const stateBeforeClick = await getTooltip(page).evaluate(async(tooltip, text) => {
+    const eventInit = { bubbles: true, pointerType: 'pen' };
+    [ 'pointerover', 'pointerdown', 'pointerup', 'pointerout' ].forEach((type) => text?.dispatchEvent(new PointerEvent(type, eventInit)));
+    await new Promise((resolve) => window.setTimeout(resolve, 50));
+    const state = tooltip.getAttribute('data-state');
+    text?.dispatchEvent(new PointerEvent('click', { ...eventInit, detail: 1 }));
+    return state;
+  }, await getText(page).elementHandle());
+  expect(stateBeforeClick).toBe('open');
 
-  // a click without "detail" would be one from the keyboard
-  await getText(page).dispatchEvent('click', { detail: 1 });
   await page.waitForTimeout(SETTLE_MS);
   await expect(getTooltip(page)).toBeVisible();
 });
@@ -380,6 +544,8 @@ test('a mouse opens the tooltip again some time after the pen tap that has close
   await expect(getTooltip(page)).toBeVisible();
   await pen.tap();
   await expect(getTooltip(page)).toBeHidden();
+
+  await pen.moveTo(OUTSIDE);
 
   // this wait is the thing being tested: the component must ignore the mouse only for this time
   await page.waitForTimeout(MADE_UP_MOUSE_TIME + 200);
@@ -485,7 +651,7 @@ test.describe('touch', () => {
     await getText(page).tap();
     await expect(getTooltip(page)).toBeVisible();
     // Chromium sometimes reports right after a tap that the mouse has left the page
-    await sendToText(page, 'mouse', [ 'pointerout' ]);
+    await sendEvents(page, [ 'mouse out' ]);
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeVisible();
 

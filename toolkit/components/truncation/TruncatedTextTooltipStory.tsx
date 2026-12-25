@@ -9,19 +9,22 @@ interface Props {
 
 interface TruncatedTextTooltipStoryProps extends Props {
   hasButtonAfter?: boolean;
+  isPlainText?: boolean;
 }
 
-// test story: focusable text that fits only when the viewport is wide
+const TEXT_STYLES = { display: 'block', maxW: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+
+// test story: text that fits only when the viewport is wide; it can take the focus, unless it is plain text
 // the space above keeps it clear of the page corner, where a tooltip is drawn for a moment before it gets its position
-export const TruncatedTextTooltipStory = ({ interactive, hasButtonAfter }: TruncatedTextTooltipStoryProps) => (
+export const TruncatedTextTooltipStory = ({ interactive, hasButtonAfter, isPlainText }: TruncatedTextTooltipStoryProps) => (
   <chakra.div w="40vw" p={ 2 } pt="80px">
     <TruncatedTextTooltip
       label={ <span>full text <a href="#details">details</a></span> }
       interactive={ interactive }
     >
-      <chakra.button display="block" maxW="100%" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
-        a long text that does not fit
-      </chakra.button>
+      { isPlainText ?
+        <chakra.span { ...TEXT_STYLES }>a long text that does not fit</chakra.span> :
+        <chakra.button { ...TEXT_STYLES }>a long text that does not fit</chakra.button> }
     </TruncatedTextTooltip>
     { hasButtonAfter && <button>after</button> }
   </chakra.div>

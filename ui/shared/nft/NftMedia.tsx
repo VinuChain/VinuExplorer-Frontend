@@ -40,8 +40,8 @@ const NftMediaContent = ({ data, size = 'original', allowedTypes, isLoading, wit
   const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled });
 
   React.useEffect(() => {
-    // The query can hold the result of an earlier visit. That one is enough when there is no URL to check,
-    // and for an animation without a type, because it must not hold up the image.
+    // The query can hold the result of an earlier visit, or of another card for an NFT with the same id. That one is enough
+    // when there is no URL to check, and for an animation without a type, because it must not hold up the image.
     const isKnown = !isLoading && mediaInfoQuery.data === null &&
       (!mediaUrl || (mediaInfoField === 'animation_url' && Boolean(data.image_url)));
     // Any other result without a type only counts when no new check is running or paused
@@ -141,9 +141,9 @@ const NftMediaContent = ({ data, size = 'original', allowedTypes, isLoading, wit
   );
 };
 
-// The state belongs to the media, so it starts again when the NFT gets other media, for example after a metadata refresh
+// The state belongs to the media of one NFT, so it starts again for another NFT, or when the NFT gets other media
 const NftMedia = (props: Props) => (
-  <NftMediaContent key={ JSON.stringify([ props.data.animation_url, props.data.image_url ]) } { ...props }/>
+  <NftMediaContent key={ JSON.stringify([ props.data.id, props.data.animation_url, props.data.image_url ]) } { ...props }/>
 );
 
 export default React.memo(NftMedia);

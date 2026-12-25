@@ -21,22 +21,19 @@ export const CATEGORY_BROWSE_SLUG = '_category';
 // badge). For these types the badge displays the human category
 // label and clicking browses every address of the same type.
 //
-// Mirrors the curated Category Label set in
-// ui/publicTags/submit/fields/PublicTagsSubmitFieldTagType.tsx so every
-// submittable category routes through the same `_category` sentinel
-// and renders a consistent Label badge across the explorer.
-const CATEGORY_LABELS: Partial<Record<EntityTagType, string>> = {
-  liquidity_pool: 'Liquidity Pool',
-  exchange: 'Exchange',
-  defi: 'DeFi',
+// The submit form offers these categories in this order.
+export const CATEGORY_LABELS: Partial<Record<EntityTagType, string>> = {
+  generic: 'General',
   meme: 'Meme',
   stablecoin: 'Stablecoin',
   layer_1: 'Layer 1',
   layer_2: 'Layer 2',
-  smart_contract: 'Smart Contract',
-  project: 'Project',
+  exchange: 'Exchange',
+  liquidity_pool: 'Liquidity Pool',
+  defi: 'DeFi',
   protocol: 'Protocol',
-  generic: 'General',
+  project: 'Project',
+  smart_contract: 'Smart Contract',
   burn: 'Burn',
 };
 
@@ -46,6 +43,11 @@ export function getCategoryLabel(tagType: EntityTagType): string | undefined {
 
 export function isCategoryTagType(tagType: EntityTagType): boolean {
   return tagType in CATEGORY_LABELS;
+}
+
+// True for a tag whose name only repeats its category, such as a project tag named "Project".
+export function isNamedAsCategory(tag: Pick<EntityTag, 'name' | 'tagType'>) {
+  return tag.name.trim().toLowerCase() === getCategoryLabel(tag.tagType)?.toLowerCase();
 }
 
 function getSubmittedTagIcon(tags: Array<EntityTag>): string | undefined {
@@ -74,8 +76,10 @@ export function withFallbackLabelIcons(tags: Array<EntityTag>): Array<EntityTag>
   });
 }
 
-export function getAddressLabelTags(tags: Array<EntityTag> | null | undefined): Array<EntityTag> {
-  return withFallbackLabelIcons(tags ?? []).filter((tag) => tag.tagType !== 'name' && tag.tagType !== 'generic');
+// The tags to show as labels next to an address. AddressEntity already shows the name tag,
+// and "General" says too little to be a label, unless the page asks for it.
+export function getAddressLabelTags(tags: Array<EntityTag> | null | undefined, { withGeneric = false } = {}): Array<EntityTag> {
+  return withFallbackLabelIcons(tags ?? []).filter((tag) => tag.tagType !== 'name' && (withGeneric || tag.tagType !== 'generic'));
 }
 
 export function getTagLinkParams(

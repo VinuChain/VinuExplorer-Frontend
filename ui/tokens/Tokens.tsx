@@ -10,9 +10,9 @@ import DataFetchAlert from 'ui/shared/DataFetchAlert';
 import DataListDisplay from 'ui/shared/DataListDisplay';
 import type { QueryWithPagesResult } from 'ui/shared/pagination/useQueryWithPages';
 
-import type { TokenWithMetadata } from './tokenLabelUtils';
 import TokensListItem from './TokensListItem';
 import TokensTable from './TokensTable';
+import type { TokenWithMetadata } from './utils';
 
 interface Props {
   query: QueryWithPagesResult<'general:tokens'> | QueryWithPagesResult<'general:tokens_bridged'> | QueryWithPagesResult<'multichainAggregator:tokens'>;

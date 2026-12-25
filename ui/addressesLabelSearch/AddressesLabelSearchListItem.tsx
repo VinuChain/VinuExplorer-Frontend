@@ -7,7 +7,7 @@ import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
 import NativeCoinValue from 'ui/shared/value/NativeCoinValue';
 
@@ -23,10 +23,8 @@ const AddressesLabelSearchListItem = ({
   isLoading,
 }: Props) => {
 
-  // See AddressesLabelSearchTableItem — surface category-typed tag
-  // chips so rows whose only public tag is the category label still
-  // render the matching chip alongside the bare address.
-  const labelTags = withFallbackLabelIcons(item.metadata?.tags ?? []).filter((tag) => tag.tagType !== 'name');
+  // A search for the "General" category has to show that label.
+  const labelTags = getAddressLabelTags(item.metadata?.tags, { withGeneric: true });
 
   return (
     <ListItemMobile rowGap={ 2 }>
@@ -48,7 +46,6 @@ const AddressesLabelSearchListItem = ({
             <EntityTag
               key={ tag.slug }
               data={ tag }
-              addressHash={ item.hash }
               isLoading={ isLoading }
             />
           )) }

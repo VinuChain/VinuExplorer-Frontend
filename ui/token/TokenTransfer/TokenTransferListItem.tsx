@@ -10,7 +10,7 @@ import { Badge } from 'toolkit/chakra/badge';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { TruncatedText } from 'toolkit/components/truncation/TruncatedText';
 import AddressFromTo from 'ui/shared/address/AddressFromTo';
-import AddressLabelTags, { hasAddressLabelTags } from 'ui/shared/address/AddressLabelTags';
+import AddressLabelRow from 'ui/shared/address/AddressLabelRow';
 import NftEntity from 'ui/shared/entities/nft/NftEntity';
 import TxEntity from 'ui/shared/entities/tx/TxEntity';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
@@ -32,8 +32,6 @@ const TokenTransferListItem = ({
   instance,
   chainData,
 }: Props) => {
-  const labelAddresses = [ from, to ];
-  const hasLabels = hasAddressLabelTags(labelAddresses);
 
   return (
     <ListItemMobile rowGap={ 3 }>
@@ -67,12 +65,7 @@ const TokenTransferListItem = ({
         w="100%"
         fontWeight="500"
       />
-      { hasLabels && (
-        <Flex alignItems="flex-start" columnGap={ 2 } maxW="100%">
-          <Skeleton loading={ isLoading } fontWeight={ 500 } flexShrink={ 0 }>Label</Skeleton>
-          <AddressLabelTags addresses={ labelAddresses } isLoading={ isLoading }/>
-        </Flex>
-      ) }
+      <AddressLabelRow addresses={ [ from, to ] } isLoading={ isLoading } maxW="100%"/>
       { total && 'value' in total && token && (token.type === 'ERC-20' || token.type === 'ERC-1155') && (
         <Flex alignItems="center" columnGap={ 2 } maxW="100%">
           <Skeleton

@@ -21,11 +21,10 @@ import AddressesLabelSearchTable, { type AddressesLabelSearchSortField } from 'u
 import { getAddressLabelSortValue, getTokenLabelSortValue } from 'ui/addressesLabelSearch/labelSortValues';
 import TokenLabelSearchListItem from 'ui/addressesLabelSearch/TokenLabelSearchListItem';
 import TokenLabelSearchTable, { type TokenLabelSearchSortField } from 'ui/addressesLabelSearch/TokenLabelSearchTable';
-import { getTokenLabelTags } from 'ui/addressesLabelSearch/tokenLabelUtils';
 import { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
 import DataListDisplay from 'ui/shared/DataListDisplay';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { CATEGORY_BROWSE_SLUG, getCategoryLabel, withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
+import { CATEGORY_BROWSE_SLUG, getAddressLabelTags, getCategoryLabel, withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
 import PageTitle from 'ui/shared/Page/PageTitle';
 import useQueryWithPages from 'ui/shared/pagination/useQueryWithPages';
 import type { SortDirection } from 'ui/shared/sort/sortRankedRows';
@@ -289,7 +288,7 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
 
   const label = resolveDisplayName({ tagName, slug, tagType });
   const labelTagFromResults = data?.items
-    .flatMap((item) => getTokenLabelTags(item))
+    .flatMap((item) => getAddressLabelTags(item.metadata?.tags))
     .find((tag) =>
       tag.tagType === tagType &&
       (isCategoryBrowse || tag.slug === slug || tag.name === tagName) &&

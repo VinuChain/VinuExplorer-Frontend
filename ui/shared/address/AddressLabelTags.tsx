@@ -7,7 +7,7 @@ import type { AddressParamBasic } from 'types/api/addressParams';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
 import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 
-type AddressLike = Pick<AddressParamBasic, 'hash' | 'metadata'>;
+export type AddressLike = Pick<AddressParamBasic, 'hash' | 'metadata'>;
 
 interface Props extends FlexProps {
   addresses: Array<AddressLike | null | undefined>;

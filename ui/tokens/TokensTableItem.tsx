@@ -14,11 +14,12 @@ import type { EntityProps as AddressEntityProps } from 'ui/shared/entities/addre
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import TokenEntity from 'ui/shared/entities/token/TokenEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import SimpleValue from 'ui/shared/value/SimpleValue';
 import { DEFAULT_ACCURACY_USD } from 'ui/shared/value/utils';
 import TokenSocialLinks from 'ui/token/TokenSocialLinks';
 
-import { getTokenLabelTags, type TokenWithMetadata } from './tokenLabelUtils';
+import type { TokenWithMetadata } from './utils';
 
 type Props = {
   token: TokenWithMetadata;
@@ -52,7 +53,7 @@ const TokensTableItem = ({
     bridgedTokensFeature.chains.find(({ id }) => id === originalChainId)?.short_title :
     undefined;
 
-  const labelTags = getTokenLabelTags(token);
+  const labelTags = getAddressLabelTags(token.metadata?.tags);
 
   const tokenAddress: AddressEntityProps['address'] = {
     hash: addressHash,
@@ -103,8 +104,7 @@ const TokensTableItem = ({
               />
               <TokenSocialLinks
                 socials={ 'socials' in token ? token.socials : undefined }
-                fields={ [ 'website', 'twitter', 'telegram', 'coingecko', 'coinmarketcap' ] }
-                boxSize={ 4 }
+                isCompact
               />
             </Flex>
             <Flex columnGap={ 2 } py={ 1 } alignItems="center">
@@ -136,7 +136,6 @@ const TokensTableItem = ({
           <EntityTag
             key={ tag.slug }
             data={ tag }
-            addressHash={ addressHash }
             isLoading={ isLoading }
             mr={ 1 }
             mb={ 1 }

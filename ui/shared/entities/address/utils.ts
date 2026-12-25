@@ -1,14 +1,12 @@
 import type { AddressParam } from 'types/api/addressParams';
 
-import { getCategoryLabel, getTagName } from 'ui/shared/EntityTags/utils';
+import { getTagName, isNamedAsCategory } from 'ui/shared/EntityTags/utils';
 
 type AddressLike = Pick<AddressParam, 'hash'> & Partial<AddressParam>;
 type AddressTag = NonNullable<AddressParam['metadata']>['tags'][number];
 
-// A category tag whose name only repeats the category label (e.g. a project tag named
-// "Project") does not identify the address, so it must not become its title.
-const isIdentityTag = (tag: AddressTag) => Boolean(tag.name) &&
-  tag.name.trim().toLowerCase() !== getCategoryLabel(tag.tagType)?.toLowerCase();
+// A tag that only repeats its category does not identify the address, so it must not become its title.
+const isIdentityTag = (tag: AddressTag) => Boolean(tag.name) && !isNamedAsCategory(tag);
 
 export const findNameTag = (tags: Array<AddressTag> | undefined) => tags?.find((tag) => tag.tagType === 'name' && tag.name);
 

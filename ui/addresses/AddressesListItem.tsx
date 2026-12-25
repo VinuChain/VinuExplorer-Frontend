@@ -10,7 +10,7 @@ import { Skeleton } from 'toolkit/chakra/skeleton';
 import { ZERO } from 'toolkit/utils/consts';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
 
 type Props = {
@@ -28,7 +28,7 @@ const AddressesListItem = ({
 }: Props) => {
 
   const addressBalance = BigNumber(item.coin_balance || 0).div(BigNumber(10 ** config.chain.currency.decimals));
-  const labelTags = withFallbackLabelIcons(item.metadata?.tags ?? []).filter(t => t.tagType !== 'name' && t.tagType !== 'generic');
+  const labelTags = getAddressLabelTags(item.metadata?.tags);
 
   return (
     <ListItemMobile rowGap={ 3 }>
@@ -50,7 +50,6 @@ const AddressesListItem = ({
             <EntityTag
               key={ tag.slug }
               data={ tag }
-              addressHash={ item.hash }
               isLoading={ isLoading }
             />
           )) }

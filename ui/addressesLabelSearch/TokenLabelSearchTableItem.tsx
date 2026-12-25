@@ -10,10 +10,11 @@ import { TableCell, TableRow } from 'toolkit/chakra/table';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import TokenEntity from 'ui/shared/entities/token/TokenEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import SimpleValue from 'ui/shared/value/SimpleValue';
 import { DEFAULT_ACCURACY_USD } from 'ui/shared/value/utils';
 
-import { getTokenLabelTags, getTokenLabelWebsite } from './tokenLabelUtils';
+import { getTokenLabelWebsite } from './tokenLabelUtils';
 
 interface Props {
   item: TokenLabelSearchItem;
@@ -23,7 +24,7 @@ interface Props {
 
 const TokenLabelSearchTableItem = ({ item, index, isLoading }: Props) => {
   const website = getTokenLabelWebsite(item);
-  const labelTags = getTokenLabelTags(item);
+  const labelTags = getAddressLabelTags(item.metadata?.tags);
 
   return (
     <TableRow>
@@ -57,7 +58,6 @@ const TokenLabelSearchTableItem = ({ item, index, isLoading }: Props) => {
             <EntityTag
               key={ tag.slug }
               data={ tag }
-              addressHash={ item.address_hash }
               isLoading={ isLoading }
               maxW="100%"
             />

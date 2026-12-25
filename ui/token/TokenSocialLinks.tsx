@@ -10,8 +10,8 @@ import IconSvg from 'ui/shared/IconSvg';
 
 interface Props {
   socials: TokenSocials | null | undefined;
-  fields?: ReadonlyArray<keyof TokenSocials>;
-  boxSize?: number;
+  // Shows smaller icons, and only for the main links.
+  isCompact?: boolean;
 }
 
 type SocialEntry = {
@@ -34,13 +34,14 @@ const SOCIAL_CONFIG: Array<SocialEntry> = [
   { key: 'coingecko', label: 'CoinGecko', icon: 'social/coingecko' },
 ];
 
-const TokenSocialLinks = ({ socials, fields, boxSize = 5 }: Props) => {
+const COMPACT_FIELDS: Array<keyof TokenSocials> = [ 'website', 'twitter', 'telegram', 'coingecko', 'coinmarketcap' ];
+
+const TokenSocialLinks = ({ socials, isCompact }: Props) => {
   if (!socials) {
     return null;
   }
 
-  const config = fields ? SOCIAL_CONFIG.filter(({ key }) => fields.includes(key)) : SOCIAL_CONFIG;
-  const items = config.filter(({ key }) => Boolean(socials[key]));
+  const items = SOCIAL_CONFIG.filter(({ key }) => Boolean(socials[key]) && (!isCompact || COMPACT_FIELDS.includes(key)));
 
   if (items.length === 0) {
     return null;
@@ -65,7 +66,7 @@ const TokenSocialLinks = ({ socials, fields, boxSize = 5 }: Props) => {
               color="icon.secondary"
               _hover={{ color: 'link.primary' }}
             >
-              <IconSvg name={ icon } boxSize={ boxSize }/>
+              <IconSvg name={ icon } boxSize={ isCompact ? 4 : 5 }/>
             </Link>
           </Tooltip>
         );

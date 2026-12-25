@@ -8,7 +8,7 @@ import { Skeleton } from 'toolkit/chakra/skeleton';
 import { TableCell, TableRow } from 'toolkit/chakra/table';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import SimpleValue from 'ui/shared/value/SimpleValue';
 
 type Props = {
@@ -28,7 +28,7 @@ const AddressesTableItem = ({
 }: Props) => {
 
   const addressBalance = BigNumber(item.coin_balance || 0).div(BigNumber(10 ** config.chain.currency.decimals));
-  const labelTags = withFallbackLabelIcons(item.metadata?.tags ?? []).filter(t => t.tagType !== 'name' && t.tagType !== 'generic');
+  const labelTags = getAddressLabelTags(item.metadata?.tags);
 
   return (
     <TableRow>
@@ -50,7 +50,6 @@ const AddressesTableItem = ({
           <EntityTag
             key={ tag.slug }
             data={ tag }
-            addressHash={ item.hash }
             isLoading={ isLoading }
             mr={ 1 }
             mb={ 1 }

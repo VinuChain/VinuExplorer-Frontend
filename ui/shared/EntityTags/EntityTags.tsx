@@ -9,7 +9,7 @@ import { Badge } from 'toolkit/chakra/badge';
 import { PopoverBody, PopoverContent, PopoverRoot, PopoverTrigger } from 'toolkit/chakra/popover';
 
 import EntityTag from './EntityTag';
-import { getCategoryLabel, isCategoryTagType, withFallbackLabelIcons } from './utils';
+import { isCategoryTagType, isNamedAsCategory, withFallbackLabelIcons } from './utils';
 
 interface Props {
   className?: string;
@@ -37,11 +37,7 @@ interface ExpandedChip {
 // identical badges; the single Label chip carries the same meaning.
 function expandTags(tags: Array<TEntityTag>): Array<ExpandedChip> {
   return tags.flatMap<ExpandedChip>((tag) => {
-    if (isCategoryTagType(tag.tagType) && tag.name) {
-      const categoryLabel = getCategoryLabel(tag.tagType);
-      if (categoryLabel && tag.name.trim().toLowerCase() === categoryLabel.toLowerCase()) {
-        return [ { tag, renderMode: 'category', key: tag.slug } ];
-      }
+    if (isCategoryTagType(tag.tagType) && tag.name && !isNamedAsCategory(tag)) {
       return [
         { tag, renderMode: 'name', key: `${ tag.slug }-name` },
         { tag, renderMode: 'category', key: `${ tag.slug }-category` },

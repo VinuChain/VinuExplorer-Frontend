@@ -19,6 +19,7 @@ import AddressAddToWallet from 'ui/shared/address/AddressAddToWallet';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import * as TokenEntity from 'ui/shared/entities/token/TokenEntity';
 import EntityTags from 'ui/shared/EntityTags/EntityTags';
+import formatMetadataTags from 'ui/shared/EntityTags/formatMetadataTags';
 import formatUserTags from 'ui/shared/EntityTags/formatUserTags';
 import sortEntityTags from 'ui/shared/EntityTags/sortEntityTags';
 import IconSvg from 'ui/shared/IconSvg';
@@ -29,9 +30,6 @@ import TokenSocialLinks from './TokenSocialLinks';
 import TokenVerifiedInfo from './TokenVerifiedInfo';
 
 const PREDEFINED_TAG_PRIORITY = 100;
-const PUBLIC_TAG_PRIORITY = 1_100;
-// See Address.tsx — name-type public tags lead the chip row.
-const NAME_TAG_PRIORITY = 1_200;
 
 interface Props {
   tokenQuery: UseQueryResult<TokenInfo, ResourceError<unknown>>;
@@ -77,12 +75,7 @@ const TokenPageTitle = ({ tokenQuery, addressQuery, verifiedInfoQuery, hash }: P
       verifiedInfoQuery.data?.projectSector ?
         { slug: verifiedInfoQuery.data.projectSector, name: verifiedInfoQuery.data.projectSector, tagType: 'custom' as const, ordinal: -30 } :
         undefined,
-      ...(addressMetadataQuery.data?.addresses?.[hash.toLowerCase()]?.tags
-        .filter((tag) => tag.tagType !== 'note')
-        .map((tag) => {
-          const base = tag.tagType === 'name' ? NAME_TAG_PRIORITY : PUBLIC_TAG_PRIORITY;
-          return { ...tag, ordinal: base + Math.max(tag.ordinal ?? 0, 0) };
-        }) || []),
+      ...formatMetadataTags(addressMetadataQuery.data?.addresses?.[hash.toLowerCase()]?.tags),
     ].filter(Boolean).sort(sortEntityTags);
   }, [
     addressMetadataQuery.data?.addresses,

@@ -1,10 +1,13 @@
-import type { TokenType } from 'types/api/token';
+import type { TokenInfo, TokenType } from 'types/api/token';
 import type { TokensSortingValue } from 'types/api/tokens';
+import type { AggregatedTokenInfo } from 'types/client/multichain-aggregator';
 
 import config from 'configs/app';
 import getFilterValuesFromQuery from 'lib/getFilterValuesFromQuery';
 import { TOKEN_TYPE_IDS } from 'lib/token/tokenTypes';
 import type { SelectOption } from 'toolkit/chakra/select';
+
+export type TokenWithMetadata = TokenInfo | (AggregatedTokenInfo & Pick<TokenInfo, 'metadata'>);
 
 export const SORT_OPTIONS: Array<SelectOption<TokensSortingValue>> = [
   { label: 'Default', value: 'default' },

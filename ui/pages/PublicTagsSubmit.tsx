@@ -25,9 +25,7 @@ import useRedirectForInvalidAuthToken from 'ui/snippets/auth/useRedirectForInval
 // Explorer.Account.PublicTagSubmission.TagTypes — the metadata service
 // may be down or disabled at boot, in which case this fallback is the
 // *only* source of allowed tag_types. Missing an entry here silently
-// drops the matching curated dropdown option
-// (PublicTagsSubmitFieldTagType intersects ALLOWED_CATEGORY_TYPES
-// against the resolved tagTypes).
+// drops the matching option from the category dropdown.
 const DEFAULT_TAG_TYPES: Array<PublicTagType> = [
   { id: 'generic', type: 'generic', description: 'General tag' },
   { id: 'protocol', type: 'protocol', description: 'Protocol or dApp tag' },

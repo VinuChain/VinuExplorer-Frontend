@@ -121,6 +121,7 @@ const Icon = (props: IconProps) => {
   const nameTag = getAddressNameTag(props.address);
   const nameTagIcon = nameTag?.meta?.tagIcon;
   const iconBoxPx = props.size ?? (props.variant === 'heading' ? 30 : 20);
+  const identicon = <AddressIdenticon size={ iconBoxPx } hash={ getDisplayedAddress(props.address) }/>;
 
   return (
     <Tooltip
@@ -140,19 +141,9 @@ const Icon = (props: IconProps) => {
             flexShrink={ 0 }
             // Tag icon URLs come from user submissions and can break, and Image
             // renders nothing on error without a fallback.
-            fallback={ (
-              <AddressIdenticon
-                size={ iconBoxPx }
-                hash={ getDisplayedAddress(props.address) }
-              />
-            ) }
+            fallback={ identicon }
           />
-        ) : (
-          <AddressIdenticon
-            size={ iconBoxPx }
-            hash={ getDisplayedAddress(props.address) }
-          />
-        ) }
+        ) : identicon }
         { shield && <EntityBase.IconShield { ...shield }/> }
         { isDelegatedAddress && <AddressIconDelegated isVerified={ Boolean(props.address.is_verified) }/> }
       </Flex>

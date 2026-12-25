@@ -1,12 +1,12 @@
 import BigNumber from 'bignumber.js';
 
 import { getAddressDisplayName } from 'ui/shared/entities/address/utils';
-import { getTagText } from 'ui/shared/EntityTags/utils';
+import { getAddressLabelTags, getTagText } from 'ui/shared/EntityTags/utils';
 import type { SortValue } from 'ui/shared/sort/sortRankedRows';
 
 import type { AddressesLabelSearchRow, AddressesLabelSearchSortField } from './AddressesLabelSearchTable';
 import type { TokenLabelSearchRow, TokenLabelSearchSortField } from './TokenLabelSearchTable';
-import { getTokenLabelTags, getTokenLabelWebsite } from './tokenLabelUtils';
+import { getTokenLabelWebsite } from './tokenLabelUtils';
 
 export function getAddressLabelSortValue({ item, rank }: AddressesLabelSearchRow, field: AddressesLabelSearchSortField): SortValue {
   switch (field) {
@@ -15,7 +15,7 @@ export function getAddressLabelSortValue({ item, rank }: AddressesLabelSearchRow
     case 'address':
       return getAddressDisplayName(item) || item.hash;
     case 'label':
-      return item.metadata?.tags.filter((tag) => tag.tagType !== 'name').map((tag) => getTagText(tag, 'category')).join(' ');
+      return getAddressLabelTags(item.metadata?.tags, { withGeneric: true }).map((tag) => getTagText(tag, 'category')).join(' ');
     case 'balance':
       return item.coin_balance ? BigNumber(item.coin_balance) : null;
     case 'txns':
@@ -32,7 +32,7 @@ export function getTokenLabelSortValue({ item, rank }: TokenLabelSearchRow, fiel
     case 'name':
       return `${ item.name || '' } ${ item.symbol || '' }`.trim();
     case 'label':
-      return getTokenLabelTags(item).map((tag) => getTagText(tag, 'category')).join(' ');
+      return getAddressLabelTags(item.metadata?.tags).map((tag) => getTagText(tag, 'category')).join(' ');
     case 'price':
       return item.exchange_rate ? BigNumber(item.exchange_rate) : null;
     case 'market_cap':

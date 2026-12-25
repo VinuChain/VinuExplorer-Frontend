@@ -5,9 +5,8 @@ import type { TokenHolder, TokenInfo } from 'types/api/token';
 
 import { TableCell, TableRow } from 'toolkit/chakra/table';
 import { TruncatedText } from 'toolkit/components/truncation/TruncatedText';
+import AddressLabelTags from 'ui/shared/address/AddressLabelTags';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
-import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
 import Utilization from 'ui/shared/Utilization/Utilization';
 import AssetValue from 'ui/shared/value/AssetValue';
 
@@ -21,18 +20,6 @@ type Props = {
 };
 
 const TokenTransferTableItem = ({ holder, token, rank, isLoading }: Props) => {
-  // Render every meaningful non-name tag as a Label badge — covers
-  // the curated "Category Label" dropdown on /public-tags/submit
-  // (meme, exchange, liquidity_pool, defi, protocol) plus legacy
-  // Blockscout types (information, classifier, note) without an
-  // explicit allow-list. Two tag types are excluded here:
-  //   * `name`    — handled by AddressEntity (replaces the hex hash).
-  //   * `generic` — too vague to render as a badge per product
-  //                 guidance ("General" is the default option in the
-  //                 submit dropdown and offers no signal once the Tag
-  //                 itself has surfaced via AddressEntity).
-  const labelTags = withFallbackLabelIcons(holder.address.metadata?.tags ?? []).filter(t => t.tagType !== 'name' && t.tagType !== 'generic');
-
   return (
     <TableRow>
       <TableCell verticalAlign="middle" isNumeric color="text.secondary">{ rank }</TableCell>
@@ -45,9 +32,7 @@ const TokenTransferTableItem = ({ holder, token, rank, isLoading }: Props) => {
         />
       </TableCell>
       <TableCell verticalAlign="middle">
-        { labelTags.length > 0 ? labelTags.map(tag => (
-          <EntityTag key={ tag.name } data={ tag } isLoading={ isLoading } mr={ 1 }/>
-        )) : null }
+        <AddressLabelTags addresses={ [ holder.address ] } isLoading={ isLoading }/>
       </TableCell>
       { (token.type === 'ERC-1155' || token.type === 'ERC-404') && 'token_id' in holder && (
         <TableCell verticalAlign="middle">

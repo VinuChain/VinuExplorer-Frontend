@@ -5,8 +5,8 @@ import type { TokensSortingField, TokensSortingValue } from 'types/api/tokens';
 import { TableBody, TableColumnHeader, TableColumnHeaderSortable, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
 import { default as getNextSortValueShared } from 'ui/shared/sort/getNextSortValue';
 
-import type { TokenWithMetadata } from './tokenLabelUtils';
 import TokensTableItem from './TokensTableItem';
+import type { TokenWithMetadata } from './utils';
 
 const SORT_SEQUENCE: Record<TokensSortingField, Array<TokensSortingValue>> = {
   name: [ 'name-asc', 'name-desc', 'default' ],

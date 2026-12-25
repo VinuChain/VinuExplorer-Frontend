@@ -4,9 +4,8 @@ import React from 'react';
 import type { TokenHolder, TokenInfo } from 'types/api/token';
 
 import { TruncatedText } from 'toolkit/components/truncation/TruncatedText';
+import AddressLabelTags, { hasAddressLabelTags } from 'ui/shared/address/AddressLabelTags';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
-import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
 import ListItemMobileGrid from 'ui/shared/ListItemMobile/ListItemMobileGrid';
 import Utilization from 'ui/shared/Utilization/Utilization';
 import AssetValue from 'ui/shared/value/AssetValue';
@@ -21,8 +20,7 @@ interface Props {
 }
 
 const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
-  // AddressEntity already shows name tags, and `generic` is too vague for a badge.
-  const labelTags = withFallbackLabelIcons(holder.address.metadata?.tags ?? []).filter(t => t.tagType !== 'name' && t.tagType !== 'generic');
+  const labelAddresses = [ holder.address ];
 
   return (
     <ListItemMobileGrid.Container>
@@ -39,11 +37,11 @@ const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
         />
       </ListItemMobileGrid.Value>
 
-      { labelTags.length > 0 && (
+      { hasAddressLabelTags(labelAddresses) && (
         <>
           <ListItemMobileGrid.Label isLoading={ isLoading }>Label</ListItemMobileGrid.Label>
           <ListItemMobileGrid.Value>
-            { labelTags.map(tag => <EntityTag key={ tag.name } data={ tag } isLoading={ isLoading } mr={ 1 }/>) }
+            <AddressLabelTags addresses={ labelAddresses } isLoading={ isLoading }/>
           </ListItemMobileGrid.Value>
         </>
       ) }

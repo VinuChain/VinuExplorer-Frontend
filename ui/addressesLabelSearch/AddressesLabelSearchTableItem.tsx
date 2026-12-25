@@ -7,7 +7,7 @@ import { Skeleton } from 'toolkit/chakra/skeleton';
 import { TableCell, TableRow } from 'toolkit/chakra/table';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import NativeCoinValue from 'ui/shared/value/NativeCoinValue';
 
 type Props = {
@@ -22,13 +22,8 @@ const AddressesLabelSearchTableItem = ({
   isLoading,
 }: Props) => {
 
-  // Surface the tag chips matched by this search so a row whose only
-  // tag is a category label (e.g. a project-typed tag) renders the
-  // chip explicitly. AddressEntity intentionally skips category-only
-  // tags as a title source, so without this the row would just show
-  // the bare hash and the user would lose the visual proof of why it
-  // matched the filter.
-  const labelTags = withFallbackLabelIcons(item.metadata?.tags ?? []).filter((tag) => tag.tagType !== 'name');
+  // A search for the "General" category has to show that label.
+  const labelTags = getAddressLabelTags(item.metadata?.tags, { withGeneric: true });
 
   return (
     <TableRow>
@@ -51,7 +46,6 @@ const AddressesLabelSearchTableItem = ({
             <EntityTag
               key={ tag.slug }
               data={ tag }
-              addressHash={ item.hash }
               isLoading={ isLoading }
             />
           )) }

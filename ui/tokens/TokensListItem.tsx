@@ -12,12 +12,13 @@ import AddressAddToWallet from 'ui/shared/address/AddressAddToWallet';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import TokenEntity from 'ui/shared/entities/token/TokenEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
+import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
 import SimpleValue from 'ui/shared/value/SimpleValue';
 import { DEFAULT_ACCURACY_USD } from 'ui/shared/value/utils';
 import TokenSocialLinks from 'ui/token/TokenSocialLinks';
 
-import { getTokenLabelTags, type TokenWithMetadata } from './tokenLabelUtils';
+import type { TokenWithMetadata } from './utils';
 
 type Props = {
   token: TokenWithMetadata;
@@ -51,7 +52,7 @@ const TokensListItem = ({
     undefined;
 
   const filecoinRobustAddress = 'filecoin_robust_address' in token ? token.filecoin_robust_address : undefined;
-  const labelTags = getTokenLabelTags(token);
+  const labelTags = getAddressLabelTags(token.metadata?.tags);
 
   const chainInfo = React.useMemo(() => {
     if (!chainInfos) {
@@ -84,8 +85,7 @@ const TokensListItem = ({
             />
             <TokenSocialLinks
               socials={ 'socials' in token ? token.socials : undefined }
-              fields={ [ 'website', 'twitter', 'telegram', 'coingecko', 'coinmarketcap' ] }
-              boxSize={ 4 }
+              isCompact
             />
           </Flex>
           <Flex ml={ 3 } flexShrink={ 0 } columnGap={ 1 }>
@@ -114,7 +114,6 @@ const TokensListItem = ({
               <EntityTag
                 key={ tag.slug }
                 data={ tag }
-                addressHash={ addressHash }
                 isLoading={ isLoading }
               />
             )) }

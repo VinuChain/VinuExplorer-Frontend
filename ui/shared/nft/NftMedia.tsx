@@ -35,10 +35,12 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
 
   const { ref, inView } = useInView({ triggerOnce: true });
 
-  const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled: !isLoading && inView });
+  const isEnabled = !isLoading && inView;
+  const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled });
 
   React.useEffect(() => {
-    if (!mediaInfoQuery.isPending && !mediaInfoQuery.data) {
+    // The query can still hold the result of an earlier visit, so that one only counts when no new check is due or running
+    if (isEnabled && !mediaInfoQuery.isPending && !mediaInfoQuery.isFetching && !mediaInfoQuery.data) {
       if (mediaInfoField === 'animation_url') {
         setMediaInfoField('image_url');
       } else {
@@ -46,7 +48,7 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
         setIsMediaLoading(false);
       }
     }
-  }, [ mediaInfoQuery.isPending, mediaInfoQuery.data, mediaInfoField ]);
+  }, [ isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.isFetching, mediaInfoQuery.data, mediaInfoField ]);
 
   const handleMediaLoaded = React.useCallback(() => {
     setIsMediaLoading(false);

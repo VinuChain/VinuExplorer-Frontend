@@ -1,0 +1,173 @@
+// @vitest-environment jsdom
+
+import type { QueryClient } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+
+import type { TokenInstance } from 'types/api/token';
+
+import useQueryClientConfig from 'lib/api/useQueryClientConfig';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, renderHook, screen } from 'vitest/lib';
+
+import NftMedia from './NftMedia';
+
+vi.mock('@chakra-ui/react', () => ({
+  [String('AspectRatio')]: ({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) => <div ref={ ref }>{ children }</div>,
+  [String('Box')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+}));
+
+vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => <div data-testid="loading"/> }));
+vi.mock('toolkit/hooks/useDisclosure', () => ({ useDisclosure: () => ({ open: false }) }));
+vi.mock('./NftFallback', () => ({ 'default': () => <div data-testid="placeholder"/> }));
+vi.mock('./NftHtml', () => ({ 'default': () => null }));
+vi.mock('./NftImage', () => ({ 'default': ({ src }: { src: string }) => <div data-testid="image">{ src }</div> }));
+vi.mock('./NftMediaFullscreenModal', () => ({ 'default': () => null }));
+vi.mock('./NftVideo', () => ({ 'default': () => null }));
+
+// without a file extension, so the page has to ask the server for the type
+const ANIMATION = 'https://media.example/ipfs/animation';
+const IMAGE = 'https://media.example/ipfs/image';
+
+const NFT: TokenInstance = {
+  is_unique: true,
+  id: '1',
+  holder_address_hash: null,
+  image_url: null,
+  animation_url: null,
+  external_app_url: null,
+  metadata: null,
+  owner: null,
+  thumbnails: null,
+};
+
+const BUSY = { status: 503, body: '{}' };
+const NO_TYPE = { status: 200, body: '{}' };
+const WITH_TYPE = { status: 200, body: '{"type":"image"}' };
+
+const fetchStub = vi.fn<(url: string) => Promise<Response>>();
+
+// The server takes a second for each answer
+function answerWith(getAnswer: (mediaUrl: string | null) => typeof BUSY) {
+  fetchStub.mockImplementation(async(url) => {
+    const { status, body } = getAnswer(new URL(url, 'http://localhost').searchParams.get('url'));
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    return new Response(body, { status });
+  });
+}
+
+let queryClient: QueryClient;
+let scrollIntoView: () => void;
+
+// jsdom has no IntersectionObserver. This one reports its element when the test scrolls to it.
+class IntersectionObserverStub {
+  thresholds = [ 0 ];
+
+  constructor(private callback: (entries: Array<Partial<IntersectionObserverEntry>>) => void) {}
+
+  observe(target: Element) {
+    scrollIntoView = () => this.callback([ { target, isIntersecting: true, intersectionRatio: 1 } ]);
+  }
+
+  unobserve() {}
+  disconnect() {}
+}
+
+// React renders at the end of each act(), and the check of the second URL starts only after a render. So this goes in short steps.
+async function wait(duration: number) {
+  for (let left = duration; left > 0; left -= 250) {
+    await act(async() => {
+      await vi.advanceTimersByTimeAsync(Math.min(left, 250));
+    });
+  }
+}
+
+async function openNft(data: TokenInstance) {
+  const { unmount } = render(<QueryClientProvider client={ queryClient }><NftMedia data={ data }/></QueryClientProvider>);
+  await wait(10);
+  act(() => scrollIntoView());
+  await wait(500);
+
+  return unmount;
+}
+
+describe('NftMedia', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: [ 'setTimeout', 'clearTimeout' ] });
+    vi.stubGlobal('fetch', fetchStub);
+    vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+    fetchStub.mockReset();
+    // the settings of the app, its retries included
+    queryClient = renderHook(() => useQueryClientConfig()).result.current;
+  });
+
+  afterEach(() => {
+    cleanup();
+    queryClient.clear();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function expectOnly(testId: 'loading' | 'placeholder') {
+    expect(screen.queryByTestId('loading') !== null).toBe(testId === 'loading');
+    expect(screen.queryByTestId('placeholder') !== null).toBe(testId === 'placeholder');
+    expect(screen.queryByTestId('image')).toBeNull();
+  }
+
+  const firstAnswers = [ [ 'was busy', BUSY ], [ 'gave no type', NO_TYPE ] ] as const;
+
+  describe.each(firstAnswers)('on the next visit after the server %s', (_name, firstAnswer) => {
+    async function openAgain(data: TokenInstance, getAnswer: Parameters<typeof answerWith>[0]) {
+      answerWith(() => firstAnswer);
+      const close = await openNft(data);
+      expectOnly('loading');
+      await wait(30_000);
+      expectOnly('placeholder');
+      close();
+
+      answerWith(getAnswer);
+      await openNft(data);
+      // the old answer does not count while the server is asked again
+      expectOnly('loading');
+    }
+
+    it.each([
+      { name: 'the image', data: { ...NFT, image_url: IMAGE }, shown: IMAGE },
+      { name: 'the animation', data: { ...NFT, animation_url: ANIMATION }, shown: ANIMATION },
+      { name: 'the animation of an NFT with both', data: { ...NFT, animation_url: ANIMATION, image_url: IMAGE }, shown: ANIMATION },
+    ])('shows $name', async({ data, shown }) => {
+      await openAgain(data, () => WITH_TYPE);
+      await wait(1_500);
+
+      expect(screen.queryByTestId('image')?.textContent).toBe(shown);
+      expect(screen.queryByTestId('placeholder')).toBeNull();
+    });
+
+    it('shows the image when the animation still has no type', async() => {
+      await openAgain({ ...NFT, animation_url: ANIMATION, image_url: IMAGE }, (url) => url === ANIMATION ? NO_TYPE : WITH_TYPE);
+      await wait(1_000);
+      expectOnly('loading');
+      await wait(1_500);
+
+      expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+      expect(screen.queryByTestId('placeholder')).toBeNull();
+    });
+
+    it('shows the placeholder again when neither has a type', async() => {
+      await openAgain({ ...NFT, animation_url: ANIMATION, image_url: IMAGE }, () => NO_TYPE);
+      await wait(3_000);
+
+      expectOnly('placeholder');
+    });
+  });
+
+  it('shows the placeholder for an NFT without media, on every visit', async() => {
+    const close = await openNft(NFT);
+    expectOnly('placeholder');
+    close();
+    await openNft(NFT);
+
+    expectOnly('placeholder');
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+});

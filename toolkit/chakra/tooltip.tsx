@@ -91,15 +91,24 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
     const isMobile = useIsMobile();
     const isDisabled = Boolean(disabled || (disableOnMobile && isMobile));
     const wasDisabledRef = React.useRef(isDisabled);
+    // Chakra opens the tooltip on hover and on keyboard focus
+    const isOpenedByChakraRef = React.useRef(false);
+    const isOpeningTapRef = React.useRef(false);
 
     const handleOpenChange = React.useCallback((details: { open: boolean }) => {
       setOpenState(details.open);
       onOpenChange?.(details);
     }, [ onOpenChange ]);
 
+    const handleChakraOpenChange = React.useCallback((details: { open: boolean }) => {
+      isOpenedByChakraRef.current = details.open;
+      handleOpenChange(details);
+    }, [ handleOpenChange ]);
+
     const handleOpenChangeManual = React.useCallback((nextOpen: boolean) => {
       timeoutRef.current && window.clearTimeout(timeoutRef.current);
       timeoutRef.current = window.setTimeout(() => {
+        isOpenedByChakraRef.current = false;
         handleOpenChange({ open: nextOpen });
       }, nextOpen ? openDelay : closeDelay);
     }, [ closeDelay, openDelay, handleOpenChange ]);
@@ -117,7 +126,20 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
 
     const triggerRef: React.RefObject<HTMLButtonElement | null> = useClickAway<HTMLButtonElement>(handleClickAway);
 
-    const handleTriggerClick = React.useCallback(() => {
+    // A pen hovers before it touches the trigger, so the tooltip can open before the press or during it.
+    // Such a tap keeps the tooltip open, and only the next one closes it.
+    const handleTriggerPointerDown = React.useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+      const hasKeyboardFocus = event.currentTarget.contains(document.activeElement) && document.activeElement?.matches(':focus-visible');
+      const isOpenedByHover = isOpenedByChakraRef.current && !hasKeyboardFocus;
+      isOpeningTapRef.current = event.pointerType === 'pen' && (!open || isOpenedByHover);
+    }, [ open ]);
+
+    const handleTriggerClick = React.useCallback((event: React.MouseEvent) => {
+      // a click from the keyboard has no press
+      if (event.detail > 0 && open && isOpeningTapRef.current) {
+        isOpenedByChakraRef.current = false;
+        return;
+      }
       handleOpenChangeManual(!open);
     }, [ handleOpenChangeManual, open ]);
 
@@ -214,7 +236,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
         // so we need to increase the close delay in Playwright environment
         closeDelay={ config.app.isPw ? 10_000 : closeDelay }
         open={ isOpen }
-        onOpenChange={ isDisabled ? undefined : handleOpenChange }
+        onOpenChange={ isDisabled ? undefined : handleChakraOpenChange }
         disabled={ isDisabled }
         closeOnClick={ false }
         closeOnPointerDown={ false }
@@ -230,6 +252,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
           <ChakraTooltip.Trigger
             ref={ isOpen || focusPosition ? triggerRef : null }
             asChild
+            onPointerDown={ isDisabled ? undefined : handleTriggerPointerDown }
             onClick={ isMobile && !isDisabled ? handleTriggerClick : undefined }
             { ...triggerProps }
           >

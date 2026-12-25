@@ -6,6 +6,11 @@ import { useDisclosure } from '../../hooks/useDisclosure';
 
 // the time the pointer has to cross the gap between the text and an interactive tooltip
 const CLOSE_DELAY = 100;
+// the time after a tap in which a mouse event on the text is taken for one that the browser has made up
+const MADE_UP_MOUSE_TIME = 1_000;
+
+// a tap is a click with a pen or a finger
+type OpenedBy = 'hover' | 'tap' | 'other';
 
 export interface TruncatedTextTooltipProps {
   children: React.ReactNode;
@@ -18,6 +23,9 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
   const childRef = React.useRef<HTMLElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const closeTimeoutRef = React.useRef<number>(undefined);
+  const openedByRef = React.useRef<OpenedBy>('other');
+  const isTapRef = React.useRef(false);
+  const lastTapTimeRef = React.useRef(-Infinity);
   const wasOpenOnPressRef = React.useRef(false);
   const isReturningFocusRef = React.useRef(false);
   const id = React.useId();
@@ -44,21 +52,28 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     return truncated;
   }, [ closeAndKeepFocus ]);
 
-  const checkAndOpen = React.useCallback(() => {
+  const checkAndOpen = React.useCallback((openedBy: OpenedBy) => {
     window.clearTimeout(closeTimeoutRef.current);
-    checkAndCloseIfFits() && onOpen();
+    if (checkAndCloseIfFits()) {
+      openedByRef.current = openedBy;
+      onOpen();
+    }
   }, [ checkAndCloseIfFits, onOpen ]);
 
-  // Only a mouse opens the tooltip by hovering. A pen can hover too, but a pen tap also sends "pointerenter" before "pointerdown":
-  // the tooltip would open before the press, and the click would close it at once. So a pen works like a finger, by tapping.
-  // After a tap browsers send made-up mouse events, sometimes with an immediate "mouseleave",
-  // so a tap is handled by the click and by the press outside.
+  // Only a mouse opens the tooltip by hovering. A pen can hover too, but it works like a finger, by tapping.
+  // Browsers also make up mouse events at the place of a pen or a finger, before the press or after the tap, so:
+  // - a tap keeps a tooltip open that only a hover has opened;
+  // - a tooltip that a tap has opened stays open when the mouse leaves: the next tap or a press outside closes it;
+  // - a mouse that enters right after a tap does not open the tooltip again.
   const handlePointerEnter = React.useCallback((event: React.PointerEvent) => {
-    event.pointerType === 'mouse' && checkAndOpen();
-  }, [ checkAndOpen ]);
+    const isMadeUp = event.timeStamp - lastTapTimeRef.current < MADE_UP_MOUSE_TIME;
+    if (event.pointerType === 'mouse' && !isMadeUp) {
+      checkAndOpen(open ? openedByRef.current : 'hover');
+    }
+  }, [ checkAndOpen, open ]);
 
   const handlePointerLeave = React.useCallback((event: React.PointerEvent) => {
-    if (event.pointerType !== 'mouse') {
+    if (event.pointerType !== 'mouse' || openedByRef.current === 'tap') {
       return;
     }
     if (!interactive) {
@@ -127,7 +142,8 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
 
   const handlePointerDown = React.useCallback((event: React.PointerEvent<HTMLElement>) => {
     childProps.onPointerDown?.(event);
-    wasOpenOnPressRef.current = open;
+    isTapRef.current = event.pointerType !== 'mouse';
+    wasOpenOnPressRef.current = open && !(isTapRef.current && openedByRef.current === 'hover');
   }, [ childProps, open ]);
 
   const handleClick = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
@@ -135,13 +151,18 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     event.stopPropagation();
     // a press can move the focus to the text, which opens the tooltip just before the click,
     // so what counts is the state when the press began; a click from the keyboard has no press
-    const wasOpen = event.detail === 0 ? open : wasOpenOnPressRef.current;
-    wasOpen ? onClose() : checkAndOpen();
+    const isKeyboard = event.detail === 0;
+    const isTap = !isKeyboard && isTapRef.current;
+    if (isTap) {
+      lastTapTimeRef.current = event.timeStamp;
+    }
+    const wasOpen = isKeyboard ? open : wasOpenOnPressRef.current;
+    wasOpen ? onClose() : checkAndOpen(isTap ? 'tap' : 'other');
   }, [ childProps, open, onClose, checkAndOpen ]);
 
   const handleFocus = React.useCallback((event: React.FocusEvent<HTMLElement>) => {
     childProps.onFocus?.(event);
-    !isReturningFocusRef.current && checkAndOpen();
+    !isReturningFocusRef.current && checkAndOpen('other');
   }, [ childProps, checkAndOpen ]);
 
   const closeOnFocusLeave = React.useCallback((event: React.FocusEvent<HTMLElement>) => {

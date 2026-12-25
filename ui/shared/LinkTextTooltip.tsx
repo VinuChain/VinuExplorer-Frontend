@@ -4,6 +4,18 @@ import type { TooltipProps } from 'toolkit/chakra/tooltip';
 import { Tooltip } from 'toolkit/chakra/tooltip';
 import { describeLink, registerLinkText } from 'toolkit/utils/linkFocus';
 
+// The library asks to close a tooltip when something scrolls too, but it never says why it asks. So this keeps the last scroll event, which has
+// a phase only while its listeners get it. This listener is the first one: the library adds its own later, for each tooltip that opens.
+let lastScroll: Event | undefined;
+const handleScroll = (event: Event) => {
+  lastScroll = event;
+};
+if (typeof window !== 'undefined') {
+  window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+  window.visualViewport?.addEventListener('scroll', handleScroll, { capture: true, passive: true });
+}
+const isScrolling = () => Boolean(lastScroll?.eventPhase);
+
 interface LinkDescriptionProps {
   textRef: React.RefObject<HTMLElement | null>;
   contentId: string;
@@ -62,9 +74,14 @@ const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabl
   }, []);
 
   const handleOpenChange = React.useCallback(({ open }: { open: boolean }) => {
+    const isScroll = isScrolling();
     setState((state) => {
       if (open) {
         return { openedBy: state.openedBy ?? 'pointer', pointer: 'here' };
+      }
+      // the browser itself scrolls to a link that gets the focus
+      if (state.openedBy === 'focus' && isScroll) {
+        return state;
       }
       // the tooltip stays open for the focus, even if the focus has come after the pointer has left
       return state.openedBy === 'focus' && state.pointer === 'leaving' ? { openedBy: 'focus', pointer: 'left' } : CLOSED;
@@ -129,8 +146,6 @@ const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabl
       disabled={ disabled }
       open={ openedBy !== undefined }
       onOpenChange={ handleOpenChange }
-      // the browser scrolls to a link that gets the focus, which must not close its tooltip
-      closeOnScroll={ openedBy !== 'focus' }
     >
       { React.cloneElement(children, { ref: childRef } as React.RefAttributes<HTMLElement>) }
     </Tooltip>

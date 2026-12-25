@@ -45,6 +45,9 @@ jobs:
       - name: Guard the commit under test
         run: bash scripts/licence-guard/check.sh HEAD
 
+      - name: Lint the guard scripts
+        run: shellcheck --severity=warning scripts/licence-guard/*.sh scripts/fork-delta.sh
+
       - name: Guard self-tests on synthetic repositories
         run: bash scripts/licence-guard/check.test.sh
 

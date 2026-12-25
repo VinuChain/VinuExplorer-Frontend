@@ -29,7 +29,7 @@ const Tokens = ({ query, onSortChange, sort, actionBar, description, hasActiveFi
     () => (data?.items ?? []).map((item) => item.address_hash),
     [ data?.items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
 
   const enrichedItems: Array<TokenWithMetadata> | undefined = React.useMemo(() => {
     if (!data?.items) {

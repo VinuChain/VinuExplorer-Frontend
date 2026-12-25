@@ -44,7 +44,7 @@ const TxTokenTransfer = ({ txQuery, tokenTransferFilter }: Props) => {
     },
     filters: { type: typeFilter },
   });
-  const enrichedTokenTransferItems = useTokenTransfersMetadata(tokenTransferQuery.data?.items);
+  const enrichedTokenTransferItems = useTokenTransfersMetadata(tokenTransferQuery.data?.items, tokenTransferQuery.isPlaceholderData);
 
   const handleTypeFilterChange = React.useCallback((nextValue: Array<TokenType>) => {
     tokenTransferQuery.onFilterChange({ type: nextValue });

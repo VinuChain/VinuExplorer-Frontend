@@ -1,12 +1,15 @@
 import type { AddressMetadataInfoFormatted, AddressMetadataTagFormatted } from 'types/client/addressMetadata';
 
 import config from 'configs/app';
+import type { Params } from 'lib/api/useApiQuery';
 import useApiQuery from 'lib/api/useApiQuery';
 import { useMultichainContext } from 'lib/contexts/multichain';
 
 import parseMetaPayload from './parseMetaPayload';
 
-export default function useAddressMetadataInfoQuery(addresses: Array<string>, isEnabled = true) {
+type QueryOptions = Params<'metadata:info', unknown, AddressMetadataInfoFormatted>['queryOptions'];
+
+export default function useAddressMetadataInfoQuery(addresses: Array<string>, isEnabled = true, queryOptions?: QueryOptions) {
 
   const resource = 'metadata:info';
 
@@ -21,6 +24,9 @@ export default function useAddressMetadataInfoQuery(addresses: Array<string>, is
       tagsLimit: '20',
     },
     queryOptions: {
+      // Labels are optional, so a rate-limited request must not replace the page with an error.
+      throwOnError: false,
+      ...queryOptions,
       enabled: isEnabled && addresses.length > 0 && feature.isEnabled && Boolean(chainId),
       select: (data) => {
         const addresses = Object.entries(data.addresses)

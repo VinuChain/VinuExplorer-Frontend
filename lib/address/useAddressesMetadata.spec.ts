@@ -1,72 +1,97 @@
 // @vitest-environment jsdom
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook } from 'vitest/lib';
+import { QueryClientProvider } from '@tanstack/react-query';
+import React from 'react';
+
+import type { AddressMetadataInfo } from 'types/api/addressMetadata';
+
+import useQueryClientConfig from 'lib/api/useQueryClientConfig';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from 'vitest/lib';
 
 import useAddressesMetadata from './useAddressesMetadata';
 
-const { mockUseAddressMetadataInfoQuery } = vi.hoisted(() => ({
-  mockUseAddressMetadataInfoQuery: vi.fn(),
-}));
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
-vi.mock('./useAddressMetadataInfoQuery', () => ({
-  'default': mockUseAddressMetadataInfoQuery,
-}));
+vi.mock('lib/api/useApiFetch', () => ({ 'default': () => apiFetch }));
+
+vi.mock('configs/app', async(importOriginal) => {
+  const { 'default': config } = await importOriginal<{ 'default': Record<string, unknown> & { features: object } }>();
+  return {
+    'default': { ...config, features: { ...config.features, addressMetadata: { title: 'Address metadata', isEnabled: true } } },
+  };
+});
+
+const Wrapper = ({ children }: { children: React.ReactNode }) =>
+  React.createElement(QueryClientProvider, { client: useQueryClientConfig() }, children);
+
+const renderLookup = (addresses: Array<string>, isEnabled?: boolean) => renderHook(
+  (props: { addresses: Array<string>; isEnabled?: boolean }) => useAddressesMetadata(props.addresses, props.isEnabled),
+  { wrapper: Wrapper, initialProps: { addresses, isEnabled } },
+);
+
+const response = (...addresses: Array<string>): AddressMetadataInfo => ({
+  addresses: Object.fromEntries(addresses.map((address) => [
+    address,
+    { tags: [ { name: `Label ${ address }`, slug: address, tagType: 'protocol', ordinal: 0, meta: null } ], reputation: null },
+  ])),
+});
 
 describe('useAddressesMetadata', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    apiFetch.mockReset();
   });
 
-  it('returns undefined for an unknown hash', () => {
-    mockUseAddressMetadataInfoQuery.mockReturnValue({
-      data: { addresses: {} },
-      isLoading: false,
-      isError: false,
-    });
+  it('requests each address once and finds labels whatever the case of the hash', async() => {
+    apiFetch.mockResolvedValue(response('0xAbc'));
+    const { result } = renderLookup([ '0xDeF', '0xABC', '0xabc' ]);
 
-    const { result } = renderHook(() => useAddressesMetadata([ '0xAbC' ]));
+    await waitFor(() => expect(result.current.getMetadata('0xABC')?.tags[0].name).toBe('Label 0xAbc'));
+    expect(result.current.getMetadata('0xdef')).toBeUndefined();
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(apiFetch.mock.calls[0][1].queryParams.addresses).toEqual([ '0xabc', '0xdef' ]);
+  });
+
+  it('does not send a request until it is enabled', async() => {
+    apiFetch.mockResolvedValue(response('0xabc'));
+    const { rerender } = renderLookup([ '0xabc' ], false);
+    expect(apiFetch).not.toHaveBeenCalled();
+
+    rerender({ addresses: [ '0xabc' ], isEnabled: true });
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps labels and sends no request when the same addresses are reordered', async() => {
+    apiFetch.mockResolvedValue(response('0xabc', '0xdef'));
+    const { result, rerender } = renderLookup([ '0xabc', '0xdef' ]);
+    await waitFor(() => expect(result.current.getMetadata('0xabc')).toBeDefined());
+
+    rerender({ addresses: [ '0xdef', '0xabc' ], isEnabled: undefined });
+    expect(result.current.getMetadata('0xabc')).toBeDefined();
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the loaded labels while a longer list is requested', async() => {
+    apiFetch.mockResolvedValueOnce(response('0xabc'));
+    const { result, rerender } = renderLookup([ '0xabc' ]);
+    await waitFor(() => expect(result.current.getMetadata('0xabc')).toBeDefined());
+
+    let resolveNext: (value: AddressMetadataInfo) => void = () => {};
+    apiFetch.mockReturnValueOnce(new Promise((resolve) => {
+      resolveNext = resolve;
+    }));
+    rerender({ addresses: [ '0xdef', '0xabc' ], isEnabled: undefined });
+    expect(result.current.getMetadata('0xabc')).toBeDefined();
+
+    await act(async() => resolveNext(response('0xabc', '0xdef')));
+    await waitFor(() => expect(result.current.getMetadata('0xdef')).toBeDefined());
+  });
+
+  it('returns no labels instead of throwing when the service is rate limited', async() => {
+    apiFetch.mockRejectedValue({ status: 429, statusText: 'Too many requests' });
+    const { result } = renderLookup([ '0xabc' ]);
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.getMetadata('0xabc')).toBeUndefined();
-  });
-
-  it('returns metadata for a known hash, lowercasing the lookup key', () => {
-    mockUseAddressMetadataInfoQuery.mockReturnValue({
-      data: {
-        addresses: {
-          '0xabc': {
-            tags: [ { name: 'Exchange', tagType: 'protocol' } ],
-            reputation: null,
-          },
-        },
-      },
-      isLoading: false,
-      isError: false,
-    });
-
-    const { result } = renderHook(() => useAddressesMetadata([ '0xABC' ]));
-    const metadata = result.current.getMetadata('0xABC');
-    expect(metadata?.tags[0].name).toBe('Exchange');
-  });
-
-  it('dedupes and lowercases addresses before passing to the underlying query', () => {
-    mockUseAddressMetadataInfoQuery.mockReturnValue({
-      data: { addresses: {} },
-      isLoading: false,
-      isError: false,
-    });
-
-    renderHook(() => useAddressesMetadata([ '0xABC', '0xabc', '0xDeF' ]));
-    expect(mockUseAddressMetadataInfoQuery).toHaveBeenCalledWith([ '0xabc', '0xdef' ]);
-  });
-
-  it('propagates isLoading and isError from the underlying query', () => {
-    mockUseAddressMetadataInfoQuery.mockReturnValue({
-      data: undefined,
-      isLoading: true,
-      isError: false,
-    });
-    const { result } = renderHook(() => useAddressesMetadata([ '0xAbC' ]));
-    expect(result.current.isLoading).toBe(true);
-    expect(result.current.isError).toBe(false);
   });
 });

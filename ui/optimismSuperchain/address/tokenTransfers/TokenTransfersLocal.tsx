@@ -30,7 +30,7 @@ interface Props {
 const TokenTransfersLocal = ({ query, filters, addressHash, onTypeFilterChange, onAddressFilterChange }: Props) => {
   const { isError, isPlaceholderData, data, pagination } = query;
   const isMobile = useIsMobile();
-  const enrichedItems = useTokenTransfersMetadata(data?.items);
+  const enrichedItems = useTokenTransfersMetadata(data?.items, isPlaceholderData);
 
   const { showSocketAlert, newItemsCount } = useAddressTokenTransfersSocket({
     filters,

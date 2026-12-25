@@ -188,7 +188,7 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
     () => (data?.items ?? []).map((item) => item.hash),
     [ data?.items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
 
   const enrichedItems = React.useMemo(() => {
     if (!data?.items) return undefined;

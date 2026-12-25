@@ -19,7 +19,7 @@ const InternalTxs = () => {
 
   const { query, searchTerm, debouncedSearchTerm, onSearchTermChange } = useInternalTxsQuery();
   const { isError, isPlaceholderData, data, pagination } = query;
-  const enrichedItems = useInternalTransactionsMetadata(data?.items);
+  const enrichedItems = useInternalTransactionsMetadata(data?.items, isPlaceholderData);
 
   const filterInput = (
     <FilterInput

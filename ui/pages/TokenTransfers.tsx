@@ -25,7 +25,7 @@ const TokenTransfers = () => {
       .filter((h): h is string => Boolean(h)),
     [ items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !query.isPlaceholderData);
 
   const enrichedItems = React.useMemo(() => {
     if (!items) return items;

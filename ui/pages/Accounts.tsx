@@ -55,7 +55,7 @@ const Accounts = () => {
     () => (data?.items ?? []).map(i => i.hash),
     [ data?.items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
 
   const enrichedItems: Array<AddressesItem> | undefined = React.useMemo(() => {
     if (!data?.items) return undefined;

@@ -36,17 +36,17 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
   const { ref, inView } = useInView({ triggerOnce: true });
 
   const isEnabled = !isLoading && inView;
+  const mediaUrl = data[mediaInfoField];
   const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled });
 
   React.useEffect(() => {
-    // An animation without a type must not hold up the image, so here the result of an earlier visit is enough
-    if (mediaInfoField === 'animation_url' && mediaInfoQuery.data === null && data.image_url) {
-      setMediaInfoField('image_url');
-      return;
-    }
+    // The query can hold the result of an earlier visit. That one is enough when there is no URL to check,
+    // and for an animation without a type, because it must not hold up the image.
+    const isKnown = mediaInfoQuery.data === null && (!mediaUrl || (mediaInfoField === 'animation_url' && Boolean(data.image_url)));
+    // Any other result without a type only counts when no new check is running or paused
+    const isChecked = isEnabled && !mediaInfoQuery.isPending && mediaInfoQuery.fetchStatus === 'idle' && !mediaInfoQuery.data;
 
-    // The query can still hold the result of an earlier visit, so that one only counts when no new check is running or paused
-    if (isEnabled && !mediaInfoQuery.isPending && mediaInfoQuery.fetchStatus === 'idle' && !mediaInfoQuery.data) {
+    if (isKnown || isChecked) {
       if (mediaInfoField === 'animation_url') {
         setMediaInfoField('image_url');
       } else {
@@ -54,7 +54,7 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
         setIsMediaLoading(false);
       }
     }
-  }, [ isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField, data.image_url ]);
+  }, [ isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField, mediaUrl, data.image_url ]);
 
   const handleMediaLoaded = React.useCallback(() => {
     setIsMediaLoading(false);

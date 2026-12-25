@@ -6,6 +6,8 @@ import config from 'configs/app';
 import useIsMobile from 'lib/hooks/useIsMobile';
 
 export interface TooltipProps extends ChakraTooltip.RootProps {
+  // without children there is no trigger: the caller controls `open` and passes the id of its own element in `ids.trigger`
+  children?: React.ReactNode;
   selected?: boolean;
   showArrow?: boolean;
   portalled?: boolean;
@@ -38,26 +40,29 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       closeDelay = 100,
       openDelay = 100,
       interactive,
+      open: openProp,
       ...rest
     } = props;
 
-    const [ open, setOpen ] = React.useState<boolean>(defaultOpen);
+    const [ openState, setOpenState ] = React.useState<boolean>(defaultOpen);
+    const open = openProp ?? openState;
     const timeoutRef = React.useRef<number | null>(null);
 
     const isMobile = useIsMobile();
+    const isDisabled = Boolean(disabled || (disableOnMobile && isMobile));
+    const wasDisabledRef = React.useRef(isDisabled);
 
     const handleOpenChange = React.useCallback((details: { open: boolean }) => {
-      setOpen(details.open);
+      setOpenState(details.open);
       onOpenChange?.(details);
     }, [ onOpenChange ]);
 
     const handleOpenChangeManual = React.useCallback((nextOpen: boolean) => {
       timeoutRef.current && window.clearTimeout(timeoutRef.current);
       timeoutRef.current = window.setTimeout(() => {
-        setOpen(nextOpen);
-        onOpenChange?.({ open: nextOpen });
+        handleOpenChange({ open: nextOpen });
       }, nextOpen ? openDelay : closeDelay);
-    }, [ closeDelay, openDelay, onOpenChange ]);
+    }, [ closeDelay, openDelay, handleOpenChange ]);
 
     const handleClickAway = React.useCallback((event: Event) => {
       if (interactive) {
@@ -97,7 +102,17 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       };
     }, []);
 
-    if (disabled || (disableOnMobile && isMobile)) return children;
+    // a tooltip that becomes disabled closes at once, and nothing opens or closes it later
+    React.useEffect(() => {
+      const hasBecomeDisabled = isDisabled && !wasDisabledRef.current;
+      wasDisabledRef.current = isDisabled;
+      if (hasBecomeDisabled) {
+        timeoutRef.current && window.clearTimeout(timeoutRef.current);
+        open && handleOpenChange({ open: false });
+      }
+    }, [ isDisabled, open, handleOpenChange ]);
+
+    if (isDisabled) return children;
 
     const defaultShowArrow = variant === 'popover' ? false : true;
     const showArrow = showArrowProp !== undefined ? showArrowProp : defaultShowArrow;
@@ -128,14 +143,16 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
         { ...rest }
         positioning={ positioning }
       >
-        <ChakraTooltip.Trigger
-          ref={ open ? triggerRef : null }
-          asChild
-          onClick={ isMobile ? handleTriggerClick : undefined }
-          { ...triggerProps }
-        >
-          { children }
-        </ChakraTooltip.Trigger>
+        { children && (
+          <ChakraTooltip.Trigger
+            ref={ open ? triggerRef : null }
+            asChild
+            onClick={ isMobile ? handleTriggerClick : undefined }
+            { ...triggerProps }
+          >
+            { children }
+          </ChakraTooltip.Trigger>
+        ) }
         <Portal disabled={ !portalled } container={ portalRef }>
           <ChakraTooltip.Positioner>
             <ChakraTooltip.Content

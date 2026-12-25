@@ -102,9 +102,9 @@ const PageTitle = ({ title, contentAfter, withTextAd, className, isLoading = fal
                 }}
                 overflow="hidden"
                 textOverflow="ellipsis"
-                onMouseEnter={ tooltip.onOpen }
-                onMouseLeave={ tooltip.onClose }
-                onClick={ isMobile ? tooltip.onToggle : undefined }
+                // on mobile the tooltip handles the taps itself
+                onMouseEnter={ isMobile ? undefined : tooltip.onOpen }
+                onMouseLeave={ isMobile ? undefined : tooltip.onClose }
               >
                 <span ref={ textRef }>
                   { title }

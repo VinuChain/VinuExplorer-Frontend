@@ -17,7 +17,7 @@ export type AddressCoinBalanceFilterValue = typeof ALL_ASSETS_FILTER | typeof NA
 
 interface Props {
   value: AddressCoinBalanceFilterValue;
-  tokenBalances: Array<AddressTokenBalance> | undefined;
+  tokens: Array<TokenInfo>;
   isLoading?: boolean;
   onChange: (value: AddressCoinBalanceFilterValue) => void;
 }
@@ -36,9 +36,9 @@ export function getUniqueBalanceTokens(tokenBalances: Array<AddressTokenBalance>
   return Array.from(tokensByAddress.values());
 }
 
-const AddressCoinBalanceFilter = ({ value, tokenBalances, isLoading, onChange }: Props) => {
+const AddressCoinBalanceFilter = ({ value, tokens, isLoading, onChange }: Props) => {
   const collection = React.useMemo(() => {
-    const tokenOptions: Array<SelectOption> = getUniqueBalanceTokens(tokenBalances).map((token) => ({
+    const tokenOptions: Array<SelectOption> = tokens.map((token) => ({
       value: token.address_hash,
       label: token.symbol || token.name || token.address_hash,
       icon: <TokenEntity.Icon token={ token }/>,
@@ -58,7 +58,7 @@ const AddressCoinBalanceFilter = ({ value, tokenBalances, isLoading, onChange }:
         ...tokenOptions,
       ],
     });
-  }, [ tokenBalances ]);
+  }, [ tokens ]);
 
   const handleValueChange = React.useCallback(({ value }: { value: Array<string> }) => {
     onChange(getCoinBalanceFilterValue(value[0]));

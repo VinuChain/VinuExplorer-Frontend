@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import React from 'react';
 
 import * as balanceHistoryMock from 'mocks/address/coinBalanceHistory';
@@ -12,6 +13,9 @@ const hooksConfig = {
   },
 };
 
+// The area under the line fades in.
+const waitForChart = (component: Locator) => expect(component.locator('path[data-name="balance-small"]')).toHaveAttribute('opacity', '1');
+
 test('base view +@dark-mode', async({ render, mockApiResponse }) => {
   await mockApiResponse('general:address_coin_balance', balanceHistoryMock.baseResponse, { pathParams: { hash: addressHash } });
   await mockApiResponse('general:address_coin_balance_chart', balanceHistoryMock.chartResponse, {
@@ -21,6 +25,7 @@ test('base view +@dark-mode', async({ render, mockApiResponse }) => {
   const component = await render(<AddressCoinBalance/>, { hooksConfig });
   await expect(component.getByText('Ether (ETH)').first()).toBeVisible();
   await expect(component.getByText('Balances')).toBeVisible();
+  await waitForChart(component);
   await expect(component).toHaveScreenshot();
 });
 
@@ -35,6 +40,7 @@ test.describe('mobile', () => {
     });
     const component = await render(<AddressCoinBalance/>, { hooksConfig });
     await expect(component.getByText('Ether (ETH)').last()).toBeVisible();
+    await waitForChart(component);
     await expect(component).toHaveScreenshot();
   });
 });

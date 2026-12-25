@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { SocketMessage } from 'lib/socket/types';
 import type { AddressCoinBalanceHistoryResponse } from 'types/api/address';
+import type { TokenInfo } from 'types/api/token';
 
 import useApiQuery, { getResourceKey } from 'lib/api/useApiQuery';
 import { useMultichainContext } from 'lib/contexts/multichain';
@@ -43,9 +44,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   const addressHash = getQueryParamString(router.query.hash);
-  const [ tokenFilter, setTokenFilter ] = React.useState<AddressCoinBalanceFilterValue>(
-    getCoinBalanceFilterValue(getQueryParamString(router.query.token_contract_address_hash)),
-  );
+  const tokenFilter = getCoinBalanceFilterValue(getQueryParamString(router.query.token_contract_address_hash));
   const filters = React.useMemo(
     () => tokenFilter === ALL_ASSETS_FILTER ? undefined : { token_contract_address_hash: tokenFilter },
     [ tokenFilter ],
@@ -76,21 +75,27 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
       placeholderData: [],
     },
   });
-  const selectedToken = React.useMemo(() => {
-    if (tokenFilter === ALL_ASSETS_FILTER || tokenFilter === NATIVE_ASSET_FILTER) {
-      return;
-    }
+  const { onFilterChange } = coinBalanceQuery;
 
-    return getUniqueBalanceTokens(tokenBalancesQuery.data).find((token) => token.address_hash.toLowerCase() === tokenFilter.toLowerCase());
-  }, [ tokenBalancesQuery.data, tokenFilter ]);
+  const isTokenFilter = tokenFilter !== ALL_ASSETS_FILTER && tokenFilter !== NATIVE_ASSET_FILTER;
+  const isSelectedToken = (token: TokenInfo | null | undefined) => token?.address_hash.toLowerCase() === tokenFilter.toLowerCase();
+  const heldTokens = React.useMemo(() => getUniqueBalanceTokens(tokenBalancesQuery.data), [ tokenBalancesQuery.data ]);
+  const heldToken = heldTokens.find(isSelectedToken);
+  // The address may no longer hold the token in the URL.
+  const pastTokenQuery = useApiQuery('general:token', {
+    pathParams: { hash: tokenFilter },
+    queryOptions: {
+      enabled: isQueryEnabled && isTokenFilter && !tokenBalancesQuery.isPlaceholderData && !heldToken,
+    },
+  });
+  const pastToken = isTokenFilter && !heldToken ? pastTokenQuery.data : undefined;
+  const selectedToken = heldToken ?? pastToken;
+  const isTokenMissing = isTokenFilter && !selectedToken;
+  const tokens = React.useMemo(() => pastToken ? [ ...heldTokens, pastToken ] : heldTokens, [ heldTokens, pastToken ]);
 
   const handleTokenFilterChange = React.useCallback((nextValue: AddressCoinBalanceFilterValue) => {
-    setTokenFilter(nextValue);
-
-    coinBalanceQuery.onFilterChange(
-      nextValue === ALL_ASSETS_FILTER ? {} : { token_contract_address_hash: nextValue },
-    );
-  }, [ coinBalanceQuery ]);
+    onFilterChange(nextValue === ALL_ASSETS_FILTER ? {} : { token_contract_address_hash: nextValue });
+  }, [ onFilterChange ]);
 
   const handleSocketError = React.useCallback(() => {
     setSocketAlert(true);
@@ -99,7 +104,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
   const handleNewSocketMessage: SocketMessage.AddressCoinBalance['handler'] = React.useCallback((payload) => {
     setSocketAlert(false);
 
-    if (tokenFilter !== ALL_ASSETS_FILTER && tokenFilter !== NATIVE_ASSET_FILTER) {
+    if (isTokenFilter) {
       return;
     }
 
@@ -131,7 +136,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
         chainId,
       }),
     });
-  }, [ addressHash, chainId, filters, queryClient, tokenFilter ]);
+  }, [ addressHash, chainId, filters, isTokenFilter, queryClient ]);
 
   const channel = useSocketChannel({
     topic: `addresses:${ addressHash.toLowerCase() }`,
@@ -153,8 +158,8 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
     <>
       { socketAlert && <SocketAlert mb={ 6 }/> }
       <AddressCoinBalanceFilter
-        value={ tokenFilter }
-        tokenBalances={ tokenBalancesQuery.data }
+        value={ selectedToken?.address_hash ?? tokenFilter }
+        tokens={ tokens }
         isLoading={ tokenBalancesQuery.isPlaceholderData }
         onChange={ handleTokenFilterChange }
       />
@@ -162,6 +167,8 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
         addressHash={ addressHash }
         tokenFilter={ tokenFilter === ALL_ASSETS_FILTER ? NATIVE_ASSET_FILTER : tokenFilter }
         token={ selectedToken }
+        isTokenPending={ isTokenMissing && !pastTokenQuery.isError }
+        isTokenError={ isTokenMissing && pastTokenQuery.isError }
         isQueryEnabled={ isQueryEnabled }
       />
       <div ref={ scrollRef }></div>

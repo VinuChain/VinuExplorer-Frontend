@@ -39,6 +39,12 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
   const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled });
 
   React.useEffect(() => {
+    // An animation without a type must not hold up the image, so here the result of an earlier visit is enough
+    if (mediaInfoField === 'animation_url' && mediaInfoQuery.data === null && data.image_url) {
+      setMediaInfoField('image_url');
+      return;
+    }
+
     // The query can still hold the result of an earlier visit, so that one only counts when no new check is running or paused
     if (isEnabled && !mediaInfoQuery.isPending && mediaInfoQuery.fetchStatus === 'idle' && !mediaInfoQuery.data) {
       if (mediaInfoField === 'animation_url') {
@@ -48,7 +54,7 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
         setIsMediaLoading(false);
       }
     }
-  }, [ isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField ]);
+  }, [ isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField, data.image_url ]);
 
   const handleMediaLoaded = React.useCallback(() => {
     setIsMediaLoading(false);

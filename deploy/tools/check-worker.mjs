@@ -34,7 +34,7 @@ server.listen(0, '127.0.0.1', () => {
     const chainId = config?.chain?.id;
     finish(chainId === CHAIN_ID ? undefined : `expected chain id ${ CHAIN_ID }, got ${ chainId }`);
   });
-  worker.on('error', (error) => finish(error ?? 'it threw an empty error'));
+  worker.on('error', (error) => finish(error || 'it threw an empty error'));
   worker.on('exit', (code) => finish(`it stopped with exit code ${ code } before sending the config`));
   setTimeout(() => finish(`no answer within ${ TIME_LIMIT_SECONDS } seconds`), TIME_LIMIT_SECONDS * 1000);
 });

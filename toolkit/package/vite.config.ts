@@ -47,6 +47,7 @@ export default defineConfig({
       exclude: [
         '../**/*.pw.tsx',
         '../**/*.pw.ts',
+        '../**/*Story.tsx',
         '../**/*.test.*',
         '../**/*.spec.*',
       ],

@@ -74,7 +74,7 @@ export default function useApiFetch() {
         // And because of this, the account feature in cross-origin setup will not work.
         //
         // Considering all of the above, we use:
-        //   -  The "same-origin" option for all core API requests
+        //   -  The "same-origin" option for all core API requests and resources marked with `sessionAuth`
         //   -  The "omit" option for all other requests
         credentials: usesSessionAuth ? 'same-origin' : 'omit',
         headers,

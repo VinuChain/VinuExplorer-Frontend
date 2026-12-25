@@ -19,10 +19,7 @@ interface Props {
 }
 
 const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
-  // See TokenHoldersTableItem — render every non-name tag as a Label
-  // badge so the "Category Label" submitted via /public-tags/submit
-  // (generic, meme, exchange, liquidity_pool, defi, protocol) all
-  // surface on mobile. Name-type tags handled by AddressEntity.
+  // AddressEntity already shows name tags, and `generic` is too vague for a badge.
   const labelTags = withFallbackLabelIcons(holder.address.metadata?.tags ?? []).filter(t => t.tagType !== 'name' && t.tagType !== 'generic');
   // Matches the desktop renderer (TokenHoldersTableItem.formatUsd): without a
   // rate OR without decimals we can't compute USD honestly — the raw `amount`

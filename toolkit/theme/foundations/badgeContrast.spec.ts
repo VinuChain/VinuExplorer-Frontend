@@ -114,18 +114,12 @@ describe('badge colour contrast', () => {
 });
 
 // WCAG 1.4.11 Non-text Contrast: 3:1 for graphics that carry meaning. axe does
-// not test this for graphics, so the accessibility scans that found every text
-// violation on this site reported nothing while icon.secondary sat at 2.26:1.
+// not test this for graphics, so it is checked here.
 describe('icon colour contrast', () => {
   const AA_NON_TEXT = 3;
 
-  // Three shapes reach here. bg.primary is a literal hex rather than a
-  // {colors.x.y} reference - the file notes that colour links do not resolve in
-  // that block. And NEXT_PUBLIC_COLOR_THEME_OVERRIDES is documented in rgba()
-  // form, which the checked-in MegaETH preset uses, so a supported theme merges
-  // values that are neither hex nor a token reference; without this the helper
-  // handed them to resolve() and the suite threw before measuring anything,
-  // failing a valid configuration on its input format rather than its contrast.
+  // Three shapes reach here: a literal hex (bg.primary), the rgba() form that
+  // NEXT_PUBLIC_COLOR_THEME_OVERRIDES accepts, and a {colors.x.y} reference.
   const colour = (value: string): string | null => {
     if (HEX.test(value)) {
       return value;

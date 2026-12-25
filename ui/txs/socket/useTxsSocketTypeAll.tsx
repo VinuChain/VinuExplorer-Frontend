@@ -9,11 +9,7 @@ import getQueryParamString from 'lib/router/getQueryParamString';
 import useSocketChannel from 'lib/socket/useSocketChannel';
 import useSocketMessage from 'lib/socket/useSocketMessage';
 
-// The global `transactions:new_transaction` channel only broadcasts a COUNT of
-// new transactions, not their data (unlike the per-address channel), so the
-// list can only announce them; they are applied by refetching the first page
-// when the user asks. Keyed by the React Query resource backing each list
-// (queryKey[0]).
+// The socket sends only a count of new transactions, so the list refetches its resource when the user asks.
 const RESOURCE_BY_TYPE: Partial<Record<TxsSocketType, string>> = {
   txs_home: 'general:homepage_txs',
   txs_validated: 'general:txs_validated',

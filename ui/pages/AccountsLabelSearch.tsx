@@ -280,14 +280,7 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
     const tagData: TEntityTag = {
       tagType: tagType as EntityTagType,
       slug,
-      // tagName is already the human display string (the category
-      // label "Liquidity Pool" in category-browse mode, or the
-      // submitted tag name in specific-tag mode). Force renderMode
-      // 'name' below so EntityTag uses this verbatim rather than
-      // replacing it with the category label of the synthetic
-      // tagType — without the override the badge would always read
-      // "Liquidity Pool" even when the user navigated to a specific
-      // exchange tag.
+      // Already the display name; renderMode="name" below stops EntityTag replacing it with the category label.
       name: resolveDisplayName({ isCategoryBrowse, tagName, slug, tagType }),
       ordinal: 0,
       meta: labelTagFromResults?.meta,
@@ -495,9 +488,6 @@ const AccountsLabelSearch = () => {
   const tagName = getQueryParamString(router.query.tagName);
   const view = getQueryParamString(router.query.view);
 
-  // Sentinel slug means "browse every address of this category" — the
-  // backend's category-only branch keys off tag_type alone, so drop
-  // slug from the filter when we're in category-browse mode.
   const isCategoryBrowse = slug === CATEGORY_BROWSE_SLUG;
   const routeState = { slug, tagType, tagName, isCategoryBrowse };
 

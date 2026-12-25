@@ -2,10 +2,7 @@ import BigNumber from 'bignumber.js';
 
 const WEI = new BigNumber(10).pow(18);
 
-// The SFC reports every amount in wei. These are chain-scale numbers - total
-// supply is ~1.07e27 wei - so they arrive as strings and are divided here
-// rather than being coerced through a JS number, which would lose precision
-// well before the integer part.
+// Wei amounts exceed what a JS number holds exactly, so they stay strings until BigNumber divides them.
 export function formatVc(wei: string, decimals = 2): string {
   const value = new BigNumber(wei);
 

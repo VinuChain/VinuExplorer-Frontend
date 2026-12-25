@@ -12,12 +12,7 @@ interface Props {
   tagTypes: Array<PublicTagType> | undefined;
 }
 
-// VinuExplorer "Category Label" dropdown — the curated list of badge
-// categories submitters can attach to a public-tag submission. The
-// backend (Explorer.Account.PublicTagSubmission.TagTypes) still
-// accepts the broader Blockscout-canonical set; this filter narrows
-// the UX to the six categories actually shown alongside the Tag on
-// holders / accounts / address pages.
+// The curated categories offered to submitters, a subset of AddressMetadataTagType.
 const ALLOWED_CATEGORY_TYPES: Array<{ value: string; label: string }> = [
   { value: 'generic', label: 'General' },
   { value: 'meme', label: 'Meme' },

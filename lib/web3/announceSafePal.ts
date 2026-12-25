@@ -1,17 +1,9 @@
 /**
  * Make SafePal visible to AppKit as an installed wallet.
  *
- * AppKit lists an injected wallet only when it announces itself over EIP-6963:
- * a plain `window.ethereum` wallet gets no row at all here (verified on
- * production with a MetaMask fixture). SafePal often does not announce, and is
- * often not on `window.ethereum` either — its extension, installed but not
- * the default, leaves MetaMask there and SafePal only on
- * `window.safepalProvider`. Both were reproduced on production as a modal
- * offering only WalletConnect.
- *
- * Announcing the SafePal provider ourselves routes it through AppKit's own
- * EIP-6963 path: "SafePal — installed", connecting to exactly that provider.
- * Verified against production with the announcement injected by a fixture.
+ * AppKit lists an injected wallet only when it announces itself over EIP-6963.
+ * SafePal may not announce, and may exist only on `window.safepalProvider`, so
+ * we announce its provider ourselves.
  *
  * If SafePal already announces itself this stays silent, so a 6963-capable
  * SafePal never renders two rows.

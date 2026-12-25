@@ -8,15 +8,9 @@ export interface FormFields {
   requesterEmail: string;
   companyName: string | undefined;
   companyWebsite: string | undefined;
-  // Required attestation captured at submit time — the moderator
-  // needs to know whether the submitter has authority over the
-  // address (lower moderation bar) or is tagging a third-party
-  // address (higher moderation bar).
+  // Tells moderators whether the submitter has authority over the address.
   ownership: OwnershipStatement;
-  // Optional free-text/URL — moderators want to know how the
-  // submitter found the address (e.g. "discovered via VinuRepublic
-  // Discord", "https://etherscan.io/address/..."). Empty when not
-  // provided.
+  // How the submitter found the address (free text or URL), for moderators.
   addressSource: string | undefined;
   addresses: Array<{ hash: string }>;
   tags: Array<FormFieldTag>;
@@ -49,12 +43,9 @@ export interface SubmitRequestBody {
     tagUrl?: string;
     tagIcon?: string;
     tooltipDescription?: string;
-    // Submitter attestation copied from the top-level form — kept in
-    // meta so moderators can review without joining additional tables.
+    // `ownership` from the form, kept in meta so moderators see it with the tag.
     ownerStatement?: OwnershipStatement;
-    // Optional free-text/URL "Where did you discover this address?"
-    // captured at submit time. Same persistence rationale as
-    // ownerStatement.
+    // `addressSource` from the form, kept in meta for the same reason.
     addressSource?: string;
   };
 }

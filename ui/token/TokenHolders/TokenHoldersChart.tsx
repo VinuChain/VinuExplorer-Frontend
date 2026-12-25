@@ -13,8 +13,6 @@ export const DEFAULT_CHART_PERIOD: ChartPeriod = '30d';
 
 interface Props {
   hash: string;
-  // `period` + `onChangePeriod` are lifted into TokenHolders so the
-  // sibling CSV-export link can mirror the selected window.
   period: ChartPeriod;
   onChangePeriod: (period: ChartPeriod) => void;
 }

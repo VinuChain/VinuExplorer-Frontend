@@ -5,16 +5,8 @@ import { test, expect } from 'playwright/lib';
 import { Button } from 'toolkit/chakra/button';
 import { Link } from 'toolkit/chakra/link';
 
-// WCAG 2.4.7 Focus Visible (AA). axe does not evaluate focus styles, so the
-// accessibility scan that found every other violation on this site reported
-// nothing at all while keyboard focus was invisible on every control.
-//
-// This asserts the computed outline after a real Tab press, which is what
-// catches the failure mode that actually happened: the element matched
-// `:focus-visible` and still resolved its outline to `hidden`, because
-// `focusRingStyle: 'hidden'` on body outranked the global fallback rule. A
-// test checking only that the element is focused, or that a rule exists
-// somewhere in the stylesheet, would have passed throughout.
+// WCAG 2.4.7 Focus Visible (AA). axe does not evaluate focus styles, so this asserts
+// the computed focus indicator after a real Tab press.
 
 type Ring = { tag: string; focusVisible: boolean; indicator: string; visible: boolean };
 

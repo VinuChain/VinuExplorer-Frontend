@@ -18,10 +18,7 @@ interface Props {
 }
 
 const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isQueryEnabled = true }: Props) => {
-  // The parent disables its queries while an address-like route is still being
-  // resolved or redirected, and this chart is now mounted on the default
-  // filter rather than only on a token one, so without this it would fetch
-  // against a hash the parent has already decided not to trust.
+  // The parent turns this off while an address-like route is still being resolved or redirected.
   const { data, isPending, isError } = useApiQuery('general:address_coin_balance_chart', {
     pathParams: { hash: addressHash },
     queryParams: { token_contract_address_hash: tokenFilter },

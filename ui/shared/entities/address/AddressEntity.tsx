@@ -29,12 +29,8 @@ const getDisplayedAddress = (address: AddressProp, altHash?: string) => {
   return address.filecoin?.robust ?? address.filecoin?.id ?? altHash ?? address.hash;
 };
 
-// A tag that meaningfully identifies the address as a specific entity
-// (vs. just classifying its category). Excludes category-typed tags
-// whose name is just the category label echoed back — those add no
-// identifying info beyond what the Label chip already shows and
-// should not become the address title (e.g., a project tag named
-// "Project" must not retitle the address as "Project").
+// A category tag whose name only repeats the category label (e.g. a project tag named
+// "Project") does not identify the address, so it must not become its title.
 type AddressMetadataTagLike = NonNullable<NonNullable<AddressProp['metadata']>['tags']>[number];
 const isIdentityTag = (tag: AddressMetadataTagLike): boolean => {
   if (!tag.name) {
@@ -135,10 +131,6 @@ const Icon = (props: IconProps) => {
     return props.hint;
   })();
 
-  // Prefer a public-tag's uploaded `tagIcon` over the generative
-  // identicon when present — same logic AddressEntity.Content uses to
-  // pick the name. Falling back to the identicon when no tag image is
-  // available keeps the existing visual for un-curated addresses.
   const nameTag =
     props.address.metadata?.tags?.find((tag) => tag.tagType === 'name' && tag.name) ??
     props.address.metadata?.tags?.find((tag) => isIdentityTag(tag));
@@ -161,12 +153,8 @@ const Icon = (props: IconProps) => {
             borderRadius="full"
             objectFit="cover"
             flexShrink={ 0 }
-            // Tag icons come from user submissions and can rot
-            // (host moves, hotlink protection, expired CDN, etc.).
-            // Without a fallback the local Image wrapper renders
-            // nothing on error, dropping the address's only visual
-            // identifier in dense list views. Fall through to the
-            // generative identicon so the row still has SOMETHING.
+            // Tag icon URLs come from user submissions and can break, and Image
+            // renders nothing on error without a fallback.
             fallback={ (
               <AddressIdenticon
                 size={ iconBoxPx }
@@ -191,16 +179,7 @@ export type ContentProps = Omit<EntityBase.ContentBaseProps, 'text'> & Pick<Enti
 
 const Content = chakra((props: ContentProps) => {
   const displayedAddress = getDisplayedAddress(props.address, props.altHash);
-  // Pick the tag that will REPLACE the hex hash. Preference order:
-  //   1. an explicit `tagType === 'name'` tag (legacy Blockscout shape)
-  //   2. any tag carrying a display name (the new VinuExplorer model —
-  //      every /public-tags/submit submission stores its Tag name in
-  //      `display_name` regardless of the chosen Category Label, so all
-  //      submitted tags replace the address).
-  // The category badge column (TokenHoldersTableItem / AddressesTableItem)
-  // continues to filter tagType !== 'name' to render the Label, so a
-  // submission with category=exchange + name="Coinbase Hot Wallet"
-  // surfaces BOTH the replaced name and an "Exchange" badge.
+  // An explicit name tag comes first, then any identity tag (see isIdentityTag).
   const tags = props.address.metadata?.tags;
   const nameTagData = tags?.find(tag => tag.tagType === 'name' && tag.name) ??
     tags?.find(tag => isIdentityTag(tag));

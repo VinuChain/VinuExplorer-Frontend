@@ -24,24 +24,8 @@ const globalCss: SystemConfig['globalCss'] = {
     WebkitTapHighlightColor: 'transparent',
     fontVariantLigatures: 'no-contextual',
   },
-  // `body` used to set `focusRingStyle: 'hidden'`, which resolves Chakra's
-  // `--focus-ring-style` to `hidden` for every component that draws a ring.
-  // Keyboard users got no visible focus indicator anywhere - a WCAG 2.4.7
-  // (Focus Visible, AA) failure axe cannot detect, because it does not
-  // evaluate focus styles.
-  //
-  // A `*:focus-visible` rule alone did NOT fix it, which is worth recording:
-  // the elements matched `:focus-visible` and still computed
-  // `outline: none 0px`, because each component's own rule carries higher
-  // specificity than the universal selector and resolved the ring to
-  // `hidden`. Measured on the deployed site, four of the first five tab stops
-  // were still invisible; only a plain anchor with no Chakra rule picked the
-  // floor up.
-  //
-  // Removing the token is the fix: Chakra's own ring returns, and it is
-  // mode-aware - measured `rgb(26, 32, 44)` on light and `rgb(226, 232, 240)`
-  // on dark, both 2px with a 2px offset. The rule below stays as the floor
-  // for anything Chakra does not style itself.
+  // Do not set `focusRingStyle: 'hidden'` on `body`: it hides Chakra's own focus rings (WCAG 2.4.7).
+  // This rule is the fallback ring for elements Chakra does not style.
   '*:focus-visible': {
     outline: '2px solid',
     outlineColor: { _light: 'blue.600', _dark: 'blue.300' },
@@ -72,12 +56,7 @@ const globalCss: SystemConfig['globalCss'] = {
   select: {
     ...webkitAutofillRules,
   },
-  // Nothing in the app consults prefers-reduced-motion, so a user who has asked
-  // their OS to reduce motion still gets every transition, the infinite
-  // skeleton pulse, and smooth scrolling. Vestibular triggers are the reason
-  // that setting exists, so honour it as a global floor rather than per
-  // component. Durations are collapsed rather than set to 0 so animation and
-  // transition end events still fire and nothing waiting on them stalls.
+  // Global floor for reduced motion. Durations are 0.01ms, not 0, so animation and transition end events still fire.
   '*, *::before, *::after': {
     '@media (prefers-reduced-motion: reduce)': {
       animationDuration: '0.01ms !important',

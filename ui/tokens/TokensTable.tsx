@@ -57,9 +57,7 @@ const TokensTable = ({ items, page, isLoading, sorting, setSorting }: Props) => 
           ) : (
             <TableColumnHeader w="42%" py={ 3 }>Token</TableColumnHeader>
           ) }
-          { /* Not sortable: /api/v2/tokens has no label sort, so this only ever
-            * reordered the rows already on screen. On a paginated list that
-            * reads as "sort by label" and delivers "sort this page by label". */ }
+          { /* Not sortable: /api/v2/tokens has no label sort. */ }
           <TableColumnHeader w="12%" py={ 3 }>Label</TableColumnHeader>
           { hasSorting ? (
             <TableColumnHeaderSortable

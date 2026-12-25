@@ -16,7 +16,6 @@ function announcementsAfterRequest(win: EventTarget) {
 }
 
 describe('findSafePalProvider', () => {
-  // Each shape was reproduced on production as a modal with no SafePal row.
   it('finds SafePal on its own namespace with window.ethereum absent', () => {
     const sp = provider({ isSafePal: true });
     expect(findSafePalProvider({ safepalProvider: sp })).toBe(sp);
@@ -86,7 +85,6 @@ describe('announceSafePal — late injection', () => {
   });
 
   it('announces a SafePal that injects after init, found by the poll', () => {
-    // Codex on #67: a one-shot check gave up on a wallet injected a moment later.
     vi.useFakeTimers();
     const win = fakeWindow({});
     announceSafePal(win);

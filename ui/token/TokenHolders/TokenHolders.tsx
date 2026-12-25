@@ -43,9 +43,7 @@ const TokenHolders = ({ holdersQuery, token, pageSize, shouldRender = true, tabs
   const isMobile = useIsMobile();
   const isMounted = useIsMounted();
   const [ activeChartTab, setActiveChartTab ] = useState<AnalyticsTab>('chart');
-  // Lifted up from TokenHoldersChart so the CSV-export link below shares the
-  // same selected period — otherwise the download window doesn't match what
-  // the user is looking at on screen.
+  // Shared with the CSV-export link so the download covers the period on screen.
   const [ chartPeriod, setChartPeriod ] = useState<ChartPeriod>(DEFAULT_CHART_PERIOD);
 
   const handleSelectChartTab = useCallback(() => setActiveChartTab('chart'), []);

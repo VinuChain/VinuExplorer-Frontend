@@ -35,11 +35,13 @@ type Props = {
   // works on every consumer — hard-coding 50 here would mis-number ranks on
   // the token-instance route (page 2 would start at 51 instead of 11).
   pageSize: number;
+  // The charts and the holder count describe the whole collection, so a single instance leaves them out.
+  isTokenInstance?: boolean;
   shouldRender?: boolean;
   tabsHeight?: number;
 };
 
-const TokenHolders = ({ holdersQuery, token, pageSize, shouldRender = true, tabsHeight = TABS_HEIGHT }: Props) => {
+const TokenHolders = ({ holdersQuery, token, pageSize, isTokenInstance, shouldRender = true, tabsHeight = TABS_HEIGHT }: Props) => {
   const isMobile = useIsMobile();
   const isMounted = useIsMounted();
   const [ activeChartTab, setActiveChartTab ] = useState<AnalyticsTab>('chart');
@@ -96,46 +98,44 @@ const TokenHolders = ({ holdersQuery, token, pageSize, shouldRender = true, tabs
 
   const content = enrichedItems && token ? (
     <>
-      <Box mb={ 8 }>
-        <Flex gap={ 2 } mb={ 3 } borderBottomWidth="1px" borderColor="border.divider" alignItems="center" flexWrap="wrap">
-          <Button
-            size="sm"
-            variant={ activeChartTab === 'chart' ? 'solid' : 'ghost' }
-            onClick={ handleSelectChartTab }
-            aria-pressed={ activeChartTab === 'chart' }
-          >
-            Holder count over time
-          </Button>
-          <Button
-            size="sm"
-            variant={ activeChartTab === 'distribution' ? 'solid' : 'ghost' }
-            onClick={ handleSelectDistributionTab }
-            aria-pressed={ activeChartTab === 'distribution' }
-          >
-            Value distribution
-          </Button>
-          <Flex ml="auto" gap={ 2 } alignItems="center">
-            <AddressCsvExportLink
-              address={ token.address_hash }
-              params={{ type: 'distribution' }}
-              isLoading={ holdersQuery.pagination.isLoading }
-            />
-            <AddressCsvExportLink
-              address={ token.address_hash }
-              params={{ type: 'holder-chart', period: chartPeriod }}
-              isLoading={ holdersQuery.pagination.isLoading }
-            />
-          </Flex>
-        </Flex>
-        { activeChartTab === 'chart' &&
-          <TokenHoldersChart hash={ token.address_hash } period={ chartPeriod } onChangePeriod={ setChartPeriod }/> }
-        { activeChartTab === 'distribution' && <TokenHoldersDistribution hash={ token.address_hash }/> }
-      </Box>
-      <TokenHoldersConcentration hash={ token.address_hash }/>
-      <TokenHoldersSummaryLine
-        loadedCount={ loadedCount }
-        totalCount={ token.holders_count ? Number(token.holders_count) : undefined }
-      />
+      { !isTokenInstance && (
+        <>
+          <Box mb={ 8 }>
+            <Flex gap={ 2 } mb={ 3 } borderBottomWidth="1px" borderColor="border.divider" alignItems="center" flexWrap="wrap">
+              <Button
+                size="sm"
+                variant={ activeChartTab === 'chart' ? 'solid' : 'ghost' }
+                onClick={ handleSelectChartTab }
+                aria-pressed={ activeChartTab === 'chart' }
+              >
+                Holder count over time
+              </Button>
+              <Button
+                size="sm"
+                variant={ activeChartTab === 'distribution' ? 'solid' : 'ghost' }
+                onClick={ handleSelectDistributionTab }
+                aria-pressed={ activeChartTab === 'distribution' }
+              >
+                Value distribution
+              </Button>
+              <AddressCsvExportLink
+                address={ token.address_hash }
+                params={ activeChartTab === 'chart' ? { type: 'holder-chart', period: chartPeriod } : { type: 'distribution' } }
+                isLoading={ holdersQuery.pagination.isLoading }
+                ml="auto"
+              />
+            </Flex>
+            { activeChartTab === 'chart' &&
+              <TokenHoldersChart hash={ token.address_hash } period={ chartPeriod } onChangePeriod={ setChartPeriod }/> }
+            { activeChartTab === 'distribution' && <TokenHoldersDistribution hash={ token.address_hash }/> }
+          </Box>
+          <TokenHoldersConcentration hash={ token.address_hash }/>
+          <TokenHoldersSummaryLine
+            loadedCount={ loadedCount }
+            totalCount={ token.holders_count ? Number(token.holders_count) : undefined }
+          />
+        </>
+      ) }
       <Box display={{ base: 'none', lg: 'block' }}>
         <TokenHoldersTable
           data={ enrichedItems }

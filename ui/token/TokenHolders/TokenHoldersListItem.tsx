@@ -11,6 +11,8 @@ import ListItemMobileGrid from 'ui/shared/ListItemMobile/ListItemMobileGrid';
 import Utilization from 'ui/shared/Utilization/Utilization';
 import AssetValue from 'ui/shared/value/AssetValue';
 
+import TokenHolderUsdValue from './TokenHolderUsdValue';
+
 interface Props {
   holder: TokenHolder;
   token: TokenInfo;
@@ -21,15 +23,6 @@ interface Props {
 const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
   // AddressEntity already shows name tags, and `generic` is too vague for a badge.
   const labelTags = withFallbackLabelIcons(holder.address.metadata?.tags ?? []).filter(t => t.tagType !== 'name' && t.tagType !== 'generic');
-  // Matches the desktop renderer (TokenHoldersTableItem.formatUsd): without a
-  // rate OR without decimals we can't compute USD honestly — the raw `amount`
-  // is in token base-units, so a missing decimals would render a value off by
-  // ~1e18 from reality. Show '-' instead of silently mispricing.
-  const usd = (() => {
-    if (!token.exchange_rate || !token.decimals) return '-';
-    const v = new BigNumber(holder.value).div(new BigNumber(10).pow(token.decimals)).times(token.exchange_rate);
-    return '$' + v.toFormat(2);
-  })();
 
   return (
     <ListItemMobileGrid.Container>
@@ -65,7 +58,7 @@ const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
       </ListItemMobileGrid.Value>
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>USD Value</ListItemMobileGrid.Label>
-      <ListItemMobileGrid.Value>{ usd }</ListItemMobileGrid.Value>
+      <ListItemMobileGrid.Value><TokenHolderUsdValue amount={ holder.value } token={ token } isLoading={ isLoading }/></ListItemMobileGrid.Value>
 
       { token.total_supply && token.type !== 'ERC-404' && (
         <>

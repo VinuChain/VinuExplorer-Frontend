@@ -162,9 +162,9 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     // the text can be inside a link or a clickable row, which would get the click through the React tree
     event.stopPropagation();
     if ((event.target as HTMLElement).closest('a')) {
-      onClose();
+      closeAndKeepFocus();
     }
-  }, [ onClose ]);
+  }, [ closeAndKeepFocus ]);
 
   // the tooltip itself asks only to close: on Escape, or when another tooltip opens
   const handleOpenChange = React.useCallback((details: { open: boolean }) => {

@@ -7,6 +7,7 @@ import React from 'react';
 import type { TokenInstance } from 'types/api/token';
 
 import useQueryClientConfig from 'lib/api/useQueryClientConfig';
+import { MetadataUpdateContext } from 'ui/tokenInstance/contexts/metadataUpdate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen } from 'vitest/lib';
 
@@ -22,9 +23,11 @@ vi.mock('toolkit/hooks/useDisclosure', () => ({ useDisclosure: () => ({ open: fa
 vi.mock('./NftFallback', () => ({ 'default': () => <div data-testid="placeholder"/> }));
 vi.mock('./NftHtml', () => ({ 'default': () => null }));
 vi.mock('./NftImage', () => {
-  // The real one reports that the image has loaded, which ends the loading state
-  const NftImage = ({ src, onLoad }: { src: string; onLoad: () => void }) => {
-    React.useEffect(onLoad, [ onLoad ]);
+  // The real one reports that the image has loaded, which ends the loading state, or that it cannot load
+  const NftImage = ({ src, onLoad, onError }: { src: string; onLoad: () => void; onError: () => void }) => {
+    React.useEffect(() => {
+      loadImage(src) ? onLoad() : onError();
+    }, [ src, onLoad, onError ]);
     return <div data-testid="image">{ src }</div>;
   };
   return { 'default': NftImage };
@@ -61,6 +64,7 @@ const BUSY = { status: 503, body: '{}' };
 const NO_TYPE = { status: 200, body: '{}' };
 const WITH_TYPE = { status: 200, body: '{"type":"image"}' };
 
+const loadImage = vi.fn<(src: string) => boolean>();
 const startVideo = vi.fn<(src: string) => void>();
 const fetchStub = vi.fn<(url: string) => Promise<Response>>();
 
@@ -131,6 +135,7 @@ describe('NftMedia', () => {
     vi.stubGlobal('fetch', fetchStub);
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     fetchStub.mockReset();
+    loadImage.mockReset().mockReturnValue(true);
     startVideo.mockReset();
     // the settings of the app, its retries included
     queryClient = renderHook(() => useQueryClientConfig()).result.current;
@@ -330,6 +335,78 @@ describe('NftMedia', () => {
     expect(screen.queryByTestId(type)).toBe(element);
     expect(startVideo).toHaveBeenCalledTimes(type === 'video' ? 1 : 0);
     expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when a metadata refresh has ended without an error', () => {
+    const data = { ...NFT, image_url: IMAGE };
+
+    function getPageAfter(refreshCount: number, data: TokenInstance) {
+      const context = { status: 'INITIAL' as const, setStatus: () => {}, refreshCount, countRefresh: () => {} };
+      return <MetadataUpdateContext.Provider value={ context }>{ getPage(data, false) }</MetadataUpdateContext.Provider>;
+    }
+
+    async function openAndRefresh(data: TokenInstance, shown: string, getAnswer: Parameters<typeof answerWith>[0]) {
+      const { rerender } = render(getPageAfter(0, data));
+      act(() => scrollIntoView());
+      await wait(2_000);
+      const element = screen.getByTestId(shown);
+
+      answerWith(getAnswer);
+      rerender(getPageAfter(1, data));
+      act(() => scrollIntoView());
+      await wait(500);
+
+      return element;
+    }
+
+    it('checks an NFT with the placeholder again, and shows its media', async() => {
+      answerWith(() => NO_TYPE);
+      await openAndRefresh(data, 'placeholder', () => WITH_TYPE);
+      await wait(2_000);
+
+      expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+      expect(screen.queryByTestId('placeholder')).toBeNull();
+      expect(screen.queryByTestId('loading')).toBeNull();
+      expect(fetchStub).toHaveBeenCalledTimes(2);
+    });
+
+    it('loads an image of a known type again when it could not load before', async() => {
+      answerWith(() => WITH_TYPE);
+      loadImage.mockReturnValueOnce(false);
+      await openAndRefresh(data, 'placeholder', () => WITH_TYPE);
+
+      expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+      expect(screen.queryByTestId('placeholder')).toBeNull();
+      expect(loadImage).toHaveBeenCalledTimes(2);
+    });
+
+    it('checks only once, and keeps the placeholder when there is still no type', async() => {
+      answerWith(() => NO_TYPE);
+      await openAndRefresh(data, 'placeholder', () => NO_TYPE);
+
+      for (let i = 0; i < 5; i++) {
+        await wait(5_000);
+        act(() => scrollIntoView());
+      }
+
+      expectOnly('placeholder');
+      expect(fetchStub).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      { type: 'image', data: { ...NFT, image_url: IMAGE } },
+      { type: 'video', data: { ...NFT, animation_url: ANIMATION } },
+    ])('leaves the $type on the page as it is', async({ type, data }) => {
+      const getAnswer = () => ({ status: 200, body: JSON.stringify({ type }) });
+      answerWith(getAnswer);
+      const element = await openAndRefresh(data, type, getAnswer);
+      await wait(2_000);
+
+      expect(screen.queryByTestId(type)).toBe(element);
+      expect(loadImage).toHaveBeenCalledTimes(type === 'image' ? 1 : 0);
+      expect(startVideo).toHaveBeenCalledTimes(type === 'video' ? 1 : 0);
+      expect(fetchStub).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('checks only the real media after the loading state, and only once', async() => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import React from 'react';
 
 import type { TokenInstance } from 'types/api/token';
@@ -79,6 +79,17 @@ const Controls = () => {
   return <button onClick={ handleClick }>{ status }</button>;
 };
 
+// What the media of the NFT gets to see
+const seenByMedia = vi.fn<(refreshCount: number | undefined, imageUrl: string | null | undefined) => void>();
+const Media = () => {
+  const { refreshCount } = useMetadataUpdateContext() || {};
+  const { data } = useQuery<TokenInstance>({ queryKey, enabled: false });
+  React.useEffect(() => {
+    seenByMedia(refreshCount, data?.image_url);
+  }, [ refreshCount, data?.image_url ]);
+  return null;
+};
+
 let queryClient: QueryClient;
 const queryKey = getResourceKey('general:token_instance', { pathParams: { hash: HASH, id: ID } });
 
@@ -87,6 +98,7 @@ function getPage(id: string) {
     <QueryClientProvider client={ queryClient }>
       <MetadataUpdateProvider>
         <Controls/>
+        <Media/>
         <TokenInstanceMetadataFetcher hash={ HASH } id={ id }/>
       </MetadataUpdateProvider>
     </QueryClientProvider>
@@ -178,6 +190,27 @@ describe('TokenInstanceMetadataFetcher', () => {
     expect(getInstance).toHaveBeenCalledTimes(6);
   });
 
+  it('tells the media about the refresh once, and only after it has the new data', async() => {
+    getInstance.mockReturnValue(NEW_ANSWER);
+    await clickRefresh();
+    // the first answer comes 2.3 s after the click, and every step has its own render
+    await wait(1_200);
+    for (let i = 0; i < 200; i++) {
+      await wait(1);
+    }
+    await wait(5_000);
+
+    const afterRefresh = seenByMedia.mock.calls.filter(([ refreshCount ]) => refreshCount !== 0);
+    expect(afterRefresh).toEqual([ [ 1, NEW.image_url ] ]);
+  });
+
+  it('tells the media about a refresh that brought nothing new', async() => {
+    await clickRefresh();
+    await wait(70_000);
+
+    expect(seenByMedia.mock.calls).toEqual([ [ 0, OLD.image_url ], [ 1, OLD.image_url ] ]);
+  });
+
   it('asks again after a request that failed', async() => {
     getInstance.mockReturnValueOnce({ status: 500, body: {} }).mockReturnValue(NEW_ANSWER);
     await clickRefresh();
@@ -200,6 +233,7 @@ describe('TokenInstanceMetadataFetcher', () => {
       expect(toaster.error.mock.lastCall?.[0]).toMatchObject({ description: message });
       expect(getStatus()).toBe('ERROR');
       expect(getInstance).not.toHaveBeenCalled();
+      expect(seenByMedia.mock.calls).toEqual([ [ 0, OLD.image_url ] ]);
     });
 
     it('sends the solved captcha', async() => {
@@ -255,6 +289,7 @@ describe('TokenInstanceMetadataFetcher', () => {
       expect(getInstance).not.toHaveBeenCalled();
       expect(toaster.update).not.toHaveBeenCalled();
       expect(getStatus()).toBe('INITIAL');
+      expect(seenByMedia.mock.calls).toEqual([ [ 0, OLD.image_url ] ]);
     });
   });
 });

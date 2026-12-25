@@ -8,7 +8,8 @@ interface Props {
 }
 
 const TokenHoldersDistribution = ({ hash }: Props) => {
-  const query = useApiQuery('general:token_holders_distribution', { pathParams: { hash } });
+  // TokenHoldersConcentration on the same page has already loaded this.
+  const query = useApiQuery('general:token_holders_distribution', { pathParams: { hash }, queryOptions: { refetchOnMount: false } });
 
   if (query.isError) return null;
   if (query.isLoading) return <Text color="text.secondary">Loading...</Text>;

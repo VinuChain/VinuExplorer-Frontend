@@ -134,3 +134,12 @@ export function getTagName(data: EntityTag, addressHash?: string) {
 
   return data.name;
 }
+
+export function getTagText(data: EntityTag, renderMode: 'name' | 'category', addressHash?: string) {
+  if (data.meta?.warpcastHandle) {
+    return `@${ data.meta.warpcastHandle }`;
+  }
+
+  const categoryLabel = renderMode === 'category' ? getCategoryLabel(data.tagType) : undefined;
+  return categoryLabel || getTagName(data, addressHash);
+}

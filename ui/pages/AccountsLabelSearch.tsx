@@ -1,13 +1,15 @@
 import { Box, chakra, Flex } from '@chakra-ui/react';
-import BigNumber from 'bignumber.js';
 import { useRouter } from 'next/router';
 import React from 'react';
 
 import type { AddressMetadataTagType } from 'types/api/addressMetadata';
 import type { EntityTag as TEntityTag, EntityTagType } from 'ui/shared/EntityTags/types';
 
+import { route } from 'nextjs/routes';
+
 import config from 'configs/app';
 import useAddressesMetadata from 'lib/address/useAddressesMetadata';
+import { useMultichainContext } from 'lib/contexts/multichain';
 import getQueryParamString from 'lib/router/getQueryParamString';
 import { TOP_ADDRESS } from 'stubs/address';
 import { TOKEN_INFO_ERC_20 } from 'stubs/token';
@@ -15,9 +17,10 @@ import { generateListStub } from 'stubs/utils';
 import { Link } from 'toolkit/chakra/link';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import AddressesLabelSearchListItem from 'ui/addressesLabelSearch/AddressesLabelSearchListItem';
-import AddressesLabelSearchTable, { type AddressesLabelSearchRow, type AddressesLabelSearchSortField } from 'ui/addressesLabelSearch/AddressesLabelSearchTable';
+import AddressesLabelSearchTable, { type AddressesLabelSearchSortField } from 'ui/addressesLabelSearch/AddressesLabelSearchTable';
+import { getAddressLabelSortValue, getTokenLabelSortValue } from 'ui/addressesLabelSearch/labelSortValues';
 import TokenLabelSearchListItem from 'ui/addressesLabelSearch/TokenLabelSearchListItem';
-import TokenLabelSearchTable, { type TokenLabelSearchRow, type TokenLabelSearchSortField } from 'ui/addressesLabelSearch/TokenLabelSearchTable';
+import TokenLabelSearchTable, { type TokenLabelSearchSortField } from 'ui/addressesLabelSearch/TokenLabelSearchTable';
 import { getTokenLabelTags } from 'ui/addressesLabelSearch/tokenLabelUtils';
 import { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
 import DataListDisplay from 'ui/shared/DataListDisplay';
@@ -25,6 +28,8 @@ import EntityTag from 'ui/shared/EntityTags/EntityTag';
 import { CATEGORY_BROWSE_SLUG, getCategoryLabel, withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
 import PageTitle from 'ui/shared/Page/PageTitle';
 import useQueryWithPages from 'ui/shared/pagination/useQueryWithPages';
+import type { SortDirection } from 'ui/shared/sort/sortRankedRows';
+import sortRankedRows from 'ui/shared/sort/sortRankedRows';
 import StickyPaginationWithText from 'ui/shared/StickyPaginationWithText';
 
 interface LabelRouteState {
@@ -36,78 +41,6 @@ interface LabelRouteState {
 
 const TOKEN_TRACKER_TAG_TYPES = new Set([ 'meme', 'stablecoin', 'layer_1', 'layer_2' ]);
 const LABEL_RESULTS_PAGE_SIZE = 50;
-type LabelSearchSortDirection = 'asc' | 'desc';
-type LabelSearchSortValue = string | number | BigNumber | null | undefined;
-
-function compareLabelSearchValues(aValue: LabelSearchSortValue, bValue: LabelSearchSortValue) {
-  if (aValue === bValue) {
-    return 0;
-  }
-
-  if (aValue === null || aValue === undefined || aValue === '') {
-    return 1;
-  }
-
-  if (bValue === null || bValue === undefined || bValue === '') {
-    return -1;
-  }
-
-  if (BigNumber.isBigNumber(aValue) && BigNumber.isBigNumber(bValue)) {
-    return aValue.comparedTo(bValue);
-  }
-
-  if (typeof aValue === 'number' && typeof bValue === 'number') {
-    return aValue - bValue;
-  }
-
-  return String(aValue).localeCompare(String(bValue), undefined, { numeric: true, sensitivity: 'base' });
-}
-
-function getAddressLabelSearchValue(row: AddressesLabelSearchRow, field: AddressesLabelSearchSortField): LabelSearchSortValue {
-  switch (field) {
-    case 'rank':
-      return row.rank;
-    case 'address':
-      return row.item.hash;
-    case 'label':
-      return row.item.metadata?.tags?.map((tag) => tag.name || tag.slug).join(' ') || '';
-    case 'balance':
-      return row.item.coin_balance ? BigNumber(row.item.coin_balance) : null;
-    case 'txns':
-      return row.item.transactions_count ? BigNumber(row.item.transactions_count) : null;
-  }
-}
-
-function compareAddressLabelRows(a: AddressesLabelSearchRow, b: AddressesLabelSearchRow, field: AddressesLabelSearchSortField) {
-  const result = compareLabelSearchValues(getAddressLabelSearchValue(a, field), getAddressLabelSearchValue(b, field));
-  return result === 0 ? a.rank - b.rank : result;
-}
-
-function getTokenLabelSearchValue(row: TokenLabelSearchRow, field: TokenLabelSearchSortField): LabelSearchSortValue {
-  switch (field) {
-    case 'rank':
-      return row.rank;
-    case 'address':
-      return row.item.address_hash;
-    case 'name':
-      return `${ row.item.name || '' } ${ row.item.symbol || '' }`;
-    case 'label':
-      return getTokenLabelTags(row.item).map((tag) => tag.name || tag.slug).join(' ');
-    case 'price':
-      return row.item.exchange_rate ? BigNumber(row.item.exchange_rate) : null;
-    case 'market_cap':
-      return row.item.circulating_market_cap ? BigNumber(row.item.circulating_market_cap) : null;
-    case 'holders':
-      return row.item.holders_count ? BigNumber(row.item.holders_count) : null;
-    case 'website':
-      return row.item.socials?.website || '';
-  }
-}
-
-function compareTokenLabelRows(a: TokenLabelSearchRow, b: TokenLabelSearchRow, field: TokenLabelSearchSortField) {
-  const result = compareLabelSearchValues(getTokenLabelSearchValue(a, field), getTokenLabelSearchValue(b, field));
-  return result === 0 ? a.rank - b.rank : result;
-}
 
 // Pick a user-facing display string for the label-search header that
 // never leaks the `_category` browse sentinel. Precedence:
@@ -163,7 +96,7 @@ function getTokenLabelStub(tagType: string, tagName: string, slug: string) {
 }
 
 const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }: LabelRouteState) => {
-  const [ sort, setSort ] = React.useState<{ field: AddressesLabelSearchSortField; direction: LabelSearchSortDirection }>({
+  const [ sort, setSort ] = React.useState<{ field: AddressesLabelSearchSortField; direction: SortDirection }>({
     field: 'rank',
     direction: 'asc',
   });
@@ -224,10 +157,7 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
     if (!addressRows) return undefined;
     if (!isClientSortable) return addressRows;
 
-    return [ ...addressRows ].sort((a, b) => {
-      const result = compareAddressLabelRows(a, b, sort.field);
-      return sort.direction === 'asc' ? result : -result;
-    });
+    return sortRankedRows(addressRows, (row) => getAddressLabelSortValue(row, sort.field), sort.direction);
   }, [ addressRows, isClientSortable, sort.direction, sort.field ]);
   const sortValue = isClientSortable ? `${ sort.field }_${ sort.direction }` : undefined;
   const handleSortToggle = React.useCallback((field: AddressesLabelSearchSortField) => {
@@ -318,8 +248,8 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
 };
 
 const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: LabelRouteState) => {
-  const router = useRouter();
-  const [ sort, setSort ] = React.useState<{ field: TokenLabelSearchSortField; direction: LabelSearchSortDirection }>({
+  const multichainContext = useMultichainContext();
+  const [ sort, setSort ] = React.useState<{ field: TokenLabelSearchSortField; direction: SortDirection }>({
     field: 'rank',
     direction: 'asc',
   });
@@ -327,20 +257,11 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     () => getTokenLabelStub(tagType, tagName, slug),
     [ slug, tagName, tagType ],
   );
-  const accountsHref = React.useMemo(() => {
-    const query = new URLSearchParams();
-
-    Object.entries(router.query).forEach(([ key, value ]) => {
-      if (Array.isArray(value)) {
-        value.forEach((item) => query.append(key, item));
-      } else if (value) {
-        query.set(key, value);
-      }
-    });
-    query.set('view', 'accounts');
-
-    return `?${ query.toString() }`;
-  }, [ router.query ]);
+  // Not a copy of the current query: its page and cursor belong to the token list.
+  const accountsHref = route({
+    pathname: '/accounts/label/[slug]',
+    query: { slug, tagType, ...(tagName && { tagName }), view: 'accounts' },
+  }, multichainContext);
 
   const { isError, isPlaceholderData, data, pagination } = useQueryWithPages({
     resourceName: 'general:tokens_metadata_search',
@@ -369,10 +290,7 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     if (!tokenRows) return undefined;
     if (!isClientSortable) return tokenRows;
 
-    return [ ...tokenRows ].sort((a, b) => {
-      const result = compareTokenLabelRows(a, b, sort.field);
-      return sort.direction === 'asc' ? result : -result;
-    });
+    return sortRankedRows(tokenRows, (row) => getTokenLabelSortValue(row, sort.field), sort.direction);
   }, [ isClientSortable, sort.direction, sort.field, tokenRows ]);
   const sortValue = isClientSortable ? `${ sort.field }_${ sort.direction }` : undefined;
   const handleSortToggle = React.useCallback((field: TokenLabelSearchSortField) => {

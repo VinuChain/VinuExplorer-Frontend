@@ -17,7 +17,7 @@ import IconSvg from 'ui/shared/IconSvg';
 import EntityTagIcon from './EntityTagIcon';
 import EntityTagTooltip from './EntityTagTooltip';
 import FittedTagName from './FittedTagName';
-import { getCategoryLabel, getTagLinkParams, getTagName } from './utils';
+import { getTagLinkParams, getTagText } from './utils';
 
 interface Props extends HTMLChakraProps<'span'> {
   data: TEntityTag;
@@ -63,20 +63,7 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
     appConfig.features.account.isEnabled &&
     appConfig.features.publicTagsSubmission.isEnabled;
 
-  const text = (() => {
-    if (data.meta?.warpcastHandle) {
-      return `@${ data.meta.warpcastHandle }`;
-    }
-
-    if (renderMode === 'category') {
-      const categoryLabel = getCategoryLabel(data.tagType);
-      if (categoryLabel) {
-        return categoryLabel;
-      }
-    }
-
-    return getTagName(data, addressHash);
-  })();
+  const text = getTagText(data, renderMode, addressHash);
 
   const tag = (
     <EntityTagTooltip data={ data }>

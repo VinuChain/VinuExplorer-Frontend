@@ -1,23 +1,21 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import nodeFetch from 'node-fetch';
 
+import headPublicUrl from 'nextjs/utils/headPublicUrl';
 import { httpLogger } from 'nextjs/utils/logger';
 
 import metrics from 'lib/monitoring/metrics';
 import getQueryParamString from 'lib/router/getQueryParamString';
 
 export default async function mediaTypeHandler(req: NextApiRequest, res: NextApiResponse) {
+  const url = getQueryParamString(req.query.url);
 
   try {
-    const url = getQueryParamString(req.query.url);
-
     const end = metrics?.apiRequestDuration.startTimer();
-    const response = await nodeFetch(url, { method: 'HEAD' });
+    const response = await headPublicUrl(url);
     const duration = end?.({ route: '/media-type', code: response.status });
 
     if (response.status !== 200) {
-      httpLogger.logger.error({ message: 'API fetch', url, code: response.status, duration });
-      throw new Error();
+      throw new Error(`Unexpected status ${ response.status }`);
     }
 
     const contentType = response.headers.get('content-type');
@@ -38,6 +36,8 @@ export default async function mediaTypeHandler(req: NextApiRequest, res: NextApi
 
     res.status(200).json({ type: mediaType });
   } catch (error) {
+    // Anyone can make this fail, so it stays out of the log at the default level
+    httpLogger.logger.debug({ message: 'Media type check failed', url, err: error });
     res.status(200).json({ type: undefined });
   }
 }

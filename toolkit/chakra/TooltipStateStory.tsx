@@ -22,8 +22,14 @@ export const TooltipFixedOpenStory = ({ open }: { open: boolean }) => {
   );
 };
 
-// test story: a click on the trigger or on the `disable` button disables the tooltip, another button enables it again
-export const TooltipDisabledByClickStory = ({ defaultOpen }: { defaultOpen?: boolean }) => {
+interface TooltipDisabledByClickStoryProps {
+  defaultOpen?: boolean;
+  // pass `false` when the test needs a tap on the trigger to open the tooltip
+  isDisabledByTrigger?: boolean;
+}
+
+// test story: a click on the trigger (by default) or on the `disable` button disables the tooltip, another button enables it again
+export const TooltipDisabledByClickStory = ({ defaultOpen, isDisabledByTrigger = true }: TooltipDisabledByClickStoryProps) => {
   const [ isDisabled, setIsDisabled ] = React.useState(false);
   const [ requests, setRequests ] = React.useState<Array<boolean>>([]);
   const handleOpenChange = React.useCallback((details: { open: boolean }) => {
@@ -35,7 +41,7 @@ export const TooltipDisabledByClickStory = ({ defaultOpen }: { defaultOpen?: boo
   return (
     <div style={ STYLE }>
       <Tooltip content="tip text" disabled={ isDisabled } defaultOpen={ defaultOpen } onOpenChange={ handleOpenChange }>
-        <button onClick={ handleDisable }>trigger</button>
+        <button onClick={ isDisabledByTrigger ? handleDisable : undefined }>trigger</button>
       </Tooltip>
       <button onClick={ handleEnable } style={{ marginLeft: '100px' }}>enable</button>
       <div>requests: { requests.join(',') || 'none' }</div>

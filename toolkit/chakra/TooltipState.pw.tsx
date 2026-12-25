@@ -61,7 +61,7 @@ test('a pending close still counts when the tooltip becomes disabled', async({ r
 });
 
 test('an open tooltip that becomes disabled with no close pending stays closed when enabled again', async({ render, page }) => {
-  await render(<TooltipDisabledByClickStory defaultOpen/>);
+  await render(<TooltipDisabledByClickStory defaultOpen isDisabledByTrigger={ false }/>);
   await page.waitForTimeout(SETTLE_MS);
   await expect(page.getByText('tip text')).toBeVisible();
   await expect(page.getByText('requests: none')).toBeVisible();

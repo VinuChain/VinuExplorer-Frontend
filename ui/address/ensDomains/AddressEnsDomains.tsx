@@ -83,7 +83,7 @@ const AddressEnsDomains = ({ query, addressHash, mainDomainName }: Props) => {
 
   return (
     <PopoverRoot>
-      <Tooltip eager content="List of names resolved or owned by this address" disableOnMobile>
+      <Tooltip content="List of names resolved or owned by this address" disableOnMobile>
         <div>
           <PopoverTrigger>
             <Button

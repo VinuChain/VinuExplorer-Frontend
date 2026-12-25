@@ -77,7 +77,8 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
   // - a tooltip that only a hover has opened closes when the pen leaves too: the made-up mouse does not always leave with it;
   //   a finger can't hover, so when it leaves, the tooltip still waits for the mouse;
   // - a tap keeps such a tooltip open;
-  // - a tooltip that a tap has opened or kept open stays open when any pointer leaves: the next tap or a press outside closes it.
+  // - a tooltip that a tap has opened or kept open stays open when any pointer leaves: the next tap or a press outside closes it;
+  // - a tooltip that the focus has opened stays open too, until the focus leaves.
   const handlePointerEnter = React.useCallback((event: React.PointerEvent) => {
     const isMadeUp = event.timeStamp - lastTouchTimeRef.current < MADE_UP_MOUSE_TIME;
     // a pen does not open the tooltip, but it can come back to the text or move from it into an interactive tooltip
@@ -92,8 +93,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     if (!isMouse) {
       lastTouchTimeRef.current = event.timeStamp;
     }
-    const openedBy = openedByRef.current;
-    const isClosing = isMouse ? openedBy !== 'tap' : event.pointerType === 'pen' && openedBy === 'hover';
+    const isClosing = openedByRef.current === 'hover' && event.pointerType !== 'touch';
     if (!isClosing) {
       return;
     }
@@ -199,11 +199,18 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
   const closeOnFocusLeave = React.useCallback((event: { relatedTarget: EventTarget | null }) => {
     const nextFocused = event.relatedTarget as Node | null;
     const isFocusInside = childRef.current?.contains(nextFocused) || contentRef.current?.contains(nextFocused);
-    // a press inside an interactive tooltip takes the focus from the text
-    if (!isFocusInside && !contentRef.current?.matches(':hover')) {
-      // when the whole window loses the focus, its element in the content is still the active one
-      closeAndKeepFocus();
+    if (isFocusInside) {
+      return;
     }
+    // a press inside an interactive tooltip takes the focus from the text, and then only the pointer keeps the tooltip open
+    if (contentRef.current?.matches(':hover')) {
+      if (openedByRef.current === 'other') {
+        openedByRef.current = 'hover';
+      }
+      return;
+    }
+    // when the whole window loses the focus, its element in the content is still the active one
+    closeAndKeepFocus();
   }, [ closeAndKeepFocus ]);
 
   const handleBlur = React.useCallback((event: React.FocusEvent<HTMLElement>) => {

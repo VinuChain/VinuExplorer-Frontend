@@ -20,6 +20,16 @@ const LinkDescription = ({ textRef, contentId }: LinkDescriptionProps) => {
   return null;
 };
 
+interface State {
+  // what holds the tooltip open; nothing if it is closed
+  openedBy?: 'pointer' | 'focus';
+  // The library asks to close every tooltip a moment after the pointer has left, and does not ask again until the pointer is back.
+  // "leaving" means that it is going to ask, "left" that it has asked.
+  pointer?: 'leaving' | 'left';
+}
+
+const CLOSED: State = {};
+
 interface Props extends Pick<TooltipProps, 'content' | 'contentProps' | 'triggerProps' | 'interactive' | 'disabled'> {
   children: React.ReactElement;
   // gets the element of the text, for content that depends on it
@@ -28,17 +38,48 @@ interface Props extends Pick<TooltipProps, 'content' | 'contentProps' | 'trigger
 
 // The tooltip of a text that can be inside a link: it opens on hover, and also when the link gets the keyboard focus.
 // It is for tooltips that say more than the text, so then it also describes the link to a screen reader.
-const LinkTextTooltip = ({ children, content, disabled, textRef, ...rest }: Props) => {
+const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabled, textRef, ...rest }: Props) => {
   const ownRef = React.useRef<HTMLElement>(null);
   const childRef = textRef ?? ownRef;
   const contentRef = React.useRef<HTMLDivElement>(null);
   const contentId = React.useId();
-  const [ openedBy, setOpenedBy ] = React.useState<'pointer' | 'focus'>();
+  const [ { openedBy }, setState ] = React.useState(CLOSED);
+
+  const handlePointerLeave = React.useCallback(() => {
+    setState((state) => state.openedBy && !state.pointer ? { ...state, pointer: 'leaving' } : state);
+  }, []);
+
+  // the library does not say that the pointer is back if it comes to the content
+  const handleContentPointerEnter = React.useCallback(() => {
+    setState((state) => state.pointer ? { openedBy: state.openedBy } : state);
+  }, []);
 
   const handleOpenChange = React.useCallback(({ open }: { open: boolean }) => {
-    // a tooltip opened by the focus stays so while the pointer comes and goes
-    setOpenedBy((current) => open ? current ?? 'pointer' : undefined);
+    setState((state) => {
+      if (open) {
+        return { openedBy: state.openedBy ?? 'pointer' };
+      }
+      // the tooltip stays open for the focus, even if the focus has come after the pointer has left
+      return state.openedBy === 'focus' && state.pointer === 'leaving' ? { openedBy: 'focus', pointer: 'left' } : CLOSED;
+    });
   }, []);
+
+  // after the pointer has left, the library no longer listens for Escape
+  React.useEffect(() => {
+    if (openedBy !== 'focus') {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setState(CLOSED);
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
+  }, [ openedBy ]);
 
   React.useEffect(() => {
     if (disabled) {
@@ -48,14 +89,13 @@ const LinkTextTooltip = ({ children, content, disabled, textRef, ...rest }: Prop
     return registerLinkText({
       ref: childRef,
       open: () => {
-        setOpenedBy('focus');
+        setState((state) => ({ ...state, openedBy: 'focus' }));
         return true;
       },
       close: () => {
-        // a press inside an interactive tooltip takes the focus from the link
-        if (!contentRef.current?.matches(':hover')) {
-          setOpenedBy((current) => current === 'focus' ? undefined : current);
-        }
+        // a press inside an interactive tooltip takes the focus from the link, and then only the pointer keeps the tooltip open
+        const nextState: State = contentRef.current?.matches(':hover') ? { openedBy: 'pointer' } : CLOSED;
+        setState((state) => state.openedBy === 'focus' ? nextState : state);
       },
     });
   }, [ childRef, disabled ]);
@@ -71,6 +111,8 @@ const LinkTextTooltip = ({ children, content, disabled, textRef, ...rest }: Prop
           { openedBy === 'focus' && <LinkDescription textRef={ childRef } contentId={ contentId }/> }
         </>
       ) }
+      contentProps={{ ...contentProps, onPointerEnter: handleContentPointerEnter, onPointerLeave: handlePointerLeave }}
+      triggerProps={{ ...triggerProps, onPointerLeave: handlePointerLeave }}
       disabled={ disabled }
       open={ openedBy !== undefined }
       onOpenChange={ handleOpenChange }

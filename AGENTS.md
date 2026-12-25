@@ -3,7 +3,8 @@
 VinuExplorer Frontend is a **public** fork of `blockscout/frontend`.
 
 - Fork background, licence and upstream rules: [docs/FORK.md](docs/FORK.md)
-- Setup, tests and pull request steps: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
+- Setup and tests: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Its pull request section is
+  upstream's own; the rules below replace it.
 
 ## Always name the repo
 
@@ -21,9 +22,10 @@ on it.
   `https://github.com/VinuChain/VinuExplorer-Frontend/`.
 - **Tools without a repo setting** can make the same mistake. T3 Code's
   `pull_request_create` fails here because it looks for `blockscout/frontend`. Use the
-  `gh` command above, then link the pull request by its URL. This is still an open tool
-  defect: list it as a gap in your report.
-- Issues are turned off in this repo. Report problems to whoever gave you the task.
+  `gh` command above, then link the pull request by its URL. This is a defect in the tool,
+  so track it the way your own rules say.
+- Issues are turned off in this repo. File a problem where your own rules say. If they
+  don't name a place, report it to whoever gave you the task.
 - `package.json` still carries upstream's name and homepage on purpose. They don't say
   where pull requests go.
 

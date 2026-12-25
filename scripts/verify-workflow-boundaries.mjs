@@ -113,6 +113,32 @@ const actionStepSource = (jobSource, actionPattern) => {
   return lines.slice(start, end).join('\n');
 };
 
+const actionStepSources = (jobSource, actionPattern) => {
+  const lines = jobSource.split('\n');
+  const steps = [];
+  lines.forEach((line, index) => {
+    if (!actionPattern.test(line)) return;
+    let start = index;
+    while (start > 0 && !/^\s{6}-\s/.test(lines[start])) start -= 1;
+    let end = index + 1;
+    while (end < lines.length && !/^\s{6}-\s/.test(lines[end])) end += 1;
+    steps.push(lines.slice(start, end).join('\n'));
+  });
+  return steps;
+};
+
+const buildsReviewedContext = (buildStep) => {
+  const dockerfileLine = buildStep.split('\n').find(
+    (line) => /^\s*file\s*:/i.test(line),
+  );
+  const dockerfile = dockerfileLine
+    ?.slice(dockerfileLine.indexOf(':') + 1)
+    .split('#', 1)[0]
+    .trim();
+  return /^\s*context:\s*\.\s*(?:#.*)?$/m.test(buildStep) &&
+    (!dockerfile || [ 'Dockerfile', './Dockerfile' ].includes(dockerfile));
+};
+
 const indentation = (line) => line.match(/^[ \t]*/)?.[0].length ?? 0;
 
 export function parseWorkflowJobs(source) {
@@ -339,17 +365,16 @@ export function findWorkflowBoundaryViolations(sources) {
         publisher.source,
         /uses:\s*docker\/build-push-action@/i,
       );
-      const dockerfileLine = buildStep?.split('\n').find(
-        (line) => /^\s*file\s*:/i.test(line),
-      );
-      const dockerfile = dockerfileLine
-        ?.slice(dockerfileLine.indexOf(':') + 1)
-        .split('#', 1)[0]
-        .trim();
+      // Every image build in this workflow must use the reviewed context and
+      // canonical Dockerfile, not only the publisher's: the deps-cache job's
+      // layers are imported by the publisher through the shared cache scope.
+      const everyBuildStep = [ ...jobs.values() ].flatMap((job) => actionStepSources(
+        job.source,
+        /uses:\s*docker\/build-push-action@/i,
+      ));
       if (
         !buildStep ||
-        !/^\s*context:\s*\.\s*(?:#.*)?$/m.test(buildStep) ||
-        (dockerfile && ![ 'Dockerfile', './Dockerfile' ].includes(dockerfile))
+        !everyBuildStep.every(buildsReviewedContext)
       ) {
         violations.push(
           'docker-publish.yml must build from the reviewed repository context and canonical Dockerfile',

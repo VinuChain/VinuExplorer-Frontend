@@ -29,10 +29,13 @@ const config: PlaywrightTestConfig = defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
 
-  /* Opt out of parallel tests. */
+  /* Opt out of parallel tests locally. */
   // on non-performant local machines some tests may fail due to lack of resources
-  // so we opt out of parallel tests in any environment
-  workers: 1,
+  // so we opt out of parallel tests outside CI. In CI the suite runs on a dedicated
+  // GitHub-hosted runner (4 vCPU / 16 GB for this public repo), where one worker left
+  // three cores idle and made the default project the ~16-minute critical path of
+  // the Checks workflow. The tests, retries and screenshot thresholds are unchanged.
+  workers: process.env.CI ? 4 : 1,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',

@@ -36,8 +36,53 @@ jobs:
       contents: read
     secrets: inherit
 
+  # Builds only the Dockerfile `deps` stage (system packages + every
+  # `yarn install`) and exports its layers to a dedicated GitHub Actions cache
+  # scope. It runs in parallel with `checks`, holds no package permission and
+  # pushes nothing (`type=cacheonly`). The export runs on every push: blobs that
+  # are already cached are skipped, so a warm run costs well under a minute,
+  # and an entry evicted by the 10 GB repository cache quota is rebuilt on the
+  # next push instead of staying missing until a dependency input changes.
+  #
+  # Only the deps stage is exported. The builder stage (COPY . . and
+  # `next build`) changes on every commit, and exporting it with mode=max took
+  # ~18 minutes per run and several GB of cache that evicted everything else.
+  docker-deps-cache:
+    name: Docker dependency cache
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          # GitHub-hosted runners are discarded after the job; removing the
+          # builder in the post step only cost ~4 minutes.
+          cleanup: false
+
+      - name: Build and cache the deps stage
+        uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          target: deps
+          push: false
+          outputs: type=cacheonly
+          cache-from: type=gha,scope=docker-deps
+          cache-to: type=gha,mode=max,scope=docker-deps
+
   build-and-push:
     name: Build and push
+    # Deliberately not `needs: docker-deps-cache`: the workflow policy pins the
+    # publisher to `needs: [checks]`, and the deps cache only speeds the build
+    # up. That job usually finishes well before checks does; if it has not, or
+    # it failed, this build simply runs the deps stage itself.
     needs: [checks]
     runs-on: ubuntu-latest
     permissions:
@@ -46,14 +91,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 2
 
       - name: Set SHORT_SHA
         run: echo "SHORT_SHA=$(echo $GITHUB_SHA | cut -c1-8)" >> $GITHUB_ENV
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+        with:
+          # GitHub-hosted runners are discarded after the job; removing the
+          # builder in the post step only cost ~4 minutes.
+          cleanup: false
 
       - name: Log in to GHCR
         uses: docker/login-action@v4
@@ -61,25 +108,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Choose Docker cache export policy
-        id: cache-policy
-        run: |
-          set -euo pipefail
-
-          if ! git rev-parse HEAD^ >/dev/null 2>&1; then
-            echo "cache_to=type=gha,mode=max" >> "$GITHUB_OUTPUT"
-            echo "No parent commit available; exporting Docker cache."
-            exit 0
-          fi
-
-          if git diff --name-only HEAD^ HEAD | grep -Eq '^(Dockerfile|package.json|yarn.lock|tsconfig\.json|configs/app/|toolkit/theme/|toolkit/chakra/color-mode\.tsx|toolkit/utils/(isBrowser|regexp|url)\.ts|toolkit/components/forms/validators/url\.ts|lib/api/types\.ts|lib/settings/colorTheme\.ts|types/api/(contract|contracts)\.ts|types/client/(adButlerConfig|adProviders|addressProfileAPIConfig|contract|deFiDropdown|externalTxsConfig|gasRefuelProviderConfig|gasTracker|marketplace|multichainProviderConfig|navigation|rollup|token|txInterpretation|validators|wallets)\.ts|types/views/|types/(externalChains|homepage|multichain|networks|settings|ui|utils)\.ts)'; then
-            echo "cache_to=type=gha,mode=max" >> "$GITHUB_OUTPUT"
-            echo "Docker dependency inputs changed; exporting Docker cache."
-          else
-            echo "cache_to=" >> "$GITHUB_OUTPUT"
-            echo "Docker dependency inputs unchanged; skipping Docker cache export."
-          fi
 
       - name: Build and push
         uses: docker/build-push-action@v7
@@ -93,7 +121,6 @@ jobs:
           build-args: |
             GIT_COMMIT_SHA=${{ env.SHORT_SHA }}
             GIT_TAG=${{ github.ref_name }}
-          # GHA layer cache cuts incremental builds from ~22 min to ~5-8 min
-          # by reusing the npm-install + next-build layers across runs.
-          cache-from: type=gha
-          cache-to: ${{ steps.cache-policy.outputs.cache_to }}
+          # Reuse the deps-stage layers exported by docker-deps-cache. Nothing
+          # is exported from here (see the comment on that job).
+          cache-from: type=gha,scope=docker-deps

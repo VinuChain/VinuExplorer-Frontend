@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request supersedes the build of the previous push, so
+# cancel the stale one. Manual runs get a group of their own (run_id) and are
+# never cancelled.
+concurrency:
+  group: production-build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   production_build:
     name: Production build
@@ -28,14 +35,47 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      # No `cache: 'yarn'` here: the ~2 GB yarn download cache is redundant with
+      # the node_modules cache below and was pushing the repository over its
+      # 10 GB Actions cache quota, which evicted the Docker layer cache.
       - name: Setup node
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
+
+      # Same path and key as the node_modules cache in checks.yml, so pull
+      # requests restore the entry that main's checks already saved instead of
+      # running a full install. Pull-request runs can only write to their own
+      # PR-scoped cache, never to the one main reads.
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        id: cache-node-modules
+        with:
+          path: |
+            node_modules
+          key: node_modules-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
 
       - name: Install dependencies
+        if: steps.cache-node-modules.outputs.cache-hit != 'true'
         run: yarn --frozen-lockfile
+
+      # `yarn install` runs this as its postinstall hook; a restored cache needs
+      # it run explicitly (as checks.yml does).
+      - name: Generate Chakra types
+        if: steps.cache-node-modules.outputs.cache-hit == 'true'
+        run: yarn chakra:typegen
+
+      # Next.js persistent build cache. It is keyed per commit and restored from
+      # the newest earlier entry with the same lockfile, so later pushes to the
+      # same pull request rebuild incrementally. It only ever feeds this PR
+      # check: the release image is built from scratch inside the Dockerfile.
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ github.sha }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
 
       # The same three steps the image builder runs (Dockerfile stage 2).
       - name: Build production bundle

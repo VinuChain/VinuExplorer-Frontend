@@ -30,7 +30,16 @@ vi.mock('./NftImage', () => {
   return { 'default': NftImage };
 });
 vi.mock('./NftMediaFullscreenModal', () => ({ 'default': () => null }));
-vi.mock('./NftVideo', () => ({ 'default': ({ src }: { src: string }) => <div data-testid="video">{ src }</div> }));
+vi.mock('./NftVideo', () => {
+  // The real one loads the video again when one of these changes
+  const NftVideo = ({ src, onLoad, onError }: { src: string; onLoad: () => void; onError: () => void }) => {
+    React.useEffect(() => {
+      startVideo(src);
+    }, [ src, onLoad, onError ]);
+    return <div data-testid="video">{ src }</div>;
+  };
+  return { 'default': NftVideo };
+});
 
 // without a file extension, so the page has to ask the server for the type
 const ANIMATION = 'https://media.example/ipfs/animation';
@@ -52,6 +61,7 @@ const BUSY = { status: 503, body: '{}' };
 const NO_TYPE = { status: 200, body: '{}' };
 const WITH_TYPE = { status: 200, body: '{"type":"image"}' };
 
+const startVideo = vi.fn<(src: string) => void>();
 const fetchStub = vi.fn<(url: string) => Promise<Response>>();
 
 // The server takes a second for each answer
@@ -121,6 +131,7 @@ describe('NftMedia', () => {
     vi.stubGlobal('fetch', fetchStub);
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     fetchStub.mockReset();
+    startVideo.mockReset();
     // the settings of the app, its retries included
     queryClient = renderHook(() => useQueryClientConfig()).result.current;
   });
@@ -271,16 +282,19 @@ describe('NftMedia', () => {
     expect(screen.queryByTestId('loading')).toBeNull();
   });
 
-  it('shows the image that an NFT without media gets later', async() => {
+  it.each([
+    { name: 'image', data: { ...NFT, image_url: IMAGE }, url: IMAGE },
+    { name: 'animation', data: { ...NFT, animation_url: ANIMATION }, url: ANIMATION },
+  ])('shows the $name that an NFT without media gets later', async({ data, url }) => {
     answerWith(() => WITH_TYPE);
     await openNft(NFT);
     expectOnly('placeholder');
 
-    await updatePage({ ...NFT, image_url: IMAGE });
+    await updatePage(data);
     act(() => scrollIntoView());
     await wait(2_000);
 
-    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(screen.queryByTestId('image')?.textContent).toBe(url);
     expect(screen.queryByTestId('placeholder')).toBeNull();
     expect(screen.queryByTestId('loading')).toBeNull();
   });
@@ -314,6 +328,7 @@ describe('NftMedia', () => {
     await wait(2_000);
 
     expect(screen.queryByTestId(type)).toBe(element);
+    expect(startVideo).toHaveBeenCalledTimes(type === 'video' ? 1 : 0);
     expect(fetchStub).toHaveBeenCalledTimes(1);
   });
 

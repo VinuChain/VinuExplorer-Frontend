@@ -3,6 +3,7 @@ import React from 'react';
 
 import { Tooltip } from '../../chakra/tooltip';
 import { useDisclosure } from '../../hooks/useDisclosure';
+import { registerLinkText } from '../../utils/linkFocus';
 
 // the time the pointer has to cross the gap between the text and an interactive tooltip,
 // and the time a pen that has just left the text has for the click of its tap
@@ -17,6 +18,8 @@ const MAX_PRESS_TIME = 60_000;
 // A tap is a click with a pen or a finger. A click with a mouse counts as a hover: what it opens lasts only while the mouse is there.
 // The rest is the focus and a click from the keyboard.
 type OpenedBy = 'hover' | 'tap' | 'other';
+
+const isInLink = (element: Element) => Boolean(element.closest('a[href]'));
 
 export interface TruncatedTextTooltipProps {
   children: React.ReactNode;
@@ -60,10 +63,12 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
 
   const checkAndOpen = React.useCallback((openedBy: OpenedBy) => {
     window.clearTimeout(closeTimeoutRef.current);
-    if (checkAndCloseIfFits()) {
+    const truncated = checkAndCloseIfFits();
+    if (truncated) {
       openedByRef.current = openedBy;
       onOpen();
     }
+    return truncated;
   }, [ checkAndCloseIfFits, onOpen ]);
 
   // Only a mouse opens the tooltip by hovering. A pen can hover too, but it works like a finger, by tapping.
@@ -184,12 +189,14 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
 
   const handleFocus = React.useCallback((event: React.FocusEvent<HTMLElement>) => {
     childProps.onFocus?.(event);
-    // the press of a pen can move the focus here, and without a click the tooltip still has to close when the pen leaves
-    !isReturningFocusRef.current && checkAndOpen(open ? openedByRef.current : 'other');
+    // The press of a pen can move the focus here, and without a click the tooltip still has to close when the pen leaves.
+    // A press on a link moves the focus too, but it follows the link; the keyboard focus of links is handled below.
+    !isReturningFocusRef.current && !isInLink(event.currentTarget) && checkAndOpen(open ? openedByRef.current : 'other');
   }, [ childProps, open, checkAndOpen ]);
 
-  const closeOnFocusLeave = React.useCallback((event: React.FocusEvent<HTMLElement>) => {
-    const isFocusInside = childRef.current?.contains(event.relatedTarget) || contentRef.current?.contains(event.relatedTarget);
+  const closeOnFocusLeave = React.useCallback((event: { relatedTarget: EventTarget | null }) => {
+    const nextFocused = event.relatedTarget as Node | null;
+    const isFocusInside = childRef.current?.contains(nextFocused) || contentRef.current?.contains(nextFocused);
     // a press inside an interactive tooltip takes the focus from the text
     if (!isFocusInside && !contentRef.current?.matches(':hover')) {
       // when the whole window loses the focus, its element in the content is still the active one
@@ -201,6 +208,13 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     childProps.onBlur?.(event);
     closeOnFocusLeave(event);
   }, [ childProps, closeOnFocusLeave ]);
+
+  // the text of a link opens its tooltip when the link gets the keyboard focus
+  React.useEffect(() => registerLinkText({
+    ref: childRef,
+    open: () => !isReturningFocusRef.current && checkAndOpen('other'),
+    close: closeOnFocusLeave,
+  }), [ checkAndOpen, closeOnFocusLeave ]);
 
   const handleContentClick = React.useCallback((event: React.MouseEvent) => {
     // the text can be inside a link or a clickable row, which would get the click through the React tree

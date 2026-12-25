@@ -1,8 +1,8 @@
 import { Box, Flex } from '@chakra-ui/react';
 import React from 'react';
 
-import { Tooltip } from 'toolkit/chakra/tooltip';
 import * as EntityBase from 'ui/shared/entities/base/components';
+import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 import type { ContentProps } from './AddressEntity';
 import AddressEntity from './AddressEntity';
@@ -56,7 +56,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
   );
 
   return (
-    <Tooltip content={ content } interactive contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '410px' } }} triggerProps={{ minW: 0 }}>
+    <LinkTextTooltip content={ content } interactive contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '410px' } }} triggerProps={{ minW: 0 }}>
       <Box display="inline-flex" w="100%">
         <EntityBase.Content
           { ...props }
@@ -65,7 +65,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
           noTooltip
         />
       </Box>
-    </Tooltip>
+    </LinkTextTooltip>
   );
 };
 

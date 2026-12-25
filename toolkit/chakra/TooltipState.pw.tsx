@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import React from 'react';
 
 import { test, expect } from 'playwright/lib';
@@ -22,6 +23,20 @@ test.use({ viewport: NARROW, hasTouch: true });
 
 // a new page starts with the pointer in its corner; keep it away from the content
 test.beforeEach(({ page }) => page.mouse.move(OUTSIDE.x, OUTSIDE.y));
+
+const getPen = async(page: Page, trigger: Locator) => {
+  const box = await trigger.boundingBox();
+  if (!box) {
+    throw new Error('Trigger has no box');
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const pen = { x: box.x + 5, y: box.y + 5, pointerType: 'pen' as const };
+  return {
+    hover: () => cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseMoved' }),
+    press: () => cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, force: 0.5 }),
+    release: () => cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 }),
+  };
+};
 
 test('every tap on a trigger that the caller keeps closed asks to open', async({ render, page }) => {
   await render(<TooltipFixedOpenStory open={ false }/>);
@@ -196,6 +211,36 @@ test('a tooltip that has been disabled ignores focus, hover and taps, and does n
   await expect(page.getByText('tip text')).toBeHidden();
   await expect(trigger).not.toHaveAttribute('aria-describedby');
   await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+});
+
+test('a pen tap keeps a tooltip open that the hovering pen has opened, the next one closes it', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory isDisabledByTrigger={ false }/>);
+  const pen = await getPen(page, page.getByText('trigger'));
+
+  await pen.hover();
+  await expect(page.getByText('tip text')).toBeVisible();
+  await pen.press();
+  await pen.release();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeVisible();
+
+  await pen.press();
+  await pen.release();
+  await expect(page.getByText('tip text')).toBeHidden();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeHidden();
+});
+
+test('a pen tap keeps a tooltip open that opens between the press and the release', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory isDisabledByTrigger={ false }/>);
+  const pen = await getPen(page, page.getByText('trigger'));
+
+  await pen.hover();
+  await pen.press();
+  await expect(page.getByText('tip text')).toBeVisible();
+  await pen.release();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeVisible();
 });
 
 // the buttons get only a click event in these tests, because a real press would move the focus to them

@@ -37,6 +37,20 @@ const moveIntoTooltip = async(page: Page) => {
   await page.mouse.move(box.x + 12, box.y + box.height / 2);
 };
 
+// a pen over the text
+const getPen = async(page: Page) => {
+  const box = await getBox(getText(page));
+  const cdp = await page.context().newCDPSession(page);
+  const pen = { x: box.x + 5, y: box.y + 5, pointerType: 'pen' as const };
+  const hover = () => cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseMoved' });
+  const tap = async() => {
+    await hover();
+    await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, force: 0.5 });
+    await cdp.send('Input.dispatchMouseEvent', { ...pen, type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 });
+  };
+  return { hover, tap };
+};
+
 test('keyboard focus stays on the same element when the tooltip opens', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory/>);
   const element = await getText(page).elementHandle();
@@ -226,6 +240,55 @@ test('a pen tap opens the tooltip and leaves it open, the next one closes it', a
   await expect(getTooltip(page)).toBeHidden();
 });
 
+// Chromium makes up mouse events at the place of a pen. In these tests they are sent on purpose, so that they come every time.
+test('a pen tap keeps a tooltip open that a mouse event has opened before the press, the next one closes it', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+  const pen = await getPen(page);
+
+  await pen.hover();
+  await getText(page).hover({ position: { x: 5, y: 5 } });
+  await expect(getTooltip(page)).toBeVisible();
+
+  await pen.tap();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await pen.tap();
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('a mouse that enters and leaves the text after a pen tap does not close the tooltip, the next tap does', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+  const pen = await getPen(page);
+
+  await pen.tap();
+  await expect(getTooltip(page)).toBeVisible();
+  await getText(page).hover({ position: { x: 5, y: 5 } });
+  await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeVisible();
+
+  await pen.tap();
+  await expect(getTooltip(page)).toBeHidden();
+});
+
+test('a mouse event right after the pen tap that closes the tooltip does not open it again', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory/>);
+  const pen = await getPen(page);
+
+  await pen.tap();
+  await expect(getTooltip(page)).toBeVisible();
+
+  // the page itself sends the event, so it always comes right after the click, on a slow machine too
+  await getText(page).evaluate((text) => {
+    const enter = () => text.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    text.addEventListener('click', () => window.setTimeout(enter, 50), { once: true });
+  });
+  await pen.tap();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeHidden();
+});
+
 test.describe('text with its own props', () => {
   test('its pointer and click handlers are called', async({ render, page }) => {
     await render(<TruncatedTextTooltipOwnPropsStory/>);
@@ -321,6 +384,20 @@ test.describe('touch', () => {
     await getText(page).tap();
     // Chromium sometimes reports right after a tap that the mouse has left the page
     await getText(page).dispatchEvent('mouseout', { relatedTarget: null });
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeVisible();
+
+    await getText(page).tap();
+    await expect(getTooltip(page)).toBeHidden();
+  });
+
+  test('a tap keeps a tooltip open that a mouse has opened, the next one closes it', async({ render, page }) => {
+    await render(<TruncatedTextTooltipStory/>);
+
+    await getText(page).hover({ position: { x: 5, y: 5 } });
+    await expect(getTooltip(page)).toBeVisible();
+
+    await getText(page).tap();
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeVisible();
 

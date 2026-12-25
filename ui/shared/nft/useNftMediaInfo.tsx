@@ -54,7 +54,7 @@ export default function useNftMediaInfo({ data, size, allowedTypes, field, isEna
     enabled: isEnabled,
     // Only a busy server gets here. Every NFT of a page waits for a different time, so that they do not all ask again at once.
     retryDelay: (failureCount) => (2 ** (failureCount + 1) + 2 * Math.random()) * SECOND,
-    // With the function from the default options, a failed query would not load again when the visitor comes back
+    // With the function from the default options, a failed query would not load again when the full-screen view opens again
     throwOnError: false,
   });
 

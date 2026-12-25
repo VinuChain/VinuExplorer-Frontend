@@ -1,0 +1,56 @@
+import React from 'react';
+
+import { test, expect } from 'playwright/lib';
+
+import { TooltipDisabledByClickStory, TooltipFixedOpenStory } from './TooltipStateStory';
+
+// longer than any open or close delay
+const SETTLE_MS = 400;
+
+test.use({ viewport: { width: 300, height: 200 }, hasTouch: true });
+
+test('every tap on a trigger that the caller keeps closed asks to open', async({ render, page }) => {
+  await render(<TooltipFixedOpenStory open={ false }/>);
+
+  await page.getByText('trigger').tap();
+  await expect(page.getByText('requests: true', { exact: true })).toBeVisible();
+  await page.getByText('trigger').tap();
+  await expect(page.getByText('requests: true,true', { exact: true })).toBeVisible();
+  await expect(page.getByText('tip text')).toBeHidden();
+});
+
+test('taps on and outside a trigger that the caller keeps open ask to close', async({ render, page }) => {
+  await render(<TooltipFixedOpenStory open/>);
+  await expect(page.getByText('tip text')).toBeVisible();
+
+  await page.getByText('trigger').tap();
+  await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+  await page.touchscreen.tap(280, 180);
+  await expect(page.getByText('requests: false,false', { exact: true })).toBeVisible();
+  await expect(page.getByText('tip text')).toBeVisible();
+});
+
+test('a pending open is dropped when the tooltip becomes disabled', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory/>);
+
+  await page.getByText('trigger').tap();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('requests: none')).toBeVisible();
+
+  await page.getByText('enable').tap();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeHidden();
+});
+
+test('a pending close still counts when the tooltip becomes disabled', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory defaultOpen/>);
+  await expect(page.getByText('tip text')).toBeVisible();
+
+  await page.getByText('trigger').tap();
+  await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+
+  await page.getByText('enable').tap();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeHidden();
+  await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+});

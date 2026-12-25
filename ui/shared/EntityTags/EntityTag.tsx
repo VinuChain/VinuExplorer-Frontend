@@ -1,9 +1,7 @@
-import { Flex, type HTMLChakraProps } from '@chakra-ui/react';
+import type { HTMLChakraProps } from '@chakra-ui/react';
 import React from 'react';
 
 import type { EntityTag as TEntityTag, TagRenderMode } from './types';
-
-import { route } from 'nextjs-routes';
 
 import appConfig from 'configs/app';
 import { useMultichainContext } from 'lib/contexts/multichain';
@@ -11,11 +9,10 @@ import * as mixpanel from 'lib/mixpanel/index';
 import { Link, LinkExternalIcon } from 'toolkit/chakra/link';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { Tag } from 'toolkit/chakra/tag';
-import { Tooltip } from 'toolkit/chakra/tooltip';
-import IconSvg from 'ui/shared/IconSvg';
 
 import EntityTagIcon from './EntityTagIcon';
 import EntityTagTooltip from './EntityTagTooltip';
+import EntityTagUpdateRequest from './EntityTagUpdateRequest';
 import FittedTagName from './FittedTagName';
 import { getTagLinkParams, getTagText } from './utils';
 
@@ -97,47 +94,7 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
     return tag;
   }
 
-  const updateHref = route({
-    pathname: '/public-tags/submit',
-    query: {
-      submissionType: 'update',
-      address: addressHash,
-      tagLabel: data.slug,
-      tagName: data.name,
-    },
-  });
-
-  return (
-    <Flex
-      as="span"
-      display="inline-flex"
-      alignItems="center"
-      gap={ 1 }
-      minW={ 0 }
-      maxW={ maxW }
-      data-testid="entity-tag-with-update"
-    >
-      <Flex as="span" minW={ 0 } flex="1 1 auto">
-        { tag }
-      </Flex>
-      <Tooltip content={ `Request an update to ${ data.name }` } disableOnMobile>
-        <Link
-          href={ updateHref }
-          aria-label={ `Request an update to ${ data.name }` }
-          color="icon.secondary"
-          justifyContent="center"
-          flexShrink={ 0 }
-          boxSize={ 11 }
-          borderRadius="sm"
-          _hover={{ color: 'link.primary' }}
-          noIcon
-          data-testid="public-tag-update-link"
-        >
-          <IconSvg name="edit" boxSize={ 3 }/>
-        </Link>
-      </Tooltip>
-    </Flex>
-  );
+  return <EntityTagUpdateRequest data={ data } addressHash={ addressHash } maxW={ maxW }>{ tag }</EntityTagUpdateRequest>;
 };
 
 export default React.memo(EntityTag);

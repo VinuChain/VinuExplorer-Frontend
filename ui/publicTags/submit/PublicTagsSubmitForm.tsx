@@ -18,7 +18,6 @@ import { Alert } from 'toolkit/chakra/alert';
 import { Button } from 'toolkit/chakra/button';
 import { Heading } from 'toolkit/chakra/heading';
 import { FormFieldEmail } from 'toolkit/components/forms/fields/FormFieldEmail';
-import { FormFieldRadio } from 'toolkit/components/forms/fields/FormFieldRadio';
 import { FormFieldText } from 'toolkit/components/forms/fields/FormFieldText';
 import { FormFieldUrl } from 'toolkit/components/forms/fields/FormFieldUrl';
 import { Hint } from 'toolkit/components/Hint/Hint';
@@ -26,6 +25,7 @@ import ReCaptcha from 'ui/shared/reCaptcha/ReCaptcha';
 import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 
 import PublicTagsSubmitFieldAddresses from './fields/PublicTagsSubmitFieldAddresses';
+import PublicTagsSubmitFieldOwnership from './fields/PublicTagsSubmitFieldOwnership';
 import PublicTagsSubmitFieldTags from './fields/PublicTagsSubmitFieldTags';
 import PublicTagsUpdateFields from './fields/PublicTagsUpdateFields';
 import {
@@ -55,9 +55,6 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
     mode: 'onBlur',
     defaultValues: getFormDefaultValues(router.query, userInfo, retrySubmission),
   });
-
-  const ownership = formApi.watch('ownership');
-  const showAddressSource = ownership === 'not_owner';
 
   React.useEffect(() => {
     if (
@@ -184,33 +181,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
                   <Hint label="Submit a public tag proposal for our moderation team to review"/>
                 </Heading>
               </GridItem>
-              <GridItem colSpan={{ base: 1, lg: 3 }}>
-                <chakra.div fontSize="sm" fontWeight={ 500 } mb={ 2 }>
-                  Do you own this address? <chakra.span color="red.500">*</chakra.span>
-                </chakra.div>
-                <FormFieldRadio<FormFields, 'ownership'>
-                  name="ownership"
-                  rules={{ required: 'Please answer the ownership question' }}
-                  options={ [
-                    { value: 'owner', label: 'This is my personal/project address' },
-                    { value: 'not_owner', label: 'This is not my address' },
-                  ] }
-                />
-              </GridItem>
-              { showAddressSource && (
-                <>
-                  <GridItem colSpan={{ base: 1, lg: 2 }} minW={ 0 }>
-                    <FormFieldText<FormFields>
-                      name="addressSource"
-                      placeholder="Where did you discover this address? (optional — paste a link or describe)"
-                      rules={{ maxLength: 500 }}
-                      // Drops the value when the field is hidden, so it is not submitted.
-                      controllerProps={{ shouldUnregister: true }}
-                    />
-                  </GridItem>
-                  { !isMobile && <div/> }
-                </>
-              ) }
+              <PublicTagsSubmitFieldOwnership/>
               <PublicTagsSubmitFieldAddresses/>
               <PublicTagsSubmitFieldTags tagTypes={ config?.tagTypes }/>
               <GridItem colSpan={{ base: 1, lg: 2 }}>

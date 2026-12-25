@@ -8,6 +8,7 @@ import { route } from 'nextjs/routes';
 
 import config from 'configs/app';
 import { useMultichainContext } from 'lib/contexts/multichain';
+import { getListIconUrl, markListIconMissing } from 'lib/token/vinuchainListIcon';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { Tooltip } from 'toolkit/chakra/tooltip';
 import { TruncatedTextTooltip } from 'toolkit/components/truncation/TruncatedTextTooltip';
@@ -38,40 +39,6 @@ const Link = chakra((props: LinkProps) => {
 
 type IconProps = Pick<EntityProps, 'token' | 'className'> & EntityBase.IconBaseProps;
 
-// Negative cache, so that a token list does not re-request the same missing vinuchain-lists icon on every mount.
-// Entries expire because an <img> error carries no HTTP status: a transient failure looks the same as a real 404.
-const MISSING_ICON_TTL_MS = 5 * 60 * 1000;
-const missingListIcons = new Map<string, number>();
-
-function isListIconMissing(addressHash: string) {
-  const seenAt = missingListIcons.get(addressHash);
-
-  if (seenAt === undefined) {
-    return false;
-  }
-
-  if (Date.now() - seenAt < MISSING_ICON_TTL_MS) {
-    return true;
-  }
-
-  missingListIcons.delete(addressHash);
-  return false;
-}
-
-function markListIconMissing(addressHash: string) {
-  // Sweep on write too: a read drops an expired entry only when that same address renders again,
-  // so without this the map would keep growing.
-  const now = Date.now();
-
-  for (const [ hash, seenAt ] of missingListIcons) {
-    if (now - seenAt >= MISSING_ICON_TTL_MS) {
-      missingListIcons.delete(hash);
-    }
-  }
-
-  missingListIcons.set(addressHash, now);
-}
-
 const Icon = (props: IconProps) => {
   const addressHash = props.token.address_hash;
   const handleListIconError = React.useCallback(() => {
@@ -87,16 +54,11 @@ const Icon = (props: IconProps) => {
     borderRadius: props.token.type === 'ERC-20' ? 'full' : 'base',
   };
 
-  const vinuchainListsUrl = isListIconMissing(addressHash) ?
-    undefined :
-    `https://raw.githubusercontent.com/VinuChain/vinuchain-lists/main/tokens/${ addressHash }/${ addressHash }.png`;
-  const iconSrc = props.token.icon_url ?? vinuchainListsUrl;
-
   return (
     <EntityBase.Icon
       { ...styles }
       className={ props.className }
-      src={ iconSrc }
+      src={ props.token.icon_url ?? getListIconUrl(addressHash) }
       onError={ props.token.icon_url ? undefined : handleListIconError }
       alt={ `${ props.token.name || 'token' } logo` }
       fallback={ <TokenLogoPlaceholder/> }

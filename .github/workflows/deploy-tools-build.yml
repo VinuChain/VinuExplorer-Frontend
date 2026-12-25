@@ -1,0 +1,52 @@
+name: Deploy tools build
+
+# The Dockerfile installs and builds these three tools while it makes the
+# release image, but no pull-request check did. A lockfile or build that broke
+# one of them merged green and only failed in the image build on main.
+#
+# This lives in its own file, like production-build.yml, because pull requests
+# cannot modify checks.yml (see scripts/workflow-policy-collect.mjs). It has no
+# paths filter: the tools bundle code from configs/, lib/, toolkit/ and types/,
+# so changes outside deploy/ can break them too.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy_tools_build:
+    name: 'Deploy tools build / ${{ matrix.tool }}'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tool:
+          - multichain-config-generator
+          - essential-dapps-chains-config-generator
+          - llms-txt-generator
+    defaults:
+      run:
+        working-directory: deploy/tools/${{ matrix.tool }}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+
+      # The root packages are not installed, so a tool that relies on a package
+      # missing from its own manifest fails here.
+      - name: Install dependencies
+        run: yarn --frozen-lockfile
+
+      - name: Build the tool
+        run: yarn build
+
+      - name: Verify build output
+        run: test -s dist/index.js

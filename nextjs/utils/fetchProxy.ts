@@ -3,10 +3,9 @@ import type { IncomingMessage } from 'http';
 import type { NextApiRequest } from 'next';
 import type { NextApiRequestCookies } from 'next/dist/server/api-utils';
 import type { RequestInit, Response } from 'node-fetch';
-import nodeFetch from 'node-fetch';
 
+import fetchSameOrigin from 'nextjs/utils/fetchSameOrigin';
 import { httpLogger } from 'nextjs/utils/logger';
-import sameOriginRedirects from 'nextjs/utils/sameOriginRedirects';
 
 export default function fetchFactory(
   _req: NextApiRequest | (IncomingMessage & { cookies: NextApiRequestCookies }),
@@ -55,11 +54,10 @@ export default function fetchFactory(
       return JSON.stringify(_body);
     })();
 
-    return nodeFetch(url, {
+    return fetchSameOrigin(url, {
       ...init,
       headers,
       body,
-      ...sameOriginRedirects(url),
     });
   };
 }

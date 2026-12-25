@@ -1,9 +1,9 @@
 import type { IncomingMessage } from 'http';
-import fetch, { AbortError } from 'node-fetch';
+import { AbortError } from 'node-fetch';
 
 import buildUrl from 'nextjs/utils/buildUrl';
+import fetchSameOrigin from 'nextjs/utils/fetchSameOrigin';
 import { httpLogger } from 'nextjs/utils/logger';
-import sameOriginRedirects from 'nextjs/utils/sameOriginRedirects';
 
 import type { ResourceName, ResourcePathParams, ResourcePayload } from 'lib/api/resources';
 import metrics from 'lib/monitoring/metrics';
@@ -47,7 +47,7 @@ export default async function fetchApi<R extends ResourceName = never, S = Resou
   const end = metrics?.apiRequestDuration.startTimer();
 
   try {
-    const response = await fetch(url, { signal: controller.signal, headers: getForwardedHeaders(params.req), ...sameOriginRedirects(url) });
+    const response = await fetchSameOrigin(url, { signal: controller.signal, headers: getForwardedHeaders(params.req) });
 
     const duration = end?.({ route: params.resource, code: response.status });
     if (response.status === 200) {

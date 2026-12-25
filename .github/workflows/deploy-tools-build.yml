@@ -43,12 +43,8 @@ jobs:
             root_packages: true
             run: yarn compile_config && yarn build
             output: index.js
-          # In the image, node-fetch resolves to the app's copy in the parent
-          # folder. A stand-in there saves installing all the root packages.
           - tool: favicon-generator
             run: |
-              mkdir -p ../../../node_modules/node-fetch
-              echo 'module.exports = fetch;' > ../../../node_modules/node-fetch/index.js
               icon=$(base64 -w0 ../../../public/assets/favicon/android-chrome-192x192.png)
               MASTER_URL="data:image/png;base64,$icon" node index.js
             output: output/favicon.ico

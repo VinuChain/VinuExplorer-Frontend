@@ -16,7 +16,6 @@ const REFUSED = '127.0.0.2';
 const checks: Checks = {
   isAllowedAddress: (address) => address === ALLOWED,
   isAllowedPort: () => true,
-  deadline: 3_000,
 };
 
 let allowed: StubServer;
@@ -50,9 +49,14 @@ function mockDns(...answers: Array<Array<string>>) {
   return vi.spyOn(dns, 'lookup').mockImplementation(lookup as never);
 }
 
+// Without checks of its own, a call uses the default ones
+function head(url: string, ownChecks?: Checks, signal = AbortSignal.timeout(3_000)) {
+  return headPublicUrl(url, signal, ownChecks);
+}
+
 describe('headPublicUrl()', () => {
   it('sends one HEAD request to an allowed address', async() => {
-    const response = await headPublicUrl(`${ allowed.origin }/image`, checks);
+    const response = await head(`${ allowed.origin }/image`, checks);
 
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('application/json');
@@ -62,32 +66,32 @@ describe('headPublicUrl()', () => {
   it.each([
     '127.0.0.1', 'localhost', '127.1', '2130706433', '0177.0.0.1', '0x7f.1', '0x7f000001', '[::ffff:127.0.0.1]', '[::ffff:7f00:1]',
   ])('sends nothing to a local server written as %s', async(host) => {
-    const result = await settle(headPublicUrl(`http://${ host }:${ allowed.port }/`, { ...checks, isAllowedAddress: isPublicAddress }));
+    const result = await settle(head(`http://${ host }:${ allowed.port }/`, { ...checks, isAllowedAddress: isPublicAddress }));
 
     expect(allowed.requests).toHaveLength(0);
     expect(result).toMatchObject({ status: 'rejected', reason: { message: expect.stringMatching(/(address is not allowed|no allowed address)/) } });
   });
 
   it.each([ 'http://1.1.1.1:8080/', 'https://1.1.1.1:80/', 'http://1.1.1.1:443/' ])('refuses %s, whose port is not the default one', async(url) => {
-    await expect(headPublicUrl(url)).rejects.toThrow('The URL is not allowed');
+    await expect(head(url)).rejects.toThrow('The URL is not allowed');
   });
 
   it('sends nothing when the URL has a user name or password', async() => {
-    const result = await settle(headPublicUrl(`http://user:secret@${ ALLOWED }:${ allowed.port }/`, checks));
+    const result = await settle(head(`http://user:secret@${ ALLOWED }:${ allowed.port }/`, checks));
 
     expect(allowed.requests).toHaveLength(0);
     expect(result.status).toBe('rejected');
   });
 
   it.each([ 'ftp://1.1.1.1/', 'file:///etc/hosts', 'data:image/png,', 'not a url', '' ])('refuses "%s"', async(url) => {
-    await expect(headPublicUrl(url, checks)).rejects.toThrow();
+    await expect(head(url, checks)).rejects.toThrow();
   });
 
   describe('host names', () => {
     it('connects to the address it checked, and does not look the name up again', async() => {
       const lookup = mockDns([ ALLOWED ], [ REFUSED ]);
 
-      const response = await headPublicUrl(`http://media.example:${ allowed.port }/`, checks);
+      const response = await head(`http://media.example:${ allowed.port }/`, checks);
 
       expect(response.status).toBe(200);
       expect(lookup).toHaveBeenCalledTimes(1);
@@ -97,7 +101,7 @@ describe('headPublicUrl()', () => {
     it('sends nothing when no address of the host is allowed', async() => {
       mockDns([ REFUSED, '10.0.0.1' ]);
 
-      const result = await settle(headPublicUrl(`http://media.example:${ refused.port }/`, checks));
+      const result = await settle(head(`http://media.example:${ refused.port }/`, checks));
 
       expect(refused.requests).toHaveLength(0);
       expect(result).toMatchObject({ status: 'rejected', reason: { message: expect.stringContaining('no allowed address') } });
@@ -106,7 +110,7 @@ describe('headPublicUrl()', () => {
     it('skips the addresses of the host that are not allowed', async() => {
       mockDns([ REFUSED, ALLOWED ]);
 
-      const result = await settle(headPublicUrl(`http://media.example:${ refused.port }/`, checks));
+      const result = await settle(head(`http://media.example:${ refused.port }/`, checks));
 
       // nothing listens on this port of the allowed address
       expect(refused.requests).toHaveLength(0);
@@ -117,7 +121,7 @@ describe('headPublicUrl()', () => {
       mockDns([ ALLOWED ], [ REFUSED ]);
       allowed.respond = redirectTo(`http://media.example:${ refused.port }/`);
 
-      const result = await settle(headPublicUrl(`http://media.example:${ allowed.port }/`, checks));
+      const result = await settle(head(`http://media.example:${ allowed.port }/`, checks));
 
       expect(refused.requests).toHaveLength(0);
       expect(allowed.requests).toHaveLength(1);
@@ -129,7 +133,7 @@ describe('headPublicUrl()', () => {
     it('follows a redirect to an allowed address', async() => {
       allowed.respond = (req, res) => req.url === '/ipfs/cid' ? redirectTo('/ipfs/cid/')(req, res) : res.end();
 
-      const response = await headPublicUrl(`${ allowed.origin }/ipfs/cid`, checks);
+      const response = await head(`${ allowed.origin }/ipfs/cid`, checks);
 
       expect(response.status).toBe(200);
       expect(allowed.requests).toMatchObject([ { method: 'HEAD', url: '/ipfs/cid' }, { method: 'HEAD', url: '/ipfs/cid/' } ]);
@@ -138,7 +142,7 @@ describe('headPublicUrl()', () => {
     it.each([ 301, 302, 303, 307, 308 ])('sends nothing to a refused address after a %i redirect', async(status) => {
       allowed.respond = redirectTo(refused.origin, status);
 
-      const result = await settle(headPublicUrl(allowed.origin, checks));
+      const result = await settle(head(allowed.origin, checks));
 
       expect(refused.requests).toHaveLength(0);
       expect(allowed.requests).toHaveLength(1);
@@ -149,7 +153,7 @@ describe('headPublicUrl()', () => {
       allowed.respond = redirectTo('/next');
       const isAllowedPort = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
 
-      const result = await settle(headPublicUrl(allowed.origin, { ...checks, isAllowedPort }));
+      const result = await settle(head(allowed.origin, { ...checks, isAllowedPort }));
 
       expect(allowed.requests).toHaveLength(1);
       expect(result).toMatchObject({ status: 'rejected', reason: { message: 'The URL is not allowed' } });
@@ -158,7 +162,7 @@ describe('headPublicUrl()', () => {
     it('gives up after 5 redirects', async() => {
       allowed.respond = redirectTo('/loop');
 
-      const result = await settle(headPublicUrl(allowed.origin, checks));
+      const result = await settle(head(allowed.origin, checks));
 
       expect(allowed.requests).toHaveLength(6);
       expect(result).toMatchObject({ status: 'rejected', reason: { message: expect.stringContaining('maximum redirect') } });
@@ -169,7 +173,7 @@ describe('headPublicUrl()', () => {
         setTimeout(() => redirectTo('/slow')(req, res), 200);
       };
 
-      const result = await settle(headPublicUrl(allowed.origin, { ...checks, deadline: 500 }));
+      const result = await settle(head(allowed.origin, checks, AbortSignal.timeout(500)));
 
       // each hop alone is faster than the deadline
       expect(allowed.requests.length).toBeGreaterThan(1);
@@ -184,7 +188,7 @@ describe('headPublicUrl()', () => {
       res.end();
     };
 
-    const result = await settle(headPublicUrl(allowed.origin, checks));
+    const result = await settle(head(allowed.origin, checks));
 
     expect(allowed.requests).toHaveLength(1);
     expect(result).toMatchObject({ status: 'rejected', reason: { code: 'HPE_HEADER_OVERFLOW' } });

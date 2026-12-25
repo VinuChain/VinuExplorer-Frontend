@@ -14,7 +14,7 @@ const testChecks = vi.hoisted(() => ({ current: undefined as Checks | undefined 
 
 vi.mock('nextjs/utils/headPublicUrl', async(importOriginal) => {
   const original = await importOriginal<{ 'default': typeof headPublicUrl }>();
-  return { 'default': (url: string) => original['default'](url, testChecks.current) };
+  return { 'default': (url: string, signal: AbortSignal) => original['default'](url, signal, testChecks.current) };
 });
 
 vi.mock('nextjs/utils/logger', () => ({
@@ -24,7 +24,6 @@ vi.mock('nextjs/utils/logger', () => ({
 const ALLOW_LOCAL: Checks = {
   isAllowedAddress: (address) => address === '127.0.0.1',
   isAllowedPort: () => true,
-  deadline: 3_000,
 };
 
 type MockResponse = {

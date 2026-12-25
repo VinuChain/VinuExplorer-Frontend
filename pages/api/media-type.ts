@@ -5,13 +5,16 @@ import { httpLogger } from 'nextjs/utils/logger';
 
 import metrics from 'lib/monitoring/metrics';
 import getQueryParamString from 'lib/router/getQueryParamString';
+import { SECOND } from 'toolkit/utils/consts';
+
+const DEADLINE = 10 * SECOND;
 
 export default async function mediaTypeHandler(req: NextApiRequest, res: NextApiResponse) {
   const url = getQueryParamString(req.query.url);
 
   try {
     const end = metrics?.apiRequestDuration.startTimer();
-    const response = await headPublicUrl(url);
+    const response = await headPublicUrl(url, AbortSignal.timeout(DEADLINE));
     const duration = end?.({ route: '/media-type', code: response.status });
 
     if (response.status !== 200) {

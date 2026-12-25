@@ -9,24 +9,22 @@ import nodeFetch from 'node-fetch';
 import isPublicAddress from './publicAddress';
 
 const MAX_REDIRECTS = 5;
-const DEADLINE_MS = 10_000;
 
 export interface Checks {
   isAllowedAddress: (address: string) => boolean;
   isAllowedPort: (port: string) => boolean;
-  deadline: number;
 }
 
 const DEFAULT_CHECKS: Checks = {
   isAllowedAddress: isPublicAddress,
   // URL leaves the port empty when it is the default one of the scheme
   isAllowedPort: (port) => port === '',
-  deadline: DEADLINE_MS,
 };
 
 // Sends a HEAD request to a URL that a visitor or a token chose. It only contacts public addresses.
+// The signal ends the whole redirect chain.
 // Only tests pass their own checks, to reach their local servers.
-export default async function headPublicUrl(url: string, checks: Checks = DEFAULT_CHECKS): Promise<Response> {
+export default async function headPublicUrl(url: string, signal: AbortSignal, checks: Checks = DEFAULT_CHECKS): Promise<Response> {
   // The socket connects to the addresses this function returns, so a later DNS answer cannot replace the checked one
   const lookup: LookupFunction = (hostname, options, callback) => {
     dns.lookup(hostname, { ...options, all: true }, (error, addresses) => {
@@ -50,8 +48,7 @@ export default async function headPublicUrl(url: string, checks: Checks = DEFAUL
   return nodeFetch(url, {
     method: 'HEAD',
     follow: MAX_REDIRECTS,
-    // one deadline for the whole redirect chain
-    signal: AbortSignal.timeout(checks.deadline),
+    signal,
     // node-fetch calls this function before it connects, for the first request and again for every redirect
     agent: (target) => {
       if (![ 'http:', 'https:' ].includes(target.protocol) || !checks.isAllowedPort(target.port) || target.username || target.password) {

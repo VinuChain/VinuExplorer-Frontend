@@ -1,5 +1,5 @@
 import { Box } from '@chakra-ui/react';
-import React, { useMemo } from 'react';
+import React from 'react';
 
 import type { TxsSocketType } from './socket/types';
 import type { AddressFromToFilter } from 'types/api/address';
@@ -65,7 +65,7 @@ const TxsContent = ({
     setSorting?.(value);
   }, [ sort, setSorting ]);
 
-  const hashesForMetadata = useMemo(
+  const hashesForMetadata = React.useMemo(
     () => (items ?? [])
       .flatMap((i) => [ i.from?.hash, i.to?.hash, i.created_contract?.hash ])
       .filter((h): h is string => Boolean(h)),
@@ -73,7 +73,7 @@ const TxsContent = ({
   );
   const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
 
-  const enrichedItems: Array<Transaction> | undefined = useMemo(() => {
+  const enrichedItems: Array<Transaction> | undefined = React.useMemo(() => {
     if (!items) return items;
     return items.map((i) => ({
       ...i,
@@ -86,7 +86,7 @@ const TxsContent = ({
     }));
   }, [ items, getMetadata ]);
 
-  const translationQuery = useDescribeTxs(enrichedItems, currentAddress, isPlaceholderData);
+  const translationQuery = useDescribeTxs(items, currentAddress, isPlaceholderData);
 
   const content = enrichedItems && enrichedItems.length > 0 ? (
     <>
@@ -141,7 +141,7 @@ const TxsContent = ({
   return (
     <DataListDisplay
       isError={ isError }
-      itemsNum={ enrichedItems?.length }
+      itemsNum={ items?.length }
       emptyText="There are no transactions."
       actionBar={ actionBar }
       filterProps={{

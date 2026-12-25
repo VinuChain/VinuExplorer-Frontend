@@ -1,4 +1,4 @@
-import { Box, Flex, Text, Spinner, createListCollection } from '@chakra-ui/react';
+import { Flex, Text, Spinner, createListCollection } from '@chakra-ui/react';
 import { isEqual } from 'es-toolkit';
 import React from 'react';
 
@@ -135,55 +135,51 @@ const AssetFilter = ({ value = [], handleFilterChange }: Props) => {
         Search unverified tokens
       </Checkbox>
       { !searchTerm && Boolean(currentValue.length) && (
-        <Box maxH="220px" overflowY="auto" overflowX="hidden" mt={ 3 } pr={ 1 }>
-          <Flex flexDir="column" rowGap={ 2 }>
-            { currentValue.map((item, index) => (
-              <Flex key={ item.token.address_hash } alignItems="center" minW={ 0 } w="100%" columnGap={ 2 }>
-                <Select
-                  collection={ collection }
-                  placeholder="Select mode"
-                  defaultValue={ [ item.mode || 'include' ] }
-                  onValueChange={ handleModeSelectChange(index) }
-                  portalled={ false }
-                  w="98px"
-                  minW="98px"
-                />
-                <TokenEntity.default token={ item.token } noLink noCopy flex="1" minW={ 0 } maxW="100%"/>
-                <ClearButton onClick={ handleRemove(index) } flexShrink={ 0 }/>
-              </Flex>
-            )) }
-          </Flex>
-        </Box>
+        <Flex flexDir="column" rowGap={ 2 } maxH="220px" overflowY="auto" overflowX="hidden" mt={ 3 } pr={ 1 }>
+          { currentValue.map((item, index) => (
+            <Flex key={ item.token.address_hash } alignItems="center" minW={ 0 } w="100%" columnGap={ 2 }>
+              <Select
+                collection={ collection }
+                placeholder="Select mode"
+                defaultValue={ [ item.mode || 'include' ] }
+                onValueChange={ handleModeSelectChange(index) }
+                portalled={ false }
+                w="98px"
+                minW="98px"
+              />
+              <TokenEntity.default token={ item.token } noLink noCopy flex="1" minW={ 0 } maxW="100%"/>
+              <ClearButton onClick={ handleRemove(index) } flexShrink={ 0 }/>
+            </Flex>
+          )) }
+        </Flex>
       ) }
       { tokensQuery.isLoading && <Spinner display="block" mt={ 3 }/> }
       { tokensQuery.data && !searchTerm && (
         <>
           <Text color="text.secondary" fontWeight="600" mt={ 3 }>Popular</Text>
-          <Box maxH="220px" overflowY="auto" overflowX="hidden" mb={ 2 } pr={ 1 }>
-            <Flex rowGap={ 3 } flexWrap="wrap" gap={ 3 }>
-              { [ NATIVE_TOKEN, ...visibleTokens ].map(token => (
-                <Tag
-                  key={ token.address_hash }
-                  data-id={ token.address_hash }
-                  onClick={ onTokenClick(token) }
-                  variant="select"
-                  maxW="100%"
-                  minW={ 0 }
-                >
-                  <Flex flexGrow={ 1 } alignItems="center" minW={ 0 } maxW="100%">
-                    { token.address_hash === NATIVE_TOKEN.address_hash ? (
-                      <NativeTokenIcon boxSize={ 5 } mr={ 2 } flexShrink={ 0 }/>
-                    ) : (
-                      <TokenEntity.Icon token={ token } flexShrink={ 0 }/>
-                    ) }
-                    <Text as="span" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
-                      { token.symbol || token.name || token.address_hash }
-                    </Text>
-                  </Flex>
-                </Tag>
-              )) }
-            </Flex>
-          </Box>
+          <Flex rowGap={ 3 } flexWrap="wrap" gap={ 3 } mb={ 2 } maxH="220px" overflowY="auto" overflowX="hidden" pr={ 1 }>
+            { [ NATIVE_TOKEN, ...visibleTokens ].map(token => (
+              <Tag
+                key={ token.address_hash }
+                data-id={ token.address_hash }
+                onClick={ onTokenClick(token) }
+                variant="select"
+                maxW="100%"
+                minW={ 0 }
+              >
+                <Flex flexGrow={ 1 } alignItems="center" minW={ 0 } maxW="100%">
+                  { token.address_hash === NATIVE_TOKEN.address_hash ? (
+                    <NativeTokenIcon boxSize={ 5 } mr={ 2 } flexShrink={ 0 }/>
+                  ) : (
+                    <TokenEntity.Icon token={ token } flexShrink={ 0 }/>
+                  ) }
+                  <Text as="span" overflow="hidden" textOverflow="ellipsis" whiteSpace="nowrap">
+                    { token.symbol || token.name || token.address_hash }
+                  </Text>
+                </Flex>
+              </Tag>
+            )) }
+          </Flex>
         </>
       ) }
       { searchTerm && tokensQuery.data && !visibleTokens.length && (

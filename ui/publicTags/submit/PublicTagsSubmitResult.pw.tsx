@@ -1,3 +1,5 @@
+import React from 'react';
+
 import type { FormSubmitResult } from './types';
 
 import { expect, test, devices } from 'playwright/lib';

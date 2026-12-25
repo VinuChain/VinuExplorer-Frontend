@@ -64,42 +64,42 @@ export const mixedResponses: Array<FormSubmitResultItem> = [
   // address1
   {
     status: 'ok' as const,
-    payload: { address: address1, ...tag1, ...baseFields },
+    payload: { address: address1, ...tag1 },
   },
   {
     status: 'error' as const,
-    payload: { address: address1, ...tag2, ...baseFields },
+    payload: { address: address1, ...tag2 },
     error: 'Some error',
   },
   {
     status: 'error' as const,
-    payload: { address: address1, ...tag3, ...baseFields },
+    payload: { address: address1, ...tag3 },
     error: 'Some error',
   },
   // address2
   {
     status: 'error' as const,
-    payload: { address: address2, ...tag2, ...baseFields },
+    payload: { address: address2, ...tag2 },
     error: 'Some error',
   },
   {
     status: 'error' as const,
-    payload: { address: address2, ...tag3, ...baseFields },
+    payload: { address: address2, ...tag3 },
     error: 'Some error',
   },
   // address3
   {
     status: 'error' as const,
-    payload: { address: address3, ...tag1, ...baseFields },
+    payload: { address: address3, ...tag1 },
     error: 'Some error',
   },
   {
     status: 'error' as const,
-    payload: { address: address3, ...tag2, ...baseFields },
+    payload: { address: address3, ...tag2 },
     error: 'Another nasty error',
   },
   {
     status: 'ok' as const,
-    payload: { address: address3, ...tag3, ...baseFields },
+    payload: { address: address3, ...tag3 },
   },
-];
+].map((item) => ({ ...item, payload: { ...item.payload, ...baseFields } }));

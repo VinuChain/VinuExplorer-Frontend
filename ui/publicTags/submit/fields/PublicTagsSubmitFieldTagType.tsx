@@ -6,7 +6,6 @@ import type { PublicTagType } from 'types/api/addressMetadata';
 
 import type { SelectOption } from 'toolkit/chakra/select';
 import { FormFieldSelect } from 'toolkit/components/forms/fields/FormFieldSelect';
-
 interface Props {
   index: number;
   tagTypes: Array<PublicTagType> | undefined;

@@ -46,7 +46,7 @@ const HeaderCell = ({ sortField, sortValue, onSortToggle, ...rest }: HeaderCellP
 
 const TokenLabelSearchTable = ({ items, top, sortValue, onSortToggle, isLoading }: Props) => {
   return (
-    <TableRoot w="100%" maxW="100%" minW="1200px" tableLayout="fixed">
+    <TableRoot minW="1200px">
       <TableHeaderSticky top={ top }>
         <TableRow>
           <HeaderCell width="56px" py={ 3 } sortField="rank" sortValue={ sortValue } onSortToggle={ onSortToggle }>

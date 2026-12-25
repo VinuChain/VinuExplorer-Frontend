@@ -79,7 +79,7 @@ const TokensTableItem = ({
   return (
     <TableRow className="group">
       <TableCell py={ 3 }>
-        <Flex alignItems="flex-start" minW={ 0 }>
+        <Flex alignItems="flex-start">
           <Skeleton
             loading={ isLoading }
             textStyle="sm"
@@ -89,8 +89,8 @@ const TokensTableItem = ({
           >
             { getItemIndex(index, page) }
           </Skeleton>
-          <Flex overflow="hidden" flexDir="column" rowGap={ 1 } minW={ 0 }>
-            <Flex alignItems="center" columnGap={ 2 } minW={ 0 }>
+          <Flex overflow="hidden" flexDir="column" rowGap={ 1 }>
+            <Flex alignItems="center" columnGap={ 2 }>
               <TokenEntity
                 token={ token }
                 chain={ chainInfo }
@@ -107,7 +107,7 @@ const TokensTableItem = ({
                 boxSize={ 4 }
               />
             </Flex>
-            <Flex columnGap={ 2 } py={ 1 } alignItems="center" minW={ 0 }>
+            <Flex columnGap={ 2 } py={ 1 } alignItems="center">
               <AddressEntity
                 address={ tokenAddress }
                 isLoading={ isLoading }
@@ -124,7 +124,7 @@ const TokensTableItem = ({
                 _groupHover={{ opacity: 1 }}
               />
             </Flex>
-            <Flex columnGap={ 1 } minW={ 0 }>
+            <Flex columnGap={ 1 }>
               <Tag loading={ isLoading }>{ getTokenTypeName(type) }</Tag>
               { bridgedChainTag && <Tag loading={ isLoading }>{ bridgedChainTag }</Tag> }
             </Flex>

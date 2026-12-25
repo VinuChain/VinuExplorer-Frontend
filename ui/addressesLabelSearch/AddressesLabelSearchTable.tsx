@@ -47,7 +47,7 @@ const HeaderCell = ({ sortField, sortValue, onSortToggle, ...rest }: HeaderCellP
 
 const AddressesLabelSearchTable = ({ items, top, sortValue, onSortToggle, isLoading }: Props) => {
   return (
-    <TableRoot maxW="1040px" tableLayout="fixed">
+    <TableRoot maxW="1040px">
       <TableHeaderSticky top={ top }>
         <TableRow>
           <HeaderCell

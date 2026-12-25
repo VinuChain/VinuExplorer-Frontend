@@ -18,11 +18,11 @@ import NetworkAddToWallet from 'ui/shared/NetworkAddToWallet';
 import FooterLinkItem from './FooterLinkItem';
 import IntTxsIndexingStatus from './IntTxsIndexingStatus';
 
-// The upstream Blockscout release this fork is based on.
+const MAX_LINKS_COLUMNS = 4;
+
+// The upstream Blockscout release the explorer's API is based on.
 const BLOCKSCOUT_UPSTREAM_VERSION = 'v5.3.1';
 const BLOCKSCOUT_UPSTREAM_URL = `https://github.com/blockscout/blockscout/tree/${ BLOCKSCOUT_UPSTREAM_VERSION }`;
-
-const MAX_LINKS_COLUMNS = 4;
 
 const Footer = () => {
 

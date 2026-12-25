@@ -15,8 +15,8 @@ export type TokensResponse = {
   } | {
     holders_count: number;
     items_count: number;
-    market_cap: string | null;
     name: string;
+    market_cap: string | null;
   } | null;
 };
 

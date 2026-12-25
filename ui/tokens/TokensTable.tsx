@@ -38,7 +38,7 @@ const TokensTable = ({ items, page, isLoading, sorting, setSorting }: Props) => 
   }, [ sorting, setSorting, hasSorting ]);
 
   return (
-    <TableRoot minW="1120px" w="100%" tableLayout="fixed">
+    <TableRoot minW="1120px">
       { /* The parent wrapper scrolls horizontally (overflow-x: auto), which makes it the
     * sticky scrollport; a non-zero top would offset the header down over row 1. */ }
       <TableHeaderSticky top={ 0 }>

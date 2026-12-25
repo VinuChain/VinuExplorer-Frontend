@@ -1,4 +1,4 @@
-import { Box, chakra, Grid, GridItem, Text } from '@chakra-ui/react';
+import { chakra, Grid, GridItem } from '@chakra-ui/react';
 import { useRouter } from 'next/router';
 import React from 'react';
 import type { SubmitHandler } from 'react-hook-form';
@@ -189,33 +189,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
           { !isMobile && <div/> }
 
           { updateTarget ? (
-            <>
-              <GridItem colSpan={{ base: 1, lg: 3 }} mt={{ base: 3, lg: 5 }}>
-                <Heading level="2">Name tag to update</Heading>
-              </GridItem>
-              <GridItem colSpan={{ base: 1, lg: 3 }}>
-                <Box
-                  borderWidth="1px"
-                  borderColor="border.divider"
-                  borderRadius="base"
-                  px={{ base: 3, lg: 4 }}
-                  py={ 3 }
-                  data-testid="public-tag-update-target"
-                >
-                  <Text fontWeight={ 600 }>{ updateTarget.displayName }</Text>
-                  { updateTarget.displayName !== updateTarget.label && (
-                    <Text color="text.secondary" fontSize="sm">Tag label: { updateTarget.label }</Text>
-                  ) }
-                  <Text color="text.secondary" fontSize="sm" overflowWrap="anywhere">
-                    { updateTarget.address }
-                  </Text>
-                </Box>
-              </GridItem>
-              <GridItem colSpan={{ base: 1, lg: 3 }} mt={{ base: 3, lg: 5 }}>
-                <Heading level="2">Visual changes</Heading>
-              </GridItem>
-              <PublicTagsUpdateFields/>
-            </>
+            <PublicTagsUpdateFields target={ updateTarget }/>
           ) : (
             <>
               <GridItem colSpan={{ base: 1, lg: 3 }} mt={{ base: 3, lg: 5 }}>

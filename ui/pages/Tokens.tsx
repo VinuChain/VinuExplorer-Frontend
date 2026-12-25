@@ -4,7 +4,7 @@ import React from 'react';
 
 import type { TabItemRegular } from 'toolkit/components/AdaptiveTabs/types';
 import type { TokenType } from 'types/api/token';
-import type { TokensSorting, TokensSortingValue } from 'types/api/tokens';
+import type { TokensSortingValue, TokensSortingField, TokensSorting } from 'types/api/tokens';
 
 import config from 'configs/app';
 import useDebounce from 'lib/hooks/useDebounce';
@@ -40,12 +40,6 @@ const TABS_RIGHT_SLOT_PROPS: SlotProps = {
 
 const bridgedTokensFeature = config.features.bridgedTokens;
 
-// Every offered sort is one the API applies, so this no longer has to filter
-// out a client-only field or cast its way past the wider type.
-function getTokensApiSorting(value: TokensSortingValue) {
-  return getSortParamsFromValue<TokensSortingValue, TokensSorting['sort'], TokensSorting['order']>(value);
-}
-
 const Tokens = () => {
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -63,7 +57,7 @@ const Tokens = () => {
   const tokensQuery = useQueryWithPages({
     resourceName: tab === 'bridged' ? 'general:tokens_bridged' : 'general:tokens',
     filters: tab === 'bridged' ? { q: debouncedSearchTerm, chain_ids: bridgeChains } : { q: debouncedSearchTerm, type: tokenTypes },
-    sorting: getTokensApiSorting(sort),
+    sorting: getSortParamsFromValue<TokensSortingValue, TokensSortingField, TokensSorting['order']>(sort),
     options: {
       placeholderData: generateListStub<'general:tokens'>(
         TOKEN_INFO_ERC_20,
@@ -99,7 +93,7 @@ const Tokens = () => {
 
   const handleSortChange = React.useCallback((value: TokensSortingValue) => {
     setSort(value);
-    tokensQuery.onSortingChange(getTokensApiSorting(value));
+    tokensQuery.onSortingChange(getSortParamsFromValue(value));
   }, [ tokensQuery ]);
 
   const handleTabChange = React.useCallback(() => {

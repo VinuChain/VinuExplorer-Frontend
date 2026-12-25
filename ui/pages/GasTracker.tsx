@@ -23,7 +23,7 @@ import NativeTokenIcon from 'ui/shared/NativeTokenIcon';
 import PageTitle from 'ui/shared/Page/PageTitle';
 
 const GasTracker = () => {
-  const { data, isPlaceholderData, isError, error, dataUpdatedAt } = useApiQuery('general:stats', {
+  const { data: rawData, isPlaceholderData, isError, error, dataUpdatedAt } = useApiQuery('general:stats', {
     queryOptions: {
       placeholderData: HOMEPAGE_STATS,
       refetchOnMount: false,
@@ -35,7 +35,7 @@ const GasTracker = () => {
   }
 
   const isLoading = isPlaceholderData;
-  const enrichedData = data ? enrichGasStats(data) : data;
+  const data = rawData && enrichGasStats(rawData);
 
   const titleSecondRow = (
     <Flex
@@ -48,38 +48,38 @@ const GasTracker = () => {
       rowGap={ 1 }
       flexDir={{ base: 'column', lg: 'row' }}
     >
-      { typeof enrichedData?.network_utilization_percentage === 'number' &&
-        <GasTrackerNetworkUtilization percentage={ enrichedData.network_utilization_percentage } isLoading={ isLoading }/> }
-      { enrichedData?.gas_price_updated_at && (
+      { typeof data?.network_utilization_percentage === 'number' &&
+        <GasTrackerNetworkUtilization percentage={ data.network_utilization_percentage } isLoading={ isLoading }/> }
+      { data?.gas_price_updated_at && (
         <Skeleton loading={ isLoading } whiteSpace="pre" display="flex" alignItems="center">
           <span>Last updated </span>
-          <chakra.span color="text.secondary">{ dayjs(enrichedData.gas_price_updated_at).format('DD MMM, HH:mm:ss') }</chakra.span>
-          { enrichedData.gas_prices_update_in !== 0 && (
+          <chakra.span color="text.secondary">{ dayjs(data.gas_price_updated_at).format('DD MMM, HH:mm:ss') }</chakra.span>
+          { data.gas_prices_update_in !== 0 && (
             <GasInfoUpdateTimer
               key={ dataUpdatedAt }
               startTime={ dataUpdatedAt }
-              duration={ enrichedData.gas_prices_update_in }
+              duration={ data.gas_prices_update_in }
               ml={ 2 }
             />
           ) }
         </Skeleton>
       ) }
-      { enrichedData?.coin_price && (
+      { data?.coin_price && (
         <Skeleton loading={ isLoading } ml={{ base: 0, lg: 'auto' }} whiteSpace="pre" display="flex" alignItems="center">
           <NativeTokenIcon mr={ 2 } boxSize={ 6 }/>
           <chakra.span color="text.secondary">{ config.chain.currency.symbol }</chakra.span>
-          <span> ${ Number(enrichedData.coin_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 }) }</span>
+          <span> ${ Number(data.coin_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 }) }</span>
         </Skeleton>
       ) }
     </Flex>
   );
 
   const snippets = (() => {
-    if (!isPlaceholderData && enrichedData?.gas_prices?.slow === null && enrichedData?.gas_prices.average === null && enrichedData?.gas_prices.fast === null) {
+    if (!isPlaceholderData && data?.gas_prices?.slow === null && data?.gas_prices.average === null && data.gas_prices.fast === null) {
       return <Alert status="warning">No recent data available</Alert>;
     }
 
-    return enrichedData?.gas_prices ? <GasTrackerPrices prices={ enrichedData.gas_prices } isLoading={ isLoading }/> : null;
+    return data?.gas_prices ? <GasTrackerPrices prices={ data.gas_prices } isLoading={ isLoading }/> : null;
   })();
 
   const faq = config.meta.seo.enhancedDataEnabled ? <GasTrackerFaq/> : null;
@@ -96,8 +96,8 @@ const GasTracker = () => {
       />
       <Heading level="2" mt={ 8 } mb={ 4 }>{ heading }</Heading>
       <GasTrackerFeelessStats
-        totalFeeRefunded={ enrichedData?.total_fee_refunded }
-        feelessTxPercentage={ enrichedData?.feeless_tx_percentage }
+        totalFeeRefunded={ data?.total_fee_refunded }
+        feelessTxPercentage={ data?.feeless_tx_percentage }
         isLoading={ isLoading }
       />
       { snippets }

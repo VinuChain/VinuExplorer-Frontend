@@ -20,7 +20,7 @@ type Props = {
   isLoading?: boolean;
 };
 
-const TokenHoldersTableItem = ({ holder, token, rank, isLoading }: Props) => {
+const TokenTransferTableItem = ({ holder, token, rank, isLoading }: Props) => {
   // Render every meaningful non-name tag as a Label badge — covers
   // the curated "Category Label" dropdown on /public-tags/submit
   // (meme, exchange, liquidity_pool, defi, protocol) plus legacy
@@ -37,7 +37,12 @@ const TokenHoldersTableItem = ({ holder, token, rank, isLoading }: Props) => {
     <TableRow>
       <TableCell verticalAlign="middle" isNumeric color="text.secondary">{ rank }</TableCell>
       <TableCell verticalAlign="middle">
-        <AddressEntity address={ holder.address } isLoading={ isLoading } flexGrow={ 1 } fontWeight="700"/>
+        <AddressEntity
+          address={ holder.address }
+          isLoading={ isLoading }
+          flexGrow={ 1 }
+          fontWeight="700"
+        />
       </TableCell>
       <TableCell verticalAlign="middle">
         { labelTags.length > 0 ? labelTags.map(tag => (
@@ -50,7 +55,11 @@ const TokenHoldersTableItem = ({ holder, token, rank, isLoading }: Props) => {
         </TableCell>
       ) }
       <TableCell verticalAlign="middle" isNumeric>
-        <AssetValue amount={ holder.value } decimals={ token.decimals ?? '0' } loading={ isLoading }/>
+        <AssetValue
+          amount={ holder.value }
+          decimals={ token.decimals ?? '0' }
+          loading={ isLoading }
+        />
       </TableCell>
       <TableCell verticalAlign="middle" isNumeric>
         <TokenHolderUsdValue amount={ holder.value } token={ token } isLoading={ isLoading }/>
@@ -70,4 +79,4 @@ const TokenHoldersTableItem = ({ holder, token, rank, isLoading }: Props) => {
   );
 };
 
-export default React.memo(TokenHoldersTableItem);
+export default React.memo(TokenTransferTableItem);

@@ -31,7 +31,12 @@ const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>Address</ListItemMobileGrid.Label>
       <ListItemMobileGrid.Value>
-        <AddressEntity address={ holder.address } isLoading={ isLoading } fontWeight="700" maxW="100%"/>
+        <AddressEntity
+          address={ holder.address }
+          isLoading={ isLoading }
+          fontWeight="700"
+          maxW="100%"
+        />
       </ListItemMobileGrid.Value>
 
       { labelTags.length > 0 && (
@@ -54,7 +59,11 @@ const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>Quantity</ListItemMobileGrid.Label>
       <ListItemMobileGrid.Value>
-        <AssetValue amount={ holder.value } decimals={ token.decimals ?? '0' } loading={ isLoading }/>
+        <AssetValue
+          amount={ holder.value }
+          decimals={ token.decimals ?? '0' }
+          loading={ isLoading }
+        />
       </ListItemMobileGrid.Value>
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>USD Value</ListItemMobileGrid.Label>
@@ -73,6 +82,7 @@ const TokenHoldersListItem = ({ holder, token, rank, isLoading }: Props) => {
           </ListItemMobileGrid.Value>
         </>
       ) }
+
     </ListItemMobileGrid.Container>
   );
 };

@@ -1,4 +1,3 @@
-import { chakra } from '@chakra-ui/react';
 import React from 'react';
 
 import type { Props } from './types';
@@ -10,7 +9,7 @@ import HeaderMobile from 'ui/snippets/header/HeaderMobile';
 import * as Layout from './components';
 
 const ErrorMain = ({ children }: { children: React.ReactNode }) => (
-  <chakra.main id="main" tabIndex={ -1 }>{ children }</chakra.main>
+  <main id="main" tabIndex={ -1 }>{ children }</main>
 );
 
 const LayoutHome = ({ children }: Props) => {

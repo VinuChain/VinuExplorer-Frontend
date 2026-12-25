@@ -21,7 +21,7 @@ const clustersFeature = nameServicesFeature.isEnabled && nameServicesFeature.clu
 type LinkProps = EntityBase.LinkBaseProps & Pick<EntityProps, 'clusterName'>;
 
 const Link = chakra((props: LinkProps) => {
-  const defaultHref = route({ pathname: '/name-services/clusters/[name]', query: { name: encodeVnsName(props.clusterName) } });
+  const defaultHref = route({ pathname: '/name-services/clusters/[name]', query: { name: encodeURIComponent(props.clusterName) } });
 
   return (
     <EntityBase.Link

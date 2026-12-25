@@ -43,7 +43,6 @@ const PageMetadata = <Pathname extends Route['pathname']>(props: Props<Pathname>
         <script
           key={ `ld-json-${ index }` }
           type="application/ld+json"
-
           dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
         />
       )) }

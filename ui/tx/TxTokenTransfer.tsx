@@ -72,7 +72,7 @@ const TxTokenTransfer = ({ txQuery, tokenTransferFilter }: Props) => {
     }
   }
 
-  const content = enrichedTokenTransferItems ? (
+  const content = tokenTransferQuery.data?.items ? (
     <>
       <Box hideBelow="lg">
         <TokenTransferTable data={ items } top={ isActionBarHidden ? 0 : ACTION_BAR_HEIGHT_DESKTOP } isLoading={ tokenTransferQuery.isPlaceholderData }/>

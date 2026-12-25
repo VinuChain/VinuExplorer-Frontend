@@ -73,9 +73,14 @@ jobs:
           push: true
           tags: |
             ghcr.io/vinuchain/vinuexplorer-frontend:${{ env.SHORT_SHA }}
+          # GIT_TAG becomes NEXT_PUBLIC_GIT_TAG, the app's release version.
+          # This workflow runs only on branch pushes, where github.ref_name is
+          # the branch ("main"), not a version. Pass a tag only when one was
+          # pushed (same rule as publish-image.yml); otherwise leave it empty
+          # so the version falls back to the commit SHA.
           build-args: |
             GIT_COMMIT_SHA=${{ env.SHORT_SHA }}
-            GIT_TAG=${{ github.ref_name }}
+            GIT_TAG=${{ github.ref_type == 'tag' && github.ref_name || '' }}
           # No GitHub Actions layer cache (cache-from/cache-to), on purpose.
           # A hit saved several minutes, but only 3 of the last 12 builds got
           # one, while 5 of them spent 14-23 minutes exporting it, and its size

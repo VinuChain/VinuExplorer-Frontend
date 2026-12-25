@@ -52,7 +52,9 @@ The fork is a small, surgical delta over upstream. Major custom features:
 5. **Gas-stats enrichment** — `ui/shared/gas/enrichGasData.ts` synthesizes fiat
    price, confirmation times, and last-update timestamp when the backend omits them.
 6. **Footer build SHAs** — frontend + backend SHA in `ui/snippets/footer/Footer.tsx`,
-   fed by the `GIT_COMMIT_SHA` / `GIT_TAG` Docker build args.
+   fed by the `GIT_COMMIT_SHA` / `GIT_TAG` Docker build args. `docker-publish.yml`
+   builds from branch pushes, so it leaves `GIT_TAG` empty (a branch name is not
+   a version); Rollbar and OpenTelemetry then report the commit SHA as the version.
 7. **Public tag submission without a metadata microservice** — admin + metadata
    hosts pointed at the vinuexplorer backend (`configs/app/features/publicTagsSubmission.ts`).
 

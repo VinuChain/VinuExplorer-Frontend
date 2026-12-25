@@ -54,7 +54,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
         with:
           # GitHub-hosted runners are discarded after the job; removing the
-          # builder in the post step cost ~4 minutes per run.
+          # builder in the post step usually took 2-4 minutes.
           cleanup: false
 
       - name: Log in to GHCR
@@ -77,8 +77,7 @@ jobs:
             GIT_COMMIT_SHA=${{ env.SHORT_SHA }}
             GIT_TAG=${{ github.ref_name }}
           # No GitHub Actions layer cache (cache-from/cache-to), on purpose.
-          # Exporting it (mode=max) took ~18 min whenever a dependency input
-          # changed, and its size pushed the repository past the 10 GB Actions
-          # cache quota. Importing it gave no consistent gain: pulling the
-          # deps-stage layers took ~280-370 s, rebuilding them ~240-390 s.
+          # A hit saved several minutes, but only 3 of the last 12 builds got
+          # one, while 5 of them spent 14-23 minutes exporting it, and its size
+          # helped push the repository past its 10 GB Actions cache quota.
           # Numbers and trade-off: docs/FORK.md, "Docker layer cache".

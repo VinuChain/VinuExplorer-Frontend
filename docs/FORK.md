@@ -116,17 +116,21 @@ config/type file that the install depends on (for example via the Chakra
 `postinstall` typegen), add it to that COPY block.
 
 `docker-publish.yml` deliberately uses **no** GitHub Actions layer cache
-(`cache-from`/`cache-to`). Exporting it with `mode=max` took about 18 minutes
-whenever a dependency input changed, and its size pushed the repository past its
-10 GB Actions cache quota, so entries were often evicted before a later build
-could use them.
-Importing it gave no consistent gain either: pulling the cached `deps` layers
-took about 280-370 s, against about 240-390 s to rebuild them.
+(`cache-from`/`cache-to`). It cost more time than it saved over the 12
+successful builds before it was removed (December 2026):
 
-The trade-off is that every image build downloads its packages again, so it needs
-the npm registry and the Alpine mirrors to be reachable even when no dependency
-changed. If one of them is down, the run fails and publishes no image; re-run the
-failed job once it is back.
+- 3 builds reused the cached dependency layers and pushed the image after
+  581-844 s, against 897-1368 s for the 9 that did not.
+- 5 builds spent another 828-1390 s exporting the cache with `mode=max`, because
+  a dependency input had changed.
+- Its size helped push the repository past its 10 GB Actions cache quota, so
+  entries were often evicted before a later build could use them.
+
+The trade-off is that a build that would have hit the cache now takes longer.
+Every image build also downloads its packages again, so it needs the npm registry
+and the Alpine mirrors to be reachable even when no dependency changed. If one of
+them is down, the run fails and publishes no image; re-run the failed job once it
+is back.
 
 ## 5. Where runtime config lives
 

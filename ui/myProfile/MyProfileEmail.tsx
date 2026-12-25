@@ -24,6 +24,7 @@ import { useDisclosure } from 'toolkit/hooks/useDisclosure';
 import ReCaptcha from 'ui/shared/reCaptcha/ReCaptcha';
 import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 import AuthModal from 'ui/snippets/auth/AuthModal';
+import { getAuthProviderUrl } from 'ui/snippets/auth/redirectToAuthProvider';
 
 import MyProfileFieldsEmail from './fields/MyProfileFieldsEmail';
 
@@ -49,6 +50,7 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
   const apiFetch = useApiFetch();
   const queryClient = useQueryClient();
   const recaptcha = useReCaptcha();
+  const canLinkEmail = Boolean(config.services.reCaptchaV2.siteKey && !profileQuery.data?.email && !getAuthProviderUrl());
   const profileFormValues = React.useMemo(() => getProfileFormValues(profileQuery.data), [ profileQuery.data ]);
 
   const formApi = useForm<FormFields>({
@@ -85,14 +87,14 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
 
   const onFormSubmit: SubmitHandler<FormFields> = React.useCallback(async(formData) => {
     const shouldUpdateProfile = Boolean(formApi.formState.dirtyFields.name);
-    const shouldSendOtp = config.services.reCaptchaV2.siteKey && !profileQuery.data?.email && Boolean(formApi.formState.dirtyFields.email);
+    const shouldSendOtp = canLinkEmail && Boolean(formApi.formState.dirtyFields.email);
 
     try {
-      let updatedProfile: UserInfo | undefined;
-
       if (shouldUpdateProfile) {
-        updatedProfile = await profileFetch(formData.name);
+        const updatedProfile = await profileFetch(formData.name);
         queryClient.setQueryData([ resourceKey('general:user_info') ], updatedProfile);
+        // The email step below can still fail, and a retry must not save the same name again.
+        formApi.resetField('name', { defaultValue: getProfileFormValues(updatedProfile).name });
         toaster.success({
           title: 'Profile updated',
           description: 'Your name was saved.',
@@ -107,10 +109,6 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
           Type: 'Email',
         });
         authModal.onOpen();
-      }
-
-      if (updatedProfile && !shouldSendOtp) {
-        formApi.reset(getProfileFormValues(updatedProfile));
       }
     } catch (error) {
       const accountApiError = error as ResourceErrorAccount<UserInfoErrors>;
@@ -127,9 +125,8 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
         description: apiError?.message || getErrorMessage(error) || 'Something went wrong',
       });
     }
-  }, [ authFetchFactory, authModal, formApi, profileFetch, profileQuery.data?.email, queryClient, recaptcha ]);
+  }, [ authFetchFactory, authModal, formApi, canLinkEmail, profileFetch, queryClient, recaptcha ]);
 
-  const canLinkEmail = Boolean(config.services.reCaptchaV2.siteKey && !profileQuery.data?.email);
   const hasDirtyName = Boolean(formApi.formState.dirtyFields.name);
   const hasDirtyEmail = Boolean(formApi.formState.dirtyFields.email);
   const hasSaveableChanges = hasDirtyName || (canLinkEmail && hasDirtyEmail);

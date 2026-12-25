@@ -563,14 +563,14 @@ test('requires docker-publish to build the reviewed repository Dockerfile', () =
   );
 });
 
-test('requires the docker-publish publisher step to build the reviewed context', () => {
+test('requires the docker-publish deps-cache step to build the reviewed context', () => {
   const sources = cleanSources();
   const original = sources.get('docker-publish.yml');
-  const publisherStart = original.indexOf('\n  build-and-push:');
-  assert.ok(publisherStart > 0);
+  const depsStart = original.indexOf('\n  docker-deps-cache:');
+  assert.ok(depsStart > 0);
   sources.set(
     'docker-publish.yml',
-    original.slice(0, publisherStart) + original.slice(publisherStart).replace(
+    original.slice(0, depsStart) + original.slice(depsStart).replace(
       '          context: .',
       '          context: https://github.com/attacker/release.git',
     ),

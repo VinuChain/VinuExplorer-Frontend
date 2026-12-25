@@ -37,6 +37,15 @@ const sendEvents = (page: Page, events: Array<string>) => getText(page).first().
   });
 }, events);
 
+// so little that a mouse on the text stays on it
+const scrollPage = async(page: Page) => {
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = '2000px';
+    window.scrollBy(0, 4);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+};
+
 // counts the moments when the link names an element that is not in the page; call it before the render
 const startWatchingDescription = (page: Page) => page.evaluate(() => {
   const moments = { described: 0, broken: 0 };
@@ -162,6 +171,45 @@ test.describe('mouse and keyboard', () => {
       await expect(getButton(page, 'Disable')).toBeVisible();
       await page.waitForTimeout(SETTLE_MS);
       await expect(getLink(page)).toBeFocused();
+      await expect(getTooltip(page)).toBeHidden();
+    });
+  });
+
+  test.describe('when the page scrolls', () => {
+    test('a tooltip that a mouse has opened closes', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await getText(page).hover();
+      await expect(getTooltip(page)).toBeVisible();
+      await scrollPage(page);
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('a tooltip that a mouse has opened stays open for the focus that has come later', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await getText(page).hover();
+      await expect(getTooltip(page)).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(getLink(page)).toBeFocused();
+      await scrollPage(page);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeVisible();
+    });
+
+    test('a tooltip that the focus has opened closes if the focus has left it to a mouse', async({ render, page }) => {
+      await setCloseDelayOfApp(page);
+      await render(<LinkTextTooltipStory/>);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toBeVisible();
+      await sendEvents(page, [ 'mouse over', 'mouse move' ]);
+      await page.keyboard.press('Tab');
+      await expect(getButton(page, 'Remove')).toBeFocused();
+      await expect(getTooltip(page)).toBeVisible();
+      await scrollPage(page);
       await expect(getTooltip(page)).toBeHidden();
     });
   });

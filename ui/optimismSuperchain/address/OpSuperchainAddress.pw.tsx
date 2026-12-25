@@ -1,6 +1,7 @@
 import React from 'react';
 
 import * as opSuperchainMock from 'mocks/multichain/opSuperchain';
+import * as statsMock from 'mocks/stats';
 import { ENVS_MAP } from 'playwright/fixtures/mockEnvs';
 import { test, expect } from 'playwright/lib';
 import * as pwConfig from 'playwright/utils/config';
@@ -42,6 +43,12 @@ test('base view', async({ mockApiResponse, render, page, mockMultichainConfig, m
   await mockAssetResponse(opSuperchainMock.chainDataA.logo as string, './playwright/mocks/image_s.jpg');
   await mockAssetResponse(opSuperchainMock.chainDataB.logo as string, './playwright/mocks/image_md.jpg');
 
+  // The ETH icon comes from the parent chain. Without this, the test calls its live API.
+  await page.route('https://eth.blockscout.com/api/v2/stats', (route) => route.fulfill({
+    status: 200,
+    json: { ...statsMock.base, coin_image: null },
+  }));
+
   const component = await render(
     <OpSuperchainAddress/>,
     { hooksConfig },
@@ -50,13 +57,6 @@ test('base view', async({ mockApiResponse, render, page, mockMultichainConfig, m
   await expect(component).toHaveScreenshot({
     mask: [ page.locator(pwConfig.adsBannerSelector) ],
     maskColor: pwConfig.maskColor,
-    // The ETH balance row's token icon resolves either to its fallback letter
-    // avatar or to the loaded logo depending on timing, which moves ~117 px and
-    // nothing else. It flipped this shot in four separate CI runs, in both
-    // directions, with the baseline correct each time it was written. Tolerate
-    // that much and no more: a real visual regression here moves thousands of
-    // pixels, so this still fails on anything that matters.
-    maxDiffPixels: 250,
   });
 
   await component.getByText('By chain').nth(0).click();

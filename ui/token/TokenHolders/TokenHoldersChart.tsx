@@ -41,6 +41,7 @@ const TokenHoldersChart = ({ hash, period, onChangePeriod }: Props) => {
   const query = useApiQuery('general:token_holders_chart', {
     pathParams: { hash },
     queryParams: { period },
+    queryOptions: { refetchOnMount: false, throwOnError: false },
   });
 
   // 404 = the backend has not materialised this series yet; anything else is a real failure.

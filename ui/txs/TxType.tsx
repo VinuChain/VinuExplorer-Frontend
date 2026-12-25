@@ -1,13 +1,12 @@
 import React from 'react';
 
-import type { TransactionType } from 'types/api/transaction';
+import type { Transaction, TransactionType } from 'types/api/transaction';
 
 import type { BadgeProps } from 'toolkit/chakra/badge';
 import { Badge } from 'toolkit/chakra/badge';
 
 export interface Props extends BadgeProps {
-  // The API sometimes sends null.
-  types: Array<TransactionType> | null | undefined;
+  types: Transaction['transaction_types'];
   isLoading?: boolean;
 }
 

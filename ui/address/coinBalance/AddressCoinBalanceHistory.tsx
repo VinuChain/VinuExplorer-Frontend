@@ -7,7 +7,7 @@ import type { PaginationParams } from 'ui/shared/pagination/types';
 
 import type { ResourceError } from 'lib/api/resources';
 import { useMultichainContext } from 'lib/contexts/multichain';
-import { TableBody, TableColumnHeader, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
+import { TableBody, TableColumnHeader, TableHeader, TableRoot, TableRow } from 'toolkit/chakra/table';
 import ActionBar from 'ui/shared/ActionBar';
 import DataListDisplay from 'ui/shared/DataListDisplay';
 import Pagination from 'ui/shared/pagination/Pagination';
@@ -40,7 +40,7 @@ const AddressCoinBalanceHistory = ({ query, nativeExchangeRate }: Props) => {
           <colgroup>
             { COLUMN_WIDTHS.map((width, index) => <col key={ index } style={{ width }}/>) }
           </colgroup>
-          <TableHeaderSticky top={ 0 }>
+          <TableHeader>
             <TableRow>
               <TableColumnHeader isNumeric>Delta</TableColumnHeader>
               <TableColumnHeader>Asset</TableColumnHeader>
@@ -52,7 +52,7 @@ const AddressCoinBalanceHistory = ({ query, nativeExchangeRate }: Props) => {
                 <TimeFormatToggle/>
               </TableColumnHeader>
             </TableRow>
-          </TableHeaderSticky>
+          </TableHeader>
           <TableBody>
             { query.data.items.map((item, index) => (
               <AddressCoinBalanceTableItem

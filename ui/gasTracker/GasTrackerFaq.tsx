@@ -33,7 +33,7 @@ const FAQ_ITEMS = [
     answer: 'Gross gas is still measured on-chain, and Payback quota can refund all or part of the transaction fee. When fee refund data is present, transaction pages show whether the transaction was Gas-Free or Quota-Subsidized, plus the refund amount and net transaction fee.',
   },
   {
-    question: 'Why are gas tracker prices still useful on VinuChain?',
+    question: `Why are gas tracker prices still useful on ${ config.chain.name }?`,
     // eslint-disable-next-line max-len
     answer: 'Gas tracker prices show the raw network fee before Payback refunds. That baseline is still useful for understanding congestion, transaction complexity, and the difference between gross gas cost and net fee after refunds.',
   },

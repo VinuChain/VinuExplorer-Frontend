@@ -70,4 +70,13 @@ describe('TokenHoldersChart states', () => {
     expect(screen.getByTestId('skeleton').getAttribute('data-loading')).toBe('true');
     expect(screen.queryByText('Loading...')).toBeNull();
   });
+
+  it('keeps the page when the API answers "too many requests"', () => {
+    mockUseApiQuery.mockReturnValue({ ...idle, isError: true, error: { status: 429 } });
+
+    render(<TokenHoldersChart hash="0x1" period="30d" onChangePeriod={ vi.fn() }/>);
+
+    expect(mockUseApiQuery.mock.lastCall?.[1].queryOptions?.throwOnError).toBe(false);
+    expect(screen.getByRole('alert')).toBeTruthy();
+  });
 });

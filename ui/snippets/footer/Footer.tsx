@@ -9,6 +9,7 @@ import config from 'configs/app';
 import type { ResourceError } from 'lib/api/resources';
 import useApiQuery from 'lib/api/useApiQuery';
 import useFetch from 'lib/hooks/useFetch';
+import { TAGLINE } from 'lib/metadata/tagline';
 import { Link } from 'toolkit/chakra/link';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import IconSvg from 'ui/shared/IconSvg';
@@ -123,7 +124,7 @@ const Footer = () => {
           </Link>
         </Flex>
         <Text mt={ 3 } fontSize="xs">
-          VinuExplorer is the official scanner for VinuChain, the world’s first determinably feeless, EVM L1.
+          { TAGLINE }
         </Text>
         <Box mt={ 6 } alignItems="start" textStyle="xs">
           <Text>

@@ -21,3 +21,8 @@ test('with pending update', async({ render }) => {
   const component = await render(<TxsListItem tx={ txMock.withPendingUpdate } showBlockInfo/>);
   await expect(component).toHaveScreenshot();
 });
+
+test('without transaction types', async({ render }) => {
+  const component = await render(<TxsListItem tx={{ ...txMock.withWatchListNames, transaction_types: null }} showBlockInfo/>);
+  await expect(component.getByText('Transaction', { exact: true })).toBeVisible();
+});

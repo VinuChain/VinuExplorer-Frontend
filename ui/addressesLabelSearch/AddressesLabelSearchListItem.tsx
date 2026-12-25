@@ -27,7 +27,7 @@ const AddressesLabelSearchListItem = ({
   const labelTags = getAddressLabelTags(item.metadata?.tags, { withGeneric: true });
 
   return (
-    <ListItemMobile rowGap={ 2 }>
+    <ListItemMobile rowGap={ 3 }>
       <HStack gap={ 2 } maxW="100%" alignItems="center">
         <Skeleton loading={ isLoading } fontSize="sm" fontWeight={ 600 } color="text.secondary" flexShrink={ 0 }>
           #{ index }
@@ -51,7 +51,7 @@ const AddressesLabelSearchListItem = ({
           )) }
         </Flex>
       ) }
-      <HStack gap={ 2 } maxW="100%" alignItems="flex-start">
+      <HStack gap={ 3 } maxW="100%" alignItems="flex-start">
         <Skeleton loading={ isLoading } fontSize="sm" fontWeight={ 500 } flexShrink={ 0 }>{ `Balance ${ currencyUnits.ether }` }</Skeleton>
         <NativeCoinValue
           amount={ item.coin_balance }
@@ -61,7 +61,7 @@ const AddressesLabelSearchListItem = ({
           color="text.secondary"
         />
       </HStack>
-      <HStack gap={ 2 }>
+      <HStack gap={ 3 }>
         <Skeleton loading={ isLoading } fontSize="sm" fontWeight={ 500 }>Txn count</Skeleton>
         <Skeleton loading={ isLoading } fontSize="sm" color="text.secondary">
           <span>{ Number(item.transactions_count).toLocaleString() }</span>

@@ -1,10 +1,8 @@
-import { Table as ChakraTable, Icon } from '@chakra-ui/react';
+import { Link as ChakraLink, Table as ChakraTable, Icon } from '@chakra-ui/react';
 import { throttle } from 'es-toolkit';
 import * as React from 'react';
 
 import ArrowIcon from 'icons/arrows/east.svg';
-
-import { Link } from './link';
 
 export const TableRoot = ChakraTable.Root;
 export const TableBody = ChakraTable.Body;
@@ -47,41 +45,31 @@ export const TableColumnHeaderSortable = <F extends string>(props: TableColumnHe
     onSortToggle(sortField);
   }, [ onSortToggle, sortField ]);
 
-  const handleSortKeyDown = React.useCallback((event: React.KeyboardEvent) => {
-    if (disabled || (event.key !== 'Enter' && event.key !== ' ')) {
-      return;
-    }
-
-    event.preventDefault();
-    onSortToggle(sortField);
-  }, [ disabled, onSortToggle, sortField ]);
+  const isSorted = sortValue.includes(sortField);
+  const isAscending = sortValue.toLowerCase().includes('asc');
+  const sortDirection = isAscending ? 'ascending' : 'descending';
 
   return (
-    <TableColumnHeader { ...rest }>
-      <Link
-        onClick={ disabled ? undefined : handleSortToggle }
-        onKeyDown={ handleSortKeyDown }
-        role="button"
-        tabIndex={ disabled ? -1 : 0 }
-        aria-disabled={ disabled || undefined }
-        position="relative"
-        maxW="100%"
-      >
-        { sortValue.includes(sortField) && (
-          <Icon
-            w={ 4 }
-            h="100%"
-            transform={ sortValue.toLowerCase().includes('asc') ? 'rotate(-90deg)' : 'rotate(90deg)' }
-            position="absolute"
-            left={ indicatorPosition === 'left' ? -5 : undefined }
-            right={ indicatorPosition === 'right' ? -5 : undefined }
-            top={ 0 }
-          >
-            <ArrowIcon/>
-          </Icon>
-        ) }
-        { children }
-      </Link>
+    <TableColumnHeader aria-sort={ isSorted ? sortDirection : undefined } { ...rest }>
+      <ChakraLink asChild position="relative" maxW="100%" textAlign="inherit">
+        { /* A native "disabled" would drop the keyboard focus each time the sorted rows load. */ }
+        <button type="button" onClick={ disabled ? undefined : handleSortToggle } aria-disabled={ disabled || undefined }>
+          { isSorted && (
+            <Icon
+              w={ 4 }
+              h="100%"
+              transform={ isAscending ? 'rotate(-90deg)' : 'rotate(90deg)' }
+              position="absolute"
+              left={ indicatorPosition === 'left' ? -5 : undefined }
+              right={ indicatorPosition === 'right' ? -5 : undefined }
+              top={ 0 }
+            >
+              <ArrowIcon/>
+            </Icon>
+          ) }
+          { children }
+        </button>
+      </ChakraLink>
       { contentAfter }
     </TableColumnHeader>
   );

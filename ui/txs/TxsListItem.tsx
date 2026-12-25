@@ -75,7 +75,7 @@ const TxsListItem = ({
           hash={ tx.hash }
           truncation="constant_long"
           fontWeight="700"
-          icon={ !tx.is_pending_update && tx.transaction_types.includes('blob_transaction') ? { name: 'blob' } : undefined }
+          icon={ !tx.is_pending_update && tx.transaction_types?.includes('blob_transaction') ? { name: 'blob' } : undefined }
           chain={ chainData }
           isPendingUpdate={ tx.is_pending_update }
         />

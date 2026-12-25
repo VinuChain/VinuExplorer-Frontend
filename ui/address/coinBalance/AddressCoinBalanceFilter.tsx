@@ -38,6 +38,7 @@ const AddressCoinBalanceFilter = ({ value, tokens, isLoading, onChange }: Props)
       label: token.symbol || token.name || token.address_hash,
       icon: <TokenEntity.Icon token={ token }/>,
     }));
+    const isKnownValue = [ ALL_ASSETS_FILTER, NATIVE_ASSET_FILTER, ...tokens.map((token) => token.address_hash) ].includes(value);
 
     return createListCollection<SelectOption>({
       items: [
@@ -51,9 +52,11 @@ const AddressCoinBalanceFilter = ({ value, tokens, isLoading, onChange }: Props)
           icon: <NativeTokenIcon boxSize={ 5 } mr={ 2 }/>,
         },
         ...tokenOptions,
+        // The token in the URL could not be loaded, but the page is still filtered by it.
+        ...(isKnownValue ? [] : [ { value, label: value } ]),
       ],
     });
-  }, [ tokens ]);
+  }, [ tokens, value ]);
 
   const handleValueChange = React.useCallback(({ value }: { value: Array<string> }) => {
     onChange(value[0] || ALL_ASSETS_FILTER);

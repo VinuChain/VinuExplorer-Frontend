@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import AddressCoinBalanceListItem from './AddressCoinBalanceListItem';
 import AddressCoinBalanceTableItem from './AddressCoinBalanceTableItem';
 
-const { delta } = vi.hoisted(() => ({ delta: vi.fn() }));
+const { balance, delta } = vi.hoisted(() => ({ balance: vi.fn(), delta: vi.fn() }));
 
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
@@ -28,7 +28,8 @@ vi.mock('ui/shared/entities/token/TokenEntity', () => ({ 'default': () => null }
 vi.mock('ui/shared/entities/tx/TxEntity', () => ({ 'default': () => null }));
 vi.mock('ui/shared/NativeTokenIcon', () => ({ 'default': () => null }));
 vi.mock('ui/shared/time/TimeWithTooltip', () => ({ 'default': () => null }));
-vi.mock('ui/shared/value/AssetValue', () => ({ 'default': () => null }));
+vi.mock('ui/shared/value/AssetValue', () => ({ 'default': balance }));
+vi.mock('lib/units', () => ({ currencyUnits: { ether: 'COIN' } }));
 vi.mock('ui/shared/value/NativeCoinValue', () => ({ 'default': () => null }));
 vi.mock('ui/shared/value/SimpleValue', () => ({ 'default': delta }));
 
@@ -50,5 +51,14 @@ describe.each([
     render(<Item { ...props } token={ token as never }/>);
 
     expect((delta.mock.lastCall?.[0].value as BigNumber).toString()).toBe(expected);
+  });
+
+  it('does not label a token without a symbol with the ticker of the coin', () => {
+    balance.mockReturnValue(null);
+    delta.mockReturnValue(null);
+    const { container } = render(<Item { ...props } token={{ address_hash: '0x1', name: 'Nameless', symbol: null, decimals: '0' } as never}/>);
+
+    expect(balance.mock.lastCall?.[0].asset).toBe('');
+    expect(container.textContent).not.toContain('COIN');
   });
 });

@@ -5,9 +5,10 @@ import type { TokenInfo } from 'types/api/token';
 
 import config from 'configs/app';
 import useApiQuery from 'lib/api/useApiQuery';
-import { currencyUnits } from 'lib/units';
 import { ChartWidget } from 'toolkit/components/charts/ChartWidget';
 import { useChartsConfig } from 'ui/shared/chart/config';
+
+import { getAssetUnit } from './utils';
 
 interface Props {
   addressHash: string;
@@ -33,7 +34,7 @@ const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isTokenPendi
     }
 
     const decimals = token ? Number(token.decimals ?? 0) : config.chain.currency.decimals;
-    const units = token?.symbol || currencyUnits.ether;
+    const units = getAssetUnit(token);
 
     return [
       {

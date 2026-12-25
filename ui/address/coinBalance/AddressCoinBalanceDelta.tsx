@@ -5,11 +5,12 @@ import React from 'react';
 
 import type { AddressCoinBalanceHistoryItem } from 'types/api/address';
 
-import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { ZERO } from 'toolkit/utils/consts';
 import SimpleValue from 'ui/shared/value/SimpleValue';
 import { WEI_DECIMALS } from 'ui/shared/value/utils';
+
+import { getAssetUnit } from './utils';
 
 interface Props extends Pick<AddressCoinBalanceHistoryItem, 'delta' | 'token'>, Pick<StatRootProps, 'columnGap'> {
   isLoading: boolean;
@@ -36,7 +37,7 @@ const AddressCoinBalanceDelta = ({ delta, token, isLoading, columnGap, valueMaxW
         <Stat.ValueText fontWeight={ 600 } maxW={ valueMaxW } overflow="hidden" display="inline-flex" columnGap={ 1 }>
           <SimpleValue value={ deltaBn } loading={ isLoading }/>
           <Skeleton loading={ isLoading } flexShrink={ 0 }>
-            { token?.symbol || currencyUnits.ether }
+            { getAssetUnit(token) }
           </Skeleton>
         </Stat.ValueText>
       </Stat.Root>

@@ -227,9 +227,10 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
 
   const content = rows ? (
     <>
-      <Box hideBelow="lg" overflowX="auto" maxW="100%">
+      <Box hideBelow="lg">
         <TokenLabelSearchTable
           items={ rows }
+          top={ pagination.isVisible ? ACTION_BAR_HEIGHT_DESKTOP : 0 }
           sortValue={ sortValue }
           onSortToggle={ onSortToggle }
           isLoading={ isPlaceholderData }

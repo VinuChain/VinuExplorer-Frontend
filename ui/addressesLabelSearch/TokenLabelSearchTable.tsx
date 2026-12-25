@@ -13,15 +13,16 @@ export type TokenLabelSearchRow = RankedRow<TokenLabelSearchItem>;
 
 interface Props {
   items: Array<TokenLabelSearchRow>;
+  top: number;
   sortValue?: string;
   onSortToggle?: (field: TokenLabelSearchSortField) => void;
   isLoading?: boolean;
 }
 
-const TokenLabelSearchTable = ({ items, sortValue, onSortToggle, isLoading }: Props) => {
+const TokenLabelSearchTable = ({ items, top, sortValue, onSortToggle, isLoading }: Props) => {
   return (
-    <TableRoot minW="1200px">
-      <TableHeaderSticky>
+    <TableRoot minW="1100px">
+      <TableHeaderSticky top={ top }>
         <TableRow>
           <ClientSortHeader width="56px" py={ 3 } sortField="rank" sortValue={ sortValue } onSortToggle={ onSortToggle }>
             #

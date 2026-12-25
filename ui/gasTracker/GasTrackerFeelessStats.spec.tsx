@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import GasTrackerFeelessStats from './GasTrackerFeelessStats';
 
-vi.mock('configs/app', () => ({ 'default': { chain: { currency: { symbol: 'VC', decimals: 18 } } } }));
-vi.mock('lib/units', () => ({ currencyUnits: {} }));
+vi.mock('configs/app', () => ({ 'default': { chain: { currency: { decimals: 18 } } } }));
+vi.mock('lib/units', () => ({ currencyUnits: { ether: 'VC' } }));
 vi.mock('@chakra-ui/react', () => ({ [String('Grid')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('ui/shared/stats/StatsWidget', () => ({ 'default': ({ label, value }: { label: string; value: string }) => <div>{ `${ label }: ${ value }` }</div> }));
 

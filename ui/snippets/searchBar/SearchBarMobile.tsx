@@ -110,11 +110,6 @@ const SearchBarMobile = ({ isHeroBanner, onGoToSearchResults }: Props) => {
             right={ 0 }
             bottom={ 0 }
             borderRadius="base"
-            _focusVisible={{
-              outline: '2px solid',
-              outlineColor: 'input.border.focus',
-              outlineOffset: '2px',
-            }}
           />
         </DrawerTrigger>
       </Box>

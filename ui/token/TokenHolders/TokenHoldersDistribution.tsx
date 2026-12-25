@@ -2,6 +2,8 @@ import { Box, Flex, Text } from '@chakra-ui/react';
 import React from 'react';
 
 import useApiQuery from 'lib/api/useApiQuery';
+import { Skeleton } from 'toolkit/chakra/skeleton';
+import DataFetchAlert from 'ui/shared/DataFetchAlert';
 
 interface Props {
   hash: string;
@@ -9,10 +11,14 @@ interface Props {
 
 const TokenHoldersDistribution = ({ hash }: Props) => {
   // TokenHoldersConcentration on the same page has already loaded this.
-  const query = useApiQuery('general:token_holders_distribution', { pathParams: { hash }, queryOptions: { refetchOnMount: false } });
+  const query = useApiQuery('general:token_holders_distribution', {
+    pathParams: { hash },
+    // By default, a "too many requests" answer replaces the whole page with an error.
+    queryOptions: { refetchOnMount: false, throwOnError: false },
+  });
 
-  if (query.isError) return null;
-  if (query.isLoading) return <Text color="text.secondary">Loading...</Text>;
+  if (query.isError) return <DataFetchAlert/>;
+  if (query.isLoading) return <Skeleton loading h="120px" w="100%"/>;
   const buckets = query.data?.value_buckets ?? [];
 
   if (buckets.length === 0) {

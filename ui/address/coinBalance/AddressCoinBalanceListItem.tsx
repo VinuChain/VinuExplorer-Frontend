@@ -4,7 +4,6 @@ import React from 'react';
 import type { AddressCoinBalanceHistoryItem } from 'types/api/address';
 import type { ClusterChainConfig } from 'types/multichain';
 
-import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import BlockEntity from 'ui/shared/entities/block/BlockEntity';
 import TxEntity from 'ui/shared/entities/tx/TxEntity';
@@ -15,6 +14,7 @@ import NativeCoinValue from 'ui/shared/value/NativeCoinValue';
 
 import AddressCoinBalanceAsset from './AddressCoinBalanceAsset';
 import AddressCoinBalanceDelta from './AddressCoinBalanceDelta';
+import { getAssetUnit } from './utils';
 
 type Props = AddressCoinBalanceHistoryItem & {
   page: number;
@@ -29,7 +29,7 @@ const AddressCoinBalanceListItem = (props: Props) => {
       amount={ props.value }
       decimals={ props.token.decimals }
       exchangeRate={ props.token.exchange_rate }
-      asset={ props.token.symbol || currencyUnits.ether }
+      asset={ getAssetUnit(props.token) }
       loading={ props.isLoading }
       alignItems="flex-start"
       maxW="100%"

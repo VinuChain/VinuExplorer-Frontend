@@ -4,8 +4,8 @@ import React from 'react';
 
 import config from 'configs/app';
 import useApiQuery from 'lib/api/useApiQuery';
-import { currencyUnits } from 'lib/units';
 import { HOMEPAGE_STATS, HOMEPAGE_STATS_MICROSERVICE } from 'stubs/stats';
+import { formatFeelessPercentage, formatTotalRefunded } from 'ui/shared/gas/feelessStats';
 import GasInfoTooltip from 'ui/shared/gas/GasInfoTooltip';
 import GasPrice from 'ui/shared/gas/GasPrice';
 import IconSvg from 'ui/shared/IconSvg';
@@ -218,11 +218,8 @@ const Stats = () => {
         id: 'feeless_txs' as const,
         icon: 'gas' as const,
         label: 'Feeless txs',
-        value: apiData.feeless_tx_percentage < 0.005 && BigNumber(apiData.total_fee_refunded).gt(0) ?
-          '<0.01%' :
-          `${ apiData.feeless_tx_percentage.toLocaleString(undefined, { maximumFractionDigits: 2 }) }%`,
-        hint: 'Share of transactions with a Payback refund; ' +
-          `${ BigNumber(apiData.total_fee_refunded).div(WEI).dp(2).toFormat() } ${ currencyUnits.ether } total refunded`,
+        value: formatFeelessPercentage(apiData.feeless_tx_percentage, apiData.total_fee_refunded),
+        hint: `Share of transactions with a Payback refund; ${ formatTotalRefunded(apiData.total_fee_refunded) } total refunded`,
         isLoading,
       },
     ]

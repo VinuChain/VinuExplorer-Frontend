@@ -52,7 +52,7 @@ exports[`generates correct metadata for: > dynamic route with API data 1`] = `
 exports[`generates correct metadata for: > static route 1`] = `
 {
   "canonical": "http://localhost:3000/txs",
-  "description": "VinuExplorer is the official explorer for VinuChain, the world's first determinably feeless EVM, L1.",
+  "description": "VinuExplorer is the official explorer for VinuChain, the world’s first determinably feeless EVM L1. Search transactions, blocks, addresses and tokens on the Blockscout (Blockscout) Explorer.",
   "jsonLd": undefined,
   "opengraph": {
     "description": "",

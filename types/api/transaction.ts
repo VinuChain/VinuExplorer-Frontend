@@ -56,7 +56,8 @@ export type Transaction = {
   token_transfers_overflow: boolean;
   exchange_rate: string | null;
   method: string | null;
-  transaction_types: Array<TransactionType>;
+  // The API sometimes sends null.
+  transaction_types: Array<TransactionType> | null;
   transaction_tag: string | null;
   actions: Array<TxAction>;
   l1_fee?: string;

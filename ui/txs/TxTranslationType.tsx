@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { TransactionType } from 'types/api/transaction';
+import type { Transaction } from 'types/api/transaction';
 
 import { Badge } from 'toolkit/chakra/badge';
 
@@ -8,7 +8,7 @@ import { camelCaseToSentence } from './noves/utils';
 import TxType from './TxType';
 
 export interface Props {
-  txTypes: Array<TransactionType>;
+  txTypes: Transaction['transaction_types'];
   isLoading?: boolean;
   type: string | undefined;
 }

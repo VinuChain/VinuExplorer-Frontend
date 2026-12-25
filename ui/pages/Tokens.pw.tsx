@@ -4,6 +4,8 @@ import React from 'react';
 import * as tokens from 'mocks/tokens/tokenInfo';
 import { ENVS_MAP } from 'playwright/fixtures/mockEnvs';
 import { test, expect } from 'playwright/lib';
+import { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
+import LayoutDefault from 'ui/shared/layout/Layout';
 
 import Tokens from './Tokens';
 
@@ -84,6 +86,35 @@ test('with search +@mobile +@dark-mode', async({ render, mockApiResponse }) => {
 
   await expect(component).toContainText('Meme', { timeout: EXPECT_TIMEOUT });
   await expect(component).toHaveScreenshot({ timeout: EXPECT_TIMEOUT });
+});
+
+test('table header stays below the action bar while the page scrolls', async({ render, page, mockApiResponse }) => {
+  await mockApiResponse('general:tokens', allTokens);
+
+  const component = await render(
+    <div>
+      <Tokens/>
+      <Box h="2000px"/>
+    </div>,
+  );
+
+  const header = component.getByRole('columnheader', { name: 'Holders' });
+  await expect(header).toBeVisible({ timeout: EXPECT_TIMEOUT });
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(async() => Math.round((await header.boundingBox())?.y ?? -1)).toBe(ACTION_BAR_HEIGHT_DESKTOP);
+});
+
+test.describe('full layout on a laptop', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('the token table does not make the page scroll sideways', async({ render, page, mockApiResponse }) => {
+    await mockApiResponse('general:tokens', allTokens);
+
+    const component = await render(<LayoutDefault><Tokens/></LayoutDefault>);
+
+    await expect(component.getByRole('columnheader', { name: 'Holders' })).toBeVisible({ timeout: EXPECT_TIMEOUT });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
 });
 
 test.describe('bridged tokens', () => {

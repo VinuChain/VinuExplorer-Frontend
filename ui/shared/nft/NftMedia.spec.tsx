@@ -82,13 +82,20 @@ async function wait(duration: number) {
   }
 }
 
-async function openNft(data: TokenInstance) {
+// The NFT is on the page, but the visitor did not scroll to it yet
+async function openPage(data: TokenInstance) {
   const { unmount } = render(<QueryClientProvider client={ queryClient }><NftMedia data={ data }/></QueryClientProvider>);
   await wait(10);
+
+  return unmount;
+}
+
+async function openNft(data: TokenInstance) {
+  const close = await openPage(data);
   act(() => scrollIntoView());
   await wait(500);
 
-  return unmount;
+  return close;
 }
 
 describe('NftMedia', () => {
@@ -164,6 +171,14 @@ describe('NftMedia', () => {
       expect(screen.queryByTestId('loading')).toBeNull();
     });
 
+    it('does not show the placeholder before the visitor scrolls to the NFT', async() => {
+      const data = { ...NFT, image_url: IMAGE };
+      await visitBefore(data);
+      await openPage(data);
+
+      expectOnly('loading');
+    });
+
     it('waits for the connection when the visitor is offline', async() => {
       const data = { ...NFT, image_url: IMAGE };
       await visitBefore(data);
@@ -215,5 +230,14 @@ describe('NftMedia', () => {
 
     expectOnly('placeholder');
     expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  // Nothing has to be checked again, so all NFTs of a page that share this result show it together
+  it('shows the placeholder for an NFT without media before the visitor scrolls to it, once that is known', async() => {
+    const close = await openNft(NFT);
+    close();
+    await openPage(NFT);
+
+    expectOnly('placeholder');
   });
 });

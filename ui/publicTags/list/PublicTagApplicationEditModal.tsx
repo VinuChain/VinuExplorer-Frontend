@@ -53,11 +53,11 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
               ...(item.tag_type ? { tagType: item.tag_type } : {}),
               description: data.description,
             },
-          } as unknown as Record<string, unknown>,
+          },
         },
       });
       await queryClient.invalidateQueries({
-        predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
+        queryKey: [ 'admin:public_tag_applications_list' ],
       });
       onOpenChange({ open: false });
     } catch (err: unknown) {

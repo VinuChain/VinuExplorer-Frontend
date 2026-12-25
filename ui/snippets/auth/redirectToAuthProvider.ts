@@ -19,7 +19,7 @@ export function getAuthProviderUrl(path?: string) {
 export function redirectToAuthProvider(path?: string) {
   const url = getAuthProviderUrl(path);
 
-  if (!url || typeof window === 'undefined') {
+  if (!url) {
     return false;
   }
 

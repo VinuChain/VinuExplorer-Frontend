@@ -1,4 +1,4 @@
-import type { EntityTag, EntityTagType } from './types';
+import type { EntityTag, EntityTagType, TagRenderMode } from './types';
 
 import { route } from 'nextjs/routes';
 
@@ -67,7 +67,7 @@ export function withFallbackLabelIcons(tags: Array<EntityTag>): Array<EntityTag>
     return {
       ...tag,
       meta: {
-        ...(tag.meta ?? {}),
+        ...tag.meta,
         tagIcon: submittedTagIcon,
       },
     };
@@ -81,7 +81,7 @@ export function getAddressLabelTags(tags: Array<EntityTag> | null | undefined): 
 export function getTagLinkParams(
   data: EntityTag,
   multichainContext?: TMultichainContext | null,
-  renderMode: 'name' | 'category' = 'category',
+  renderMode: TagRenderMode = 'category',
 ): { type: 'external' | 'internal'; href: string } | undefined {
   if (data.meta?.warpcastHandle) {
     return {
@@ -101,7 +101,7 @@ export function getTagLinkParams(
       href: route(
         {
           pathname: '/accounts/label/[slug]',
-          query: { slug: CATEGORY_BROWSE_SLUG, tagType: data.tagType, tagName: getCategoryLabel(data.tagType) ?? data.name },
+          query: { slug: CATEGORY_BROWSE_SLUG, tagType: data.tagType, tagName: getCategoryLabel(data.tagType) },
         },
         multichainContext,
       ),
@@ -135,7 +135,7 @@ export function getTagName(data: EntityTag, addressHash?: string) {
   return data.name;
 }
 
-export function getTagText(data: EntityTag, renderMode: 'name' | 'category', addressHash?: string) {
+export function getTagText(data: EntityTag, renderMode: TagRenderMode, addressHash?: string) {
   if (data.meta?.warpcastHandle) {
     return `@${ data.meta.warpcastHandle }`;
   }

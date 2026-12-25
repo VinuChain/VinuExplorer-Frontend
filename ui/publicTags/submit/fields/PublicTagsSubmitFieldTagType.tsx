@@ -12,7 +12,7 @@ interface Props {
 }
 
 // The curated categories offered to submitters, a subset of AddressMetadataTagType.
-const ALLOWED_CATEGORY_TYPES: Array<{ value: string; label: string }> = [
+const ALLOWED_CATEGORY_TYPES: Array<SelectOption> = [
   { value: 'generic', label: 'General' },
   { value: 'meme', label: 'Meme' },
   { value: 'stablecoin', label: 'Stablecoin' },
@@ -30,15 +30,10 @@ const ALLOWED_CATEGORY_TYPES: Array<{ value: string; label: string }> = [
 const PublicTagsSubmitFieldTagType = ({ index, tagTypes }: Props) => {
 
   const collection = React.useMemo(() => {
-    // Intersect the curated allow-list with whatever the backend
-    // currently advertises so we never offer a value the server will
-    // reject. Falls back to the full allow-list when the backend
-    // metadata hasn't loaded yet (typically only happens for a brief
-    // flash on first render).
+    // Offer only the categories that the backend accepts, or all of them if it sends no list.
     const backendTypes = new Set((tagTypes ?? []).map((t) => t.type));
-    const items: Array<SelectOption> = ALLOWED_CATEGORY_TYPES
-      .filter((entry) => backendTypes.size === 0 || backendTypes.has(entry.value))
-      .map((entry) => ({ value: entry.value, label: entry.label }));
+    const items = ALLOWED_CATEGORY_TYPES
+      .filter((entry) => backendTypes.size === 0 || backendTypes.has(entry.value));
 
     return createListCollection<SelectOption>({ items });
   }, [ tagTypes ]);

@@ -40,7 +40,6 @@ export interface OrganizationSchema {
     '@type': 'Organization';
     name: string;
     url: string;
-    logo?: string;
     sameAs?: Array<string>;
 }
 

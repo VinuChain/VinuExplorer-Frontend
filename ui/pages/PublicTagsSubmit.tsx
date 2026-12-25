@@ -84,7 +84,7 @@ const PublicTagsSubmit = () => {
     if (result.every((r) => r.status === 'ok')) {
       try {
         await queryClient.invalidateQueries({
-          predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
+          queryKey: [ 'admin:public_tag_applications_list' ],
         });
       } catch { /* non-fatal — list query refetches on tab mount anyway */ }
       await router.push(

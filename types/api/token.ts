@@ -152,10 +152,7 @@ export type TokenInventoryFilters = {
   holder_address_hash?: string;
 };
 
-export type TokenHoldersSortField = 'value';
-export type TokenHoldersSortOrder = 'asc' | 'desc';
-
 export type TokenHoldersFilters = {
-  sort?: TokenHoldersSortField;
-  order?: TokenHoldersSortOrder;
+  sort?: 'value';
+  order?: 'asc' | 'desc';
 };

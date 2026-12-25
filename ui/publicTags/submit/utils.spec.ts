@@ -120,7 +120,7 @@ describe('function getFormDefaultValues()', () => {
       companyWebsite: 'https://retry.example',
       tags: [ {
         name: 'vir-official',
-        type: [ 'name' ],
+        type: [ 'generic' ],
         url: 'https://vir.example',
         iconUrl: 'https://vir.example/icon.png',
         bgColor: '#112233',
@@ -142,7 +142,7 @@ describe('function getFormDefaultValues()', () => {
     expect(defaults.addresses).toEqual([ { hash: mocks.address2 } ]);
     expect(defaults.tags).toEqual([ {
       name: 'another-tag',
-      type: [ 'name' ],
+      type: [ 'generic' ],
       url: undefined,
       iconUrl: undefined,
       bgColor: undefined,

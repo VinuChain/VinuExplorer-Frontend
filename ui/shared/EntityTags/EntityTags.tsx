@@ -1,7 +1,7 @@
 import { Box, Flex, chakra } from '@chakra-ui/react';
 import React from 'react';
 
-import type { EntityTag as TEntityTag } from './types';
+import type { EntityTag as TEntityTag, TagRenderMode } from './types';
 
 import config from 'configs/app';
 import useIsMobile from 'lib/hooks/useIsMobile';
@@ -20,7 +20,7 @@ interface Props {
 
 interface ExpandedChip {
   tag: TEntityTag;
-  renderMode: 'name' | 'category';
+  renderMode: TagRenderMode;
   key: string;
 }
 
@@ -36,18 +36,18 @@ interface ExpandedChip {
 // is "Project"). Rendering both chips in that case produces two
 // identical badges; the single Label chip carries the same meaning.
 function expandTags(tags: Array<TEntityTag>): Array<ExpandedChip> {
-  return tags.flatMap((tag) => {
+  return tags.flatMap<ExpandedChip>((tag) => {
     if (isCategoryTagType(tag.tagType) && tag.name) {
       const categoryLabel = getCategoryLabel(tag.tagType);
       if (categoryLabel && tag.name.trim().toLowerCase() === categoryLabel.toLowerCase()) {
-        return [ { tag, renderMode: 'category' as const, key: tag.slug } ];
+        return [ { tag, renderMode: 'category', key: tag.slug } ];
       }
       return [
-        { tag, renderMode: 'name' as const, key: `${ tag.slug }-name` },
-        { tag, renderMode: 'category' as const, key: `${ tag.slug }-category` },
+        { tag, renderMode: 'name', key: `${ tag.slug }-name` },
+        { tag, renderMode: 'category', key: `${ tag.slug }-category` },
       ];
     }
-    return [ { tag, renderMode: 'category' as const, key: tag.slug } ];
+    return [ { tag, renderMode: 'category', key: tag.slug } ];
   });
 }
 

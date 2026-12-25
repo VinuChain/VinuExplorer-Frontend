@@ -2,7 +2,7 @@ import { Box, chakra, Flex, SimpleGrid, Text } from '@chakra-ui/react';
 import React from 'react';
 
 import type { LabelDirectoryCategory } from 'types/api/labelDirectory';
-import type { EntityTag as TEntityTag, EntityTagType } from 'ui/shared/EntityTags/types';
+import type { EntityTag as TEntityTag } from 'ui/shared/EntityTags/types';
 
 import { route } from 'nextjs-routes';
 
@@ -31,7 +31,7 @@ interface LabelCardProps {
 }
 
 const LabelCard = ({ category, isLoading }: LabelCardProps) => {
-  const displayName = getCategoryLabel(category.tag_type as EntityTagType) || category.display_name;
+  const displayName = getCategoryLabel(category.tag_type) || category.display_name;
   const href = route({
     pathname: '/accounts/label/[slug]',
     query: {
@@ -42,7 +42,7 @@ const LabelCard = ({ category, isLoading }: LabelCardProps) => {
   });
 
   const tagData: TEntityTag = {
-    tagType: category.tag_type as EntityTagType,
+    tagType: category.tag_type,
     slug: CATEGORY_BROWSE_SLUG,
     name: displayName,
     ordinal: 0,

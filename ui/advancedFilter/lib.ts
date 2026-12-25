@@ -132,12 +132,12 @@ export function withDefaultAddressRelation(filters: AdvancedFilterParams): Advan
 // keeps them. Hidden (not visible) ids are stored, so the default URL stays clean.
 export const HIDE_COLUMNS_PARAM = 'hide_columns';
 
-export function getColumnsFromQuery(value: string | Array<string> | undefined): Record<ColumnsIds, boolean> {
-  const hidden = new Set((Array.isArray(value) ? value.join(',') : value || '').split(',').filter(Boolean));
+export function getColumnsFromQuery(value: string): Record<ColumnsIds, boolean> {
+  const hidden = new Set(value.split(','));
   return Object.fromEntries(TABLE_COLUMNS.map((c) => [ c.id, !hidden.has(c.id) ])) as Record<ColumnsIds, boolean>;
 }
 
-export function getHiddenColumnsQuery(columns: Record<ColumnsIds, boolean>): string | undefined {
+export function getHiddenColumnsQuery(columns: Partial<Record<ColumnsIds, boolean>>): string | undefined {
   const hidden = TABLE_COLUMNS.filter((c) => !columns[c.id]).map((c) => c.id);
   return hidden.length ? hidden.join(',') : undefined;
 }

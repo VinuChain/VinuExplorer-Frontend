@@ -1,7 +1,7 @@
 import { Flex, type HTMLChakraProps } from '@chakra-ui/react';
 import React from 'react';
 
-import type { EntityTag as TEntityTag } from './types';
+import type { EntityTag as TEntityTag, TagRenderMode } from './types';
 
 import { route } from 'nextjs-routes';
 
@@ -31,7 +31,7 @@ interface Props extends HTMLChakraProps<'span'> {
   // 'name' — always render the tag's specific name. Used by callers
   // that have already filtered to one specific tag (e.g., the search
   // result summary on /accounts/label/[slug]).
-  renderMode?: 'name' | 'category';
+  renderMode?: TagRenderMode;
 }
 
 const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'category', maxW, ...rest }: Props) => {
@@ -59,7 +59,8 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
 
   const canRequestUpdate =
     data.tagType === 'name' &&
-    Boolean(addressHash) &&
+    addressHash !== undefined &&
+    addressHash !== '' &&
     appConfig.features.account.isEnabled &&
     appConfig.features.publicTagsSubmission.isEnabled;
 
@@ -92,7 +93,7 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
     </EntityTagTooltip>
   );
 
-  if (!canRequestUpdate || !addressHash) {
+  if (!canRequestUpdate) {
     return tag;
   }
 

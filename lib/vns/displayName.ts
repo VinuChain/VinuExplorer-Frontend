@@ -42,7 +42,7 @@ function encodeLabel(label: string): string {
  *
  * Do NOT use this for backend / RPC paths - those should use `encodeVnsName` instead.
  */
-export function safeDisplayName(name: string, maxLen: number = DEFAULT_MAX_LEN): string {
+export function safeDisplayName(name: string, maxLen = DEFAULT_MAX_LEN): string {
   // Each dot-separated label is encoded on its own.
   const display = stripHiddenChars(name).split('.').map(encodeLabel).join('.');
   // Count codepoints rather than UTF-16 code units, so truncation never splits a surrogate pair.
@@ -56,6 +56,6 @@ export function safeDisplayName(name: string, maxLen: number = DEFAULT_MAX_LEN):
  * (`alt`, `title`, `aria-*`), so hidden characters do not change what a screen reader speaks.
  * Names shown on screen should use `safeDisplayName` instead.
  */
-export function sanitizeAttributeText(text: string, maxLen: number = DEFAULT_MAX_LEN): string {
+export function sanitizeAttributeText(text: string, maxLen = DEFAULT_MAX_LEN): string {
   return Array.from(stripHiddenChars(text)).slice(0, maxLen).join('');
 }

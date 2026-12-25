@@ -100,7 +100,7 @@ export function getItemCategory(item: QuickSearchResultItem | SearchResultAppIte
       return 'block';
     }
     case 'label': {
-      // 'label' is a category match, 'tag' a name match (see SearchResultTagLikeBase).
+      // 'label' is a category match, 'tag' a name match (see SearchResultLabel).
       return 'label';
     }
     case 'tag': {

@@ -4,7 +4,7 @@ import type { SubmitHandler } from 'react-hook-form';
 import { useForm, FormProvider } from 'react-hook-form';
 
 import type { FormFields } from './types';
-import type { CsvExportParams } from 'types/client/address';
+import type { CsvExportParams, HolderChartPeriod } from 'types/client/address';
 
 import config from 'configs/app';
 import buildUrl from 'lib/api/buildUrl';
@@ -21,7 +21,7 @@ import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 
 import CsvExportFormField from './CsvExportFormField';
 
-const NO_DATE_RANGE_EXPORT_TYPES = new Set<NonNullable<CsvExportParams['type']>>([ 'holders', 'distribution', 'holder-chart' ]);
+const NO_DATE_RANGE_EXPORT_TYPES = new Set<CsvExportParams['type']>([ 'holders', 'distribution', 'holder-chart' ]);
 
 interface Props {
   hash: string;
@@ -29,12 +29,12 @@ interface Props {
   filterType?: CsvExportParams['filterType'] | null;
   filterValue?: CsvExportParams['filterValue'] | null;
   fileNameTemplate: string;
-  exportType: CsvExportParams['type'] | undefined;
-  period?: string | null;
+  exportType: CsvExportParams['type'];
+  period?: HolderChartPeriod;
 }
 
 const CsvExportForm = ({ hash, resource, filterType, filterValue, fileNameTemplate, exportType, period }: Props) => {
-  const hasDateRange = exportType !== undefined && !NO_DATE_RANGE_EXPORT_TYPES.has(exportType);
+  const hasDateRange = !NO_DATE_RANGE_EXPORT_TYPES.has(exportType);
   const formApi = useForm<FormFields>({
     mode: 'onBlur',
     defaultValues: {

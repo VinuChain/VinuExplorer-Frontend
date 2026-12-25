@@ -50,12 +50,10 @@ const LABEL_RESULTS_PAGE_SIZE = 50;
 //   3. raw slug, unless it's the sentinel, in which case fall back to
 //      a titlecased tag_type or empty string
 function resolveDisplayName({
-  isCategoryBrowse,
   tagName,
   slug,
   tagType,
 }: {
-  isCategoryBrowse: boolean;
   tagName: string;
   slug: string;
   tagType: string;
@@ -69,7 +67,7 @@ function resolveDisplayName({
     return category;
   }
 
-  if (isCategoryBrowse || slug === CATEGORY_BROWSE_SLUG) {
+  if (slug === CATEGORY_BROWSE_SLUG) {
     return tagType ? tagType.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
   }
 
@@ -137,7 +135,7 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
       return {
         ...item,
         metadata: {
-          reputation: item.metadata?.reputation ?? metadata.reputation ?? null,
+          reputation: item.metadata?.reputation ?? metadata.reputation,
           tags,
         },
       };
@@ -209,7 +207,7 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
       tagType: tagType as EntityTagType,
       slug,
       // Already the display name; renderMode="name" below stops EntityTag replacing it with the category label.
-      name: resolveDisplayName({ isCategoryBrowse, tagName, slug, tagType }),
+      name: resolveDisplayName({ tagName, slug, tagType }),
       ordinal: 0,
       meta: labelTagFromResults?.meta,
     };
@@ -321,7 +319,7 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     </>
   ) : null;
 
-  const label = resolveDisplayName({ isCategoryBrowse, tagName, slug, tagType });
+  const label = resolveDisplayName({ tagName, slug, tagType });
   const labelTagFromResults = data?.items
     .flatMap((item) => getTokenLabelTags(item))
     .find((tag) =>

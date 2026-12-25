@@ -10,7 +10,7 @@ function enrichGasTier(gas: GasPriceInfo | null, coinPrice: string | null): GasP
   }
   const result = { ...gas };
   if (result.fiat_price === null && result.price !== null && coinPrice) {
-    result.fiat_price = (Number(result.price) * 1e-9 * 21_000 * Number(coinPrice)).toString();
+    result.fiat_price = (result.price * 1e-9 * 21_000 * Number(coinPrice)).toString();
   }
   return result;
 }
@@ -19,7 +19,7 @@ export function enrichGasStats(data: HomeStats): HomeStats {
   if (!data.gas_prices) {
     return data;
   }
-  const coinPrice = data.coin_price ?? null;
+  const coinPrice = data.coin_price;
 
   const enrichedGasPrices: GasPrices = {
     fast: enrichGasTier(data.gas_prices.fast, coinPrice),

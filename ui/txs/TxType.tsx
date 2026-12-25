@@ -6,7 +6,8 @@ import type { BadgeProps } from 'toolkit/chakra/badge';
 import { Badge } from 'toolkit/chakra/badge';
 
 export interface Props extends BadgeProps {
-  types: Array<TransactionType>;
+  // The API sometimes sends null.
+  types: Array<TransactionType> | null | undefined;
   isLoading?: boolean;
 }
 

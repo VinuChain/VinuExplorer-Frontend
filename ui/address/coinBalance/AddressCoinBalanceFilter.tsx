@@ -13,17 +13,12 @@ import NativeTokenIcon from 'ui/shared/NativeTokenIcon';
 export const ALL_ASSETS_FILTER = 'all';
 export const NATIVE_ASSET_FILTER = 'native';
 
-export type AddressCoinBalanceFilterValue = typeof ALL_ASSETS_FILTER | typeof NATIVE_ASSET_FILTER | string;
-
 interface Props {
-  value: AddressCoinBalanceFilterValue;
+  // A token address, or one of the two filters above.
+  value: string;
   tokens: Array<TokenInfo>;
   isLoading?: boolean;
-  onChange: (value: AddressCoinBalanceFilterValue) => void;
-}
-
-export function getCoinBalanceFilterValue(value: unknown): AddressCoinBalanceFilterValue {
-  return typeof value === 'string' && value.length > 0 ? value : ALL_ASSETS_FILTER;
+  onChange: (value: string) => void;
 }
 
 export function getUniqueBalanceTokens(tokenBalances: Array<AddressTokenBalance> | undefined) {
@@ -61,7 +56,7 @@ const AddressCoinBalanceFilter = ({ value, tokens, isLoading, onChange }: Props)
   }, [ tokens ]);
 
   const handleValueChange = React.useCallback(({ value }: { value: Array<string> }) => {
-    onChange(getCoinBalanceFilterValue(value[0]));
+    onChange(value[0] || ALL_ASSETS_FILTER);
   }, [ onChange ]);
 
   return (

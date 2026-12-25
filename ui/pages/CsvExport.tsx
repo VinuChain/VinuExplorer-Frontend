@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import React from 'react';
 
 import { AddressFromToFilterValues } from 'types/api/address';
-import type { CsvExportParams } from 'types/client/address';
+import { HOLDER_CHART_PERIODS, type CsvExportParams } from 'types/client/address';
 
 import config from 'configs/app';
 import type { ResourceName } from 'lib/api/resources';
@@ -90,12 +90,13 @@ const CsvExport = () => {
 
   const addressHash = router.query.address?.toString() || '';
   const exportTypeParam = router.query.type?.toString() || '';
-  const exportTypeKey = isCorrectExportType(exportTypeParam) ? exportTypeParam : null;
-  const isExportTypeEnabled = Boolean(exportTypeKey && (exportTypeKey !== 'epoch-rewards' || chainConfig.features.celo.isEnabled));
-  const exportType = exportTypeKey && isExportTypeEnabled ? EXPORT_TYPES[exportTypeKey] : null;
+  const exportTypeKey = isCorrectExportType(exportTypeParam) && (exportTypeParam !== 'epoch-rewards' || chainConfig.features.celo.isEnabled) ?
+    exportTypeParam :
+    null;
+  const exportType = exportTypeKey && EXPORT_TYPES[exportTypeKey];
   const filterTypeFromQuery = router.query.filterType?.toString() || null;
   const filterValueFromQuery = router.query.filterValue?.toString();
-  const periodFromQuery = router.query.period?.toString() || null;
+  const period = HOLDER_CHART_PERIODS.find((item) => item === router.query.period);
 
   const addressQuery = useApiQuery('general:address', {
     pathParams: { hash: addressHash },
@@ -104,7 +105,7 @@ const CsvExport = () => {
     },
   });
 
-  const isTokenScopedExport = Boolean(exportTypeKey && isExportTypeEnabled && TOKEN_SCOPED_EXPORT_TYPES.has(exportTypeKey));
+  const isTokenScopedExport = Boolean(exportTypeKey && TOKEN_SCOPED_EXPORT_TYPES.has(exportTypeKey));
 
   const tokenQuery = useApiQuery('general:token', {
     pathParams: { hash: addressHash },
@@ -124,7 +125,7 @@ const CsvExport = () => {
   throwOnAbsentParamError(addressHash);
   throwOnAbsentParamError(exportType);
 
-  if (!exportType) {
+  if (!exportTypeKey || !exportType) {
     return null;
   }
 
@@ -152,11 +153,11 @@ const CsvExport = () => {
       <CsvExportForm
         hash={ addressHash }
         resource={ exportType.resource }
-        exportType={ exportTypeKey && isExportTypeEnabled ? exportTypeKey : undefined }
+        exportType={ exportTypeKey }
         filterType={ filterType }
         filterValue={ filterValue }
         fileNameTemplate={ exportType.fileNameTemplate }
-        period={ periodFromQuery }
+        period={ period }
       />
     );
   })();

@@ -18,7 +18,7 @@ function resolve(ref: string): string {
   }
 
   const [ , palette, shade ] = match;
-  const scale = (colors as unknown as Record<string, unknown>)[palette];
+  const scale = (colors as Record<string, unknown>)[palette];
   const value = (scale as Record<string, { value?: unknown } | undefined> | undefined)?.[shade]?.value;
 
   if (typeof value !== 'string' || !HEX.test(value)) {

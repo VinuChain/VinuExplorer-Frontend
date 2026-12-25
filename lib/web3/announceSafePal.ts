@@ -123,18 +123,18 @@ export default function announceSafePal(
       win.removeEventListener('ethereum#initialized', check);
       win.removeEventListener('eip6963:announceProvider', onSelfAnnounce);
     };
-    function check() {
+    const check = () => {
       try {
-        const late = findSafePalProvider(win as AnnounceTarget);
+        const late = findSafePalProvider(win);
         if (late) {
           stop();
-          startAnnouncing(win as AnnounceTarget, late);
+          startAnnouncing(win, late);
         }
       } catch {
         // Runs from a timer or listener, outside the outer try.
         stop();
       }
-    }
+    };
     // A SafePal that announces itself needs nothing from us.
     const onSelfAnnounce = (event: Event) => {
       const info = (event as CustomEvent<{ info?: { name?: string; rdns?: string } }>).detail?.info;

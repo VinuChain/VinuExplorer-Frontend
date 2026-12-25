@@ -166,7 +166,7 @@ const TokenPageContent = () => {
   });
 
   const holdersOrderQuery = getQueryParamString(router.query.order);
-  const holdersOrder: 'asc' | 'desc' = holdersOrderQuery === 'asc' ? 'asc' : 'desc';
+  const holdersOrder = holdersOrderQuery === 'asc' ? 'asc' : 'desc';
 
   const holdersQuery = useQueryWithPages({
     resourceName: 'general:token_holders',

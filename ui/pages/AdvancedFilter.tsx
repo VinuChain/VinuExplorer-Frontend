@@ -92,10 +92,8 @@ const AdvancedFilter = () => {
     () => getColumnsFromQuery(optimisticHidden ?? hiddenColumnsParam),
     [ optimisticHidden, hiddenColumnsParam ],
   );
-  const onColumnsChange = React.useCallback((next: Record<ColumnsIds, boolean>) => {
-    // the checkbox group only reports checked ids; the rest are hidden
-    const full = Object.fromEntries(TABLE_COLUMNS.map((c) => [ c.id, Boolean(next[c.id]) ])) as Record<ColumnsIds, boolean>;
-    const hidden = getHiddenColumnsQuery(full);
+  const onColumnsChange = React.useCallback((next: Partial<Record<ColumnsIds, boolean>>) => {
+    const hidden = getHiddenColumnsQuery(next);
     setOptimisticHidden(hidden ?? '');
     const query = { ...router.query };
     if (hidden) {

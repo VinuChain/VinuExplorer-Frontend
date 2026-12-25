@@ -95,7 +95,7 @@ const AdaptiveTabsList = (props: Props) => {
   const isReady = !isLoading && tabsCut !== undefined;
   // An empty list stays mounted to keep the row's height, but it must not add a gap before the slots.
   // It has no visible triggers with a single tab, or when `tabsCut` is 0.
-  const hasVisibleTriggers = !isReady || (tabs.length > 1 && (tabsCut ?? 0) > 0);
+  const hasVisibleTriggers = !isReady || (tabs.length > 1 && tabsCut > 0);
 
   return (
     // `role="tablist"` may only contain tabs, so the slots and the menu trigger sit outside `TabsList`.

@@ -1,6 +1,7 @@
 import type { AddressFromToFilter } from 'types/api/address';
 
-export type HolderChartPeriod = '24h' | '7d' | '30d' | '90d';
+export const HOLDER_CHART_PERIODS = [ '24h', '7d', '30d', '90d' ] as const;
+export type HolderChartPeriod = typeof HOLDER_CHART_PERIODS[number];
 
 export type CsvExportParams = {
   type: 'transactions' | 'internal-transactions' | 'token-transfers';
@@ -11,18 +12,14 @@ export type CsvExportParams = {
   filterType?: 'topic';
   filterValue?: string;
 } | {
-  type: 'holders';
-  filterType?: undefined;
-  filterValue?: undefined;
-} | {
-  type: 'distribution';
+  type: 'holders' | 'distribution';
   filterType?: undefined;
   filterValue?: undefined;
 } | {
   type: 'holder-chart';
   filterType?: undefined;
   filterValue?: undefined;
-  period?: HolderChartPeriod;
+  period: HolderChartPeriod;
 } | {
   type: 'epoch-rewards';
   filterType?: undefined;

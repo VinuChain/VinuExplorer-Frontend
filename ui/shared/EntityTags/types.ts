@@ -7,3 +7,5 @@ export interface EntityTag extends Pick<AddressMetadataTagFormatted, 'slug' | 'n
   tagType: EntityTagType;
   meta?: AddressMetadataTagFormatted['meta'];
 }
+
+export type TagRenderMode = 'name' | 'category';

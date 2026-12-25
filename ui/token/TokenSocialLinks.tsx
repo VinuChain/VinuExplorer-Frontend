@@ -49,8 +49,6 @@ const TokenSocialLinks = ({ socials, fields, boxSize = 5 }: Props) => {
   return (
     <Flex columnGap={ 2 } alignItems="center">
       { items.map(({ key, label, icon }) => {
-        const href = socials[key] as string;
-
         return (
           <Tooltip key={ key } content={ label }>
             { /* The tooltip is not an accessible name - it is a sibling popup, not
@@ -58,7 +56,7 @@ const TokenSocialLinks = ({ socials, fields, boxSize = 5 }: Props) => {
               * bare href. Name it explicitly. */ }
             <Link
               external
-              href={ href }
+              href={ socials[key] }
               noIcon
               aria-label={ label }
               display="flex"

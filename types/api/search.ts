@@ -100,23 +100,15 @@ export interface SearchResultCluster extends SearchResultAddressData {
 // (the search term matched a curated category name like "Project") and
 // `type: "tag"` for tsvector-only hits on the specific display_name
 // (e.g., "VIR Ecosystem Wallet"). The frontend buckets the two into
-// the Labels vs Public tags categories of the search dropdown; the
-// payload shape is identical so they share one TS interface.
-interface SearchResultTagLikeBase {
+// the Labels vs Public tags categories of the search dropdown.
+export interface SearchResultLabel {
+  type: 'label' | 'tag';
   address_hash: string;
   filecoin_robust_address?: string | null;
   name: string;
   is_smart_contract_verified: boolean;
   url?: string; // not used by the frontend, we build the url ourselves
   metadata?: AddressMetadataTagApi['meta'] | null;
-}
-
-export interface SearchResultLabel extends SearchResultTagLikeBase {
-  type: 'label';
-}
-
-export interface SearchResultTag extends SearchResultTagLikeBase {
-  type: 'tag';
 }
 
 export interface SearchResultBlock {
@@ -128,15 +120,14 @@ export interface SearchResultBlock {
   url?: string; // not used by the frontend, we build the url ourselves
 }
 
-type SearchResultTxHash =
-  { transaction_hash: string; tx_hash?: string } |
-  { transaction_hash?: string; tx_hash: string };
-
-export type SearchResultTx = SearchResultTxHash & {
+// The backend sends one of the two hashes; read it with getSearchResultTxHash.
+export interface SearchResultTx {
   type: 'transaction';
+  transaction_hash?: string;
+  tx_hash?: string;
   timestamp: string;
   url?: string; // not used by the frontend, we build the url ourselves
-};
+}
 
 export interface SearchResultBlob {
   type: 'blob';
@@ -157,7 +148,6 @@ export type SearchResultItem =
   SearchResultBlock |
   SearchResultTx |
   SearchResultLabel |
-  SearchResultTag |
   SearchResultUserOp |
   SearchResultBlob |
   SearchResultDomain |

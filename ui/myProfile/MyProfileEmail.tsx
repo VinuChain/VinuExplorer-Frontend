@@ -144,9 +144,6 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
             name="name"
             placeholder="Name"
             required
-            rules={{
-              maxLength: NAME_MAX_LENGTH,
-            }}
             inputProps={{
               maxLength: NAME_MAX_LENGTH,
             }}
@@ -163,7 +160,7 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
               size="sm"
               variant="outline"
               type="submit"
-              disabled={ formApi.formState.isSubmitting || !hasSaveableChanges || (canLinkEmail && hasDirtyEmail && recaptcha.isInitError) }
+              disabled={ formApi.formState.isSubmitting || !hasSaveableChanges || (hasDirtyEmail && recaptcha.isInitError) }
               loading={ formApi.formState.isSubmitting }
               loadingText="Save changes"
             >

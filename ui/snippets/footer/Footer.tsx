@@ -65,8 +65,8 @@ const Footer = () => {
     },
   ];
 
-  const frontendSha = config.UI.footer.frontendCommit || null;
-  const backendSha = backendVersionData?.backend_version || null;
+  const frontendSha = config.UI.footer.frontendCommit;
+  const backendSha = backendVersionData?.backend_version;
 
   const fetch = useFetch();
 

@@ -41,13 +41,13 @@ import SearchResultEntityTag from './SearchResultEntityTag';
 
 interface Props {
   data: SearchResultItem | SearchResultAppItem;
-  index: number;
+  rank: number;
   searchTerm: string;
   isLoading?: boolean;
   addressFormat?: AddressFormat;
 }
 
-const SearchResultTableItem = ({ data, index, searchTerm, isLoading, addressFormat }: Props) => {
+const SearchResultTableItem = ({ data, rank, searchTerm, isLoading, addressFormat }: Props) => {
 
   const handleLinkClick = React.useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
     saveToRecentKeywords(searchTerm);
@@ -492,7 +492,7 @@ const SearchResultTableItem = ({ data, index, searchTerm, isLoading, addressForm
     <TableRow>
       <TableCell width="56px" fontSize="sm" color="text.secondary" verticalAlign="middle">
         <Skeleton loading={ isLoading } display="inline-block">
-          <span>{ index }</span>
+          <span>{ rank }</span>
         </Skeleton>
       </TableCell>
       { content }

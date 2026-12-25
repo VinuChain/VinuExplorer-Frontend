@@ -21,9 +21,7 @@ import AddressCoinBalanceChart from './coinBalance/AddressCoinBalanceChart';
 import AddressCoinBalanceFilter, {
   ALL_ASSETS_FILTER,
   NATIVE_ASSET_FILTER,
-  getCoinBalanceFilterValue,
   getUniqueBalanceTokens,
-  type AddressCoinBalanceFilterValue,
 } from './coinBalance/AddressCoinBalanceFilter';
 import AddressCoinBalanceHistory from './coinBalance/AddressCoinBalanceHistory';
 
@@ -44,7 +42,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
   const addressHash = getQueryParamString(router.query.hash);
-  const tokenFilter = getCoinBalanceFilterValue(getQueryParamString(router.query.token_contract_address_hash));
+  const tokenFilter = getQueryParamString(router.query.token_contract_address_hash) || ALL_ASSETS_FILTER;
   const filters = React.useMemo(
     () => tokenFilter === ALL_ASSETS_FILTER ? undefined : { token_contract_address_hash: tokenFilter },
     [ tokenFilter ],
@@ -93,7 +91,7 @@ const AddressCoinBalance = ({ shouldRender = true, isQueryEnabled = true, native
   const isTokenMissing = isTokenFilter && !selectedToken;
   const tokens = React.useMemo(() => pastToken ? [ ...heldTokens, pastToken ] : heldTokens, [ heldTokens, pastToken ]);
 
-  const handleTokenFilterChange = React.useCallback((nextValue: AddressCoinBalanceFilterValue) => {
+  const handleTokenFilterChange = React.useCallback((nextValue: string) => {
     onFilterChange(nextValue === ALL_ASSETS_FILTER ? {} : { token_contract_address_hash: nextValue });
   }, [ onFilterChange ]);
 

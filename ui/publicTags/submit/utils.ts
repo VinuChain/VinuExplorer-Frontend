@@ -49,11 +49,11 @@ export function convertFormDataToRequestsBody(data: FormFields): Array<SubmitReq
 export function convertUpdateFormDataToRequestBody(data: FormFields, target: PublicTagUpdateTarget): SubmitRequestBody {
   const tag = data.tags[0];
   const visualMeta = {
-    bgColor: tag?.bgColor,
-    textColor: tag?.textColor,
-    tagUrl: tag?.url,
-    tagIcon: tag?.iconUrl,
-    tooltipDescription: tag?.tooltipDescription,
+    bgColor: tag.bgColor,
+    textColor: tag.textColor,
+    tagUrl: tag.url,
+    tagIcon: tag.iconUrl,
+    tooltipDescription: tag.tooltipDescription,
   };
 
   return {
@@ -168,13 +168,10 @@ export function getFormDefaultValues(
     requesterEmail: matchingRetry?.requesterEmail || getQueryParamString(query?.requesterEmail) || userInfo?.email || undefined,
     companyName: matchingRetry?.companyName ?? getQueryParamString(query?.companyName),
     companyWebsite: matchingRetry?.companyWebsite ?? getQueryParamString(query?.companyWebsite),
-    // 'generic' is the first item in the curated Category Label
-    // dropdown (PublicTagsSubmitFieldTagType.ALLOWED_CATEGORY_TYPES) —
-    // any name-tag default would be rejected at validation since
-    // 'name' is no longer offered to submitters.
+    // 'generic' is the first category in the dropdown. An update neither shows nor sends the type.
     tags: [ {
       name: updateTarget?.label ?? '',
-      type: [ updateTarget ? 'name' as const : 'generic' as const ],
+      type: [ 'generic' as const ],
       url: matchingRetry?.meta.tagUrl,
       iconUrl: matchingRetry?.meta.tagIcon,
       bgColor: matchingRetry?.meta.bgColor,

@@ -21,7 +21,7 @@ const TxFeeRefundBadge = ({ tx, isLoading, compact, ...rest }: Props) => {
     return null;
   }
 
-  const grossFee = BigNumber(tx.fee?.value || 0);
+  const grossFee = BigNumber(tx.fee.value || 0);
   const isFullyFeeless = refund.gte(grossFee);
 
   const label = isFullyFeeless ? 'Gas-Free' : 'Quota-Subsidized';

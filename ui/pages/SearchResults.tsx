@@ -333,7 +333,7 @@ const SearchResultsPageContent = () => {
             <SearchResultListItem
               key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank + '_' + index }
               data={ row.item }
-              index={ row.rank }
+              rank={ row.rank }
               searchTerm={ debouncedSearchTerm }
               isLoading={ isLoading }
               addressFormat={ settingsContext?.addressFormat }
@@ -393,7 +393,7 @@ const SearchResultsPageContent = () => {
                 <SearchResultTableItem
                   key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank + '_' + index }
                   data={ row.item }
-                  index={ row.rank }
+                  rank={ row.rank }
                   searchTerm={ debouncedSearchTerm }
                   isLoading={ isLoading }
                   addressFormat={ settingsContext?.addressFormat }

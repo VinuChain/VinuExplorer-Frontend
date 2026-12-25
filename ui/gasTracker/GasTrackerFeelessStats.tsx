@@ -26,7 +26,7 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
   }
 
   const nativeSymbol = config.chain.currency.symbol;
-  const hasRefunds = totalFeeRefunded != null && BigNumber(totalFeeRefunded).gt(0);
+  const refunded = BigNumber(totalFeeRefunded ?? 0);
 
   const items: Array<StatItem> = [];
 
@@ -35,7 +35,7 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
       id: 'feeless-transactions',
       label: 'Feeless transactions',
       // Backend rounds to 2 dp, so 0 means "< 0.005%", not "none" - say so when refunds exist.
-      value: feelessTxPercentage < 0.005 && hasRefunds ?
+      value: feelessTxPercentage < 0.005 && refunded.gt(0) ?
         '<0.01%' :
         `${ feelessTxPercentage.toLocaleString(undefined, { maximumFractionDigits: 2 }) }%`,
       hint: 'All-time share of transactions that received a full or partial Payback refund.',
@@ -47,7 +47,7 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
       id: 'total-refunded',
       label: 'Total refunded',
       value: formatBnValue({
-        value: BigNumber(totalFeeRefunded).div(WEI),
+        value: refunded.div(WEI),
         accuracy: 2,
         postfix: nativeSymbol ? ` ${ nativeSymbol }` : undefined,
       }),

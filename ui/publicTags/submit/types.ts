@@ -1,6 +1,7 @@
 import type { AddressMetadataTagType } from 'types/api/addressMetadata';
+import type { PublicTagApplicationMeta } from 'types/api/publicTagSubmissions';
 
-export type OwnershipStatement = 'owner' | 'not_owner';
+export type OwnershipStatement = NonNullable<PublicTagApplicationMeta['ownerStatement']>;
 
 export interface FormFields {
   requesterName: string;

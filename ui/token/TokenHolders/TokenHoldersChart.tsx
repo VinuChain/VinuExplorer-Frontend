@@ -1,26 +1,26 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
 import React, { useCallback } from 'react';
 
+import { HOLDER_CHART_PERIODS, type HolderChartPeriod } from 'types/client/address';
+
 import useApiQuery from 'lib/api/useApiQuery';
 import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
 import { Button } from 'toolkit/chakra/button';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import DataFetchAlert from 'ui/shared/DataFetchAlert';
 
-const CHART_PERIODS = [ '24h', '7d', '30d', '90d' ] as const;
-export type ChartPeriod = typeof CHART_PERIODS[number];
-export const DEFAULT_CHART_PERIOD: ChartPeriod = '30d';
+export const DEFAULT_CHART_PERIOD: HolderChartPeriod = '30d';
 
 interface Props {
   hash: string;
-  period: ChartPeriod;
-  onChangePeriod: (period: ChartPeriod) => void;
+  period: HolderChartPeriod;
+  onChangePeriod: (period: HolderChartPeriod) => void;
 }
 
 interface PeriodButtonProps {
-  period: ChartPeriod;
+  period: HolderChartPeriod;
   isActive: boolean;
-  onSelect: (period: ChartPeriod) => void;
+  onSelect: (period: HolderChartPeriod) => void;
 }
 
 const PeriodButton = ({ period, isActive, onSelect }: PeriodButtonProps) => {
@@ -49,7 +49,7 @@ const TokenHoldersChart = ({ hash, period, onChangePeriod }: Props) => {
   return (
     <Box>
       <Flex gap={ 2 } mb={ 3 }>
-        { CHART_PERIODS.map((p) => (
+        { HOLDER_CHART_PERIODS.map((p) => (
           <PeriodButton key={ p } period={ p } isActive={ period === p } onSelect={ onChangePeriod }/>
         )) }
       </Flex>

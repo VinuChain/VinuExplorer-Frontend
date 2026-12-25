@@ -2,6 +2,7 @@ import { Box, Flex } from '@chakra-ui/react';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import type { TokenInfo } from 'types/api/token';
+import type { HolderChartPeriod } from 'types/client/address';
 
 import useAddressesMetadata from 'lib/address/useAddressesMetadata';
 import getItemIndex from 'lib/getItemIndex';
@@ -15,7 +16,6 @@ import DataListDisplay from 'ui/shared/DataListDisplay';
 import Pagination from 'ui/shared/pagination/Pagination';
 import type { QueryWithPagesResult } from 'ui/shared/pagination/useQueryWithPages';
 
-import type { ChartPeriod } from './TokenHoldersChart';
 import TokenHoldersChart, { DEFAULT_CHART_PERIOD } from './TokenHoldersChart';
 import TokenHoldersConcentration from './TokenHoldersConcentration';
 import TokenHoldersDistribution from './TokenHoldersDistribution';
@@ -46,7 +46,7 @@ const TokenHolders = ({ holdersQuery, token, pageSize, isTokenInstance, shouldRe
   const isMounted = useIsMounted();
   const [ activeChartTab, setActiveChartTab ] = useState<AnalyticsTab>('chart');
   // Shared with the CSV-export link so the download covers the period on screen.
-  const [ chartPeriod, setChartPeriod ] = useState<ChartPeriod>(DEFAULT_CHART_PERIOD);
+  const [ chartPeriod, setChartPeriod ] = useState<HolderChartPeriod>(DEFAULT_CHART_PERIOD);
 
   const handleSelectChartTab = useCallback(() => setActiveChartTab('chart'), []);
   const handleSelectDistributionTab = useCallback(() => setActiveChartTab('distribution'), []);
@@ -91,12 +91,11 @@ const TokenHolders = ({ holdersQuery, token, pageSize, isTokenInstance, shouldRe
     </ActionBar>
   );
 
-  const pageNumber = holdersQuery.pagination.page ?? 1;
   // 0-based offset to the first row on this page. Derived from the
   // resource's fixed `pageSize`, NOT from `enrichedItems.length` — using the
   // item count breaks ranks on the last (short) page (e.g. 5 items on page 3
   // would otherwise restart numbering from 11 instead of 101).
-  const pageStartIndex = getItemIndex(0, pageNumber, pageSize) - 1;
+  const pageStartIndex = getItemIndex(0, holdersQuery.pagination.page, pageSize) - 1;
   const loadedCount = pageStartIndex + (enrichedItems?.length ?? 0);
 
   const content = enrichedItems && token && listToken ? (

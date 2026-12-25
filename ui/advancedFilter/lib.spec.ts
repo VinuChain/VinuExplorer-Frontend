@@ -37,7 +37,7 @@ describe('withDefaultAddressRelation', () => {
 
 describe('column settings in the URL', () => {
   it('shows every column when the parameter is absent', () => {
-    expect(Object.values(getColumnsFromQuery(undefined)).every(Boolean)).toBe(true);
+    expect(Object.values(getColumnsFromQuery('')).every(Boolean)).toBe(true);
   });
 
   it('hides the listed columns and ignores unknown ids', () => {
@@ -50,6 +50,6 @@ describe('column settings in the URL', () => {
 
   it('round-trips and omits the parameter when nothing is hidden', () => {
     expect(getHiddenColumnsQuery(getColumnsFromQuery('fee,method'))).toBe('method,fee');
-    expect(getHiddenColumnsQuery(getColumnsFromQuery(undefined))).toBeUndefined();
+    expect(getHiddenColumnsQuery(getColumnsFromQuery(''))).toBeUndefined();
   });
 });

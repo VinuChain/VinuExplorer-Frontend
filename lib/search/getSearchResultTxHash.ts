@@ -1,8 +1,5 @@
-type SearchResultTxLike = {
-  transaction_hash?: string | null;
-  tx_hash?: string | null;
-};
+import type { SearchResultTx } from 'types/api/search';
 
-export default function getSearchResultTxHash(tx: SearchResultTxLike) {
+export default function getSearchResultTxHash(tx: Pick<SearchResultTx, 'transaction_hash' | 'tx_hash'>) {
   return tx.transaction_hash || tx.tx_hash || '';
 }

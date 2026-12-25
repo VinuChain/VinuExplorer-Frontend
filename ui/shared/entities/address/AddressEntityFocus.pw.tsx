@@ -132,6 +132,20 @@ test.describe('a proxy contract', () => {
     await expect(getTooltip(page)).toContainText(`Implementation (${ IMPLEMENTATION_NAME })`);
   });
 
+  test('without a tooltip stays without it', async({ render, page }) => {
+    await render(<Box pt={ `${ SPACE_ABOVE }px` }><AddressEntity address={ addressMock.contract } noTooltip/></Box>);
+
+    await getLink(page, IMPLEMENTATION_NAME).hover();
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeHidden();
+
+    await page.mouse.move(1000, 600);
+    await page.keyboard.press('Tab');
+    await expect(getLink(page, IMPLEMENTATION_NAME)).toBeFocused();
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeHidden();
+  });
+
   test('a press inside the tooltip keeps it open', async({ render, page }) => {
     await render(<Box pt={ `${ SPACE_ABOVE }px` }><AddressEntity address={ addressMock.contract }/></Box>);
 

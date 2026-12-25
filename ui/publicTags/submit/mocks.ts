@@ -43,8 +43,6 @@ export const tag3 = {
   },
 };
 
-import { PUBLIC_TAG_APPLICATION_ROW } from 'stubs/publicTagSubmissions';
-
 export const allSuccessResponses: Array<FormSubmitResultItem> = [
   address1,
   address2,
@@ -59,7 +57,6 @@ export const allSuccessResponses: Array<FormSubmitResultItem> = [
       ...tag,
       address,
     },
-    submission: PUBLIC_TAG_APPLICATION_ROW,
   }))))
   .flat();
 
@@ -68,7 +65,6 @@ export const mixedResponses: Array<FormSubmitResultItem> = [
   {
     status: 'ok' as const,
     payload: { address: address1, ...tag1, ...baseFields },
-    submission: PUBLIC_TAG_APPLICATION_ROW,
   },
   {
     status: 'error' as const,
@@ -105,6 +101,5 @@ export const mixedResponses: Array<FormSubmitResultItem> = [
   {
     status: 'ok' as const,
     payload: { address: address3, ...tag3, ...baseFields },
-    submission: PUBLIC_TAG_APPLICATION_ROW,
   },
 ];

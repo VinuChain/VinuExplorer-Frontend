@@ -15,7 +15,7 @@ interface Props {
   items: Array<PublicTagApplicationRow>;
   top: number;
   isLoading?: boolean;
-  onEdit?: (item: PublicTagApplicationRow) => void;
+  onEdit: (item: PublicTagApplicationRow) => void;
 }
 
 const PublicTagApplicationsTable = ({ items, top, isLoading, onEdit }: Props) => {
@@ -28,7 +28,7 @@ const PublicTagApplicationsTable = ({ items, top, isLoading, onEdit }: Props) =>
           <TableColumnHeader>Type</TableColumnHeader>
           <TableColumnHeader>Status</TableColumnHeader>
           <TableColumnHeader>Submitted</TableColumnHeader>
-          { onEdit && <TableColumnHeader/> }
+          <TableColumnHeader/>
         </TableRow>
       </TableHeaderSticky>
       <TableBody>
@@ -48,12 +48,12 @@ const PublicTagApplicationsTable = ({ items, top, isLoading, onEdit }: Props) =>
 interface ItemProps {
   item: PublicTagApplicationRow;
   isLoading?: boolean;
-  onEdit?: (item: PublicTagApplicationRow) => void;
+  onEdit: (item: PublicTagApplicationRow) => void;
 }
 
 const PublicTagApplicationsTableItem = ({ item, isLoading, onEdit }: ItemProps) => {
   const handleEdit = React.useCallback(() => {
-    onEdit?.(item);
+    onEdit(item);
   }, [ item, onEdit ]);
 
   return (
@@ -89,13 +89,11 @@ const PublicTagApplicationsTableItem = ({ item, isLoading, onEdit }: ItemProps) 
           color="text.secondary"
         />
       </TableCell>
-      { onEdit && (
-        <TableCell verticalAlign="middle">
-          { !isLoading && isPublicTagApplicationEditable(item) && (
-            <button type="button" onClick={ handleEdit } style={{ cursor: 'pointer', textDecoration: 'underline' }}>Edit</button>
-          ) }
-        </TableCell>
-      ) }
+      <TableCell verticalAlign="middle">
+        { !isLoading && isPublicTagApplicationEditable(item) && (
+          <button type="button" onClick={ handleEdit } style={{ cursor: 'pointer', textDecoration: 'underline' }}>Edit</button>
+        ) }
+      </TableCell>
     </TableRow>
   );
 };

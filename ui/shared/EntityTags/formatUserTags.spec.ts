@@ -35,8 +35,6 @@ describe('formatUserTags', () => {
         label: 'VIR Ecosystem Wallet',
         display_name: 'VIR Ecosystem Wallet',
         address_hash: '0x0',
-        tag_type: 'information',
-        meta: { tagIcon: 'http://example/icon.png', textColor: '#46b0fe' },
       } ],
     });
 

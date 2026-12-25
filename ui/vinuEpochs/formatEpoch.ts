@@ -3,7 +3,7 @@ import BigNumber from 'bignumber.js';
 const WEI = new BigNumber(10).pow(18);
 
 // Wei amounts exceed what a JS number holds exactly, so they stay strings until BigNumber divides them.
-export function formatVc(wei: string, decimals = 2): string {
+export function formatVc(wei: string, decimals: number): string {
   const value = new BigNumber(wei);
 
   if (!value.isFinite()) {

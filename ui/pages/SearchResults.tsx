@@ -112,10 +112,6 @@ function getSearchResultTextValue(item: SearchResultItem | SearchResultAppItem, 
       if (field === 'result' || field === 'details') return getSearchResultTxHash(item);
       return getTimestampValue(item.timestamp);
     }
-    case 'zetaChainCCTX': {
-      if (field === 'result' || field === 'details') return item.cctx.index;
-      return Number(item.cctx.last_update_timestamp || 0);
-    }
     case 'tac_operation': {
       if (field === 'result') return item.tac_operation.operation_id;
       if (field === 'details') return item.tac_operation.type;

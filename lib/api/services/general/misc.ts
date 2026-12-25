@@ -33,7 +33,7 @@ import type {
   ValidatorsZilliqaResponse,
   ValidatorZilliqa,
 } from 'types/api/validators';
-import type { VinuEpoch, VinuEpochsResponse } from 'types/api/vinuEpochs';
+import type { VinuEpochsResponse } from 'types/api/vinuEpochs';
 import type { WithdrawalsResponse, WithdrawalsCounters } from 'types/api/withdrawals';
 import type {
   ZkEvmL2TxnBatchesItem,
@@ -202,10 +202,6 @@ export const GENERAL_API_MISC_RESOURCES = {
     filterFields: [],
     paginated: true,
   },
-  vinu_epoch: {
-    path: '/api/v2/vinu/epochs/:number',
-    pathParams: [ 'number' as const ],
-  },
   epochs_celo: {
     path: '/api/v2/celo/epochs',
     filterFields: [],
@@ -308,7 +304,6 @@ R extends 'general:validators_blackfort_counters' ? ValidatorsBlackfortCountersR
 R extends 'general:validators_zilliqa' ? ValidatorsZilliqaResponse :
 R extends 'general:validator_zilliqa' ? ValidatorZilliqa :
 R extends 'general:vinu_epochs' ? VinuEpochsResponse :
-R extends 'general:vinu_epoch' ? VinuEpoch :
 R extends 'general:epochs_celo' ? CeloEpochListResponse :
 R extends 'general:epoch_celo' ? CeloEpochDetails :
 R extends 'general:epoch_celo_election_rewards' ? CeloEpochElectionRewardDetailsResponse :

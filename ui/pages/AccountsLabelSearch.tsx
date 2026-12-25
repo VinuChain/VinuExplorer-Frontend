@@ -77,16 +77,14 @@ function resolveDisplayName({
 }
 
 function getTokenLabelStub(tagType: string, tagName: string, slug: string) {
-  const label = tagName || slug || 'Meme';
-
   return {
     ...TOKEN_INFO_ERC_20,
     metadata: {
       tags: [
         {
-          tagType: (tagType || 'meme') as AddressMetadataTagType,
-          name: label,
-          slug: slug || tagType || 'meme',
+          tagType: tagType as AddressMetadataTagType,
+          name: tagName || slug,
+          slug,
           ordinal: 0,
           meta: null,
         },
@@ -270,7 +268,6 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
       tag_type: tagType,
     },
     options: {
-      enabled: Boolean(tagType),
       placeholderData: generateListStub<'general:tokens_metadata_search'>(
         tokenLabelStub,
         50,
@@ -324,7 +321,7 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     </>
   ) : null;
 
-  const label = resolveDisplayName({ isCategoryBrowse, tagName, slug, tagType }) || 'Meme';
+  const label = resolveDisplayName({ isCategoryBrowse, tagName, slug, tagType });
   const labelTagFromResults = data?.items
     .flatMap((item) => getTokenLabelTags(item))
     .find((tag) =>
@@ -333,8 +330,8 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
       tag.meta,
     );
   const labelTag: TEntityTag = {
-    tagType: (tagType || 'meme') as EntityTagType,
-    slug: slug || 'meme',
+    tagType: tagType as EntityTagType,
+    slug,
     name: label,
     ordinal: 0,
     meta: labelTagFromResults?.meta,

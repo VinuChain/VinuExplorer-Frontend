@@ -74,7 +74,7 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
           <form onSubmit={ formApi.handleSubmit(onSubmit) }>
             <DialogBody>
               { error && (
-                <Box role="alert" aria-live="assertive" color="red.500" mb={ 2 }>
+                <Box role="alert" color="text.error" mb={ 2 }>
                   { error }
                 </Box>
               ) }

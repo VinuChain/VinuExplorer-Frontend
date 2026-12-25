@@ -17,10 +17,8 @@ interface Props {
 type SocialEntry = {
   key: keyof TokenSocials;
   label: string;
-} & (
-  | { icon: IconName } |
-  { icon: null }
-);
+  icon: IconName;
+};
 
 const SOCIAL_CONFIG: Array<SocialEntry> = [
   { key: 'website', label: 'Website', icon: 'globe' },
@@ -52,14 +50,6 @@ const TokenSocialLinks = ({ socials, fields, boxSize = 5 }: Props) => {
     <Flex columnGap={ 2 } alignItems="center">
       { items.map(({ key, label, icon }) => {
         const href = socials[key] as string;
-
-        if (icon === null) {
-          return (
-            <Link key={ key } external href={ href } noIcon textStyle="sm" flexShrink={ 0 }>
-              { label }
-            </Link>
-          );
-        }
 
         return (
           <Tooltip key={ key } content={ label }>

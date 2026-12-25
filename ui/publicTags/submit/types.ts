@@ -1,5 +1,4 @@
 import type { AddressMetadataTagType } from 'types/api/addressMetadata';
-import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
 export type OwnershipStatement = 'owner' | 'not_owner';
 
@@ -35,7 +34,7 @@ export interface SubmitRequestBody {
   address: string;
   name: string;
   tagType?: AddressMetadataTagType;
-  submissionType?: 'create' | 'update';
+  submissionType?: 'update';
   description?: string;
   meta: {
     bgColor?: string;
@@ -51,7 +50,7 @@ export interface SubmitRequestBody {
 }
 
 export type FormSubmitResultItem =
-  { status: 'ok'; payload: SubmitRequestBody; submission: PublicTagApplicationRow } |
+  { status: 'ok'; payload: SubmitRequestBody } |
   { status: 'error'; payload: SubmitRequestBody; error: string };
 
 export type FormSubmitResult = Array<FormSubmitResultItem>;
@@ -63,7 +62,7 @@ export interface FormSubmitResultGrouped {
   requesterEmail: string;
   companyName?: string;
   companyWebsite?: string;
-  submissionType?: 'create' | 'update';
+  submissionType?: 'update';
   items: Array<FormSubmitResultItemGrouped>;
 }
 

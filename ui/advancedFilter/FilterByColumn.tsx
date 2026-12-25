@@ -5,7 +5,7 @@ import type { AdvancedFilterParams, AdvancedFiltersSearchParams } from 'types/ap
 import type { ColumnsIds } from 'ui/advancedFilter/constants';
 import TableColumnFilterWrapper from 'ui/shared/filters/TableColumnFilterWrapper';
 
-import { getAdvancedFilterTokenAddressHash, isNativeToken, NATIVE_TOKEN, normalizeAdvancedFilterToken } from './constants';
+import { NATIVE_TOKEN } from './constants';
 import type { AddressFilterMode } from './filters/AddressFilter';
 import AddressFilter from './filters/AddressFilter';
 import AddressRelationFilter from './filters/AddressRelationFilter';
@@ -130,22 +130,16 @@ const FilterByColumn = ({ column, filters, columnName, handleFilterChange, searc
 
       const value = tokens ?
         Object.entries(tokens).flatMap(([ address, token ]) => {
-          const normalizedToken = normalizeAdvancedFilterToken({
-            ...token,
-            address_hash: token.address_hash || address,
-          });
-          if (isNativeToken(normalizedToken)) {
+          const addressHash = token.address_hash || address;
+          if (addressHash.toLowerCase() === NATIVE_TOKEN.address_hash) {
             return [];
           }
 
-          const addressHash = getAdvancedFilterTokenAddressHash(normalizedToken);
-          const mode = filters.token_contract_address_hashes_to_include?.find(i => i.toLowerCase() === address.toLowerCase()) ?
+          const hashes = [ address.toLowerCase(), addressHash.toLowerCase() ];
+          const mode = filters.token_contract_address_hashes_to_include?.some(i => hashes.includes(i.toLowerCase())) ?
             'include' as AssetFilterMode :
             'exclude' as AssetFilterMode;
-          const normalizedMode = filters.token_contract_address_hashes_to_include?.find(i => i.toLowerCase() === addressHash.toLowerCase()) ?
-            'include' as AssetFilterMode :
-            mode;
-          return ({ token: normalizedToken, mode: normalizedMode });
+          return ({ token: { ...token, address_hash: addressHash }, mode });
         }) : [];
       if (filters.token_contract_address_hashes_to_include?.includes('native')) {
         value.unshift({ token: NATIVE_TOKEN, mode: 'include' });

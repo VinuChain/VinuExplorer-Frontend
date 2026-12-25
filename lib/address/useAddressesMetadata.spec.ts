@@ -91,7 +91,8 @@ describe('useAddressesMetadata', () => {
     apiFetch.mockRejectedValue({ status: 429, statusText: 'Too many requests' });
     const { result } = renderLookup([ '0xabc' ]);
 
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(apiFetch).toHaveBeenCalledTimes(1);
     expect(result.current.getMetadata('0xabc')).toBeUndefined();
   });
 });

@@ -137,10 +137,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
             headers: { 'recaptcha-v2-response': token },
           },
         })
-        .then((result) => {
-          const submission = result as PublicTagApplicationRow;
-          return { status: 'ok' as const, payload: body, submission };
-        })
+        .then(() => ({ status: 'ok' as const, payload: body }))
         .catch((error: unknown) => {
           const errorObj = getErrorObj(error);
           const messageFromPayload = getErrorObjPayload<{ message?: string }>(errorObj)?.message;

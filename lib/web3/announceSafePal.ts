@@ -117,18 +117,13 @@ export default function announceSafePal(
       return;
     }
 
-    let done = false;
     let tries = 0;
     const stop = () => {
-      done = true;
       clearInterval(pollId);
       win.removeEventListener('ethereum#initialized', check);
       win.removeEventListener('eip6963:announceProvider', onSelfAnnounce);
     };
     function check() {
-      if (done) {
-        return;
-      }
       try {
         const late = findSafePalProvider(win as AnnounceTarget);
         if (late) {
@@ -150,7 +145,7 @@ export default function announceSafePal(
     const pollId = setInterval(() => {
       tries += 1;
       check();
-      if (!done && tries >= LATE_INJECTION_MAX_TRIES) {
+      if (tries >= LATE_INJECTION_MAX_TRIES) {
         stop();
       }
     }, LATE_INJECTION_POLL_MS);

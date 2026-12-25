@@ -68,7 +68,7 @@ const Icon = (props: IconProps) => {
     </Box>
   );
 
-  const safeAltName = sanitizeAttributeText(props.clusterName, 64);
+  const safeAltName = sanitizeAttributeText(props.clusterName);
   const profileImageElement = (
     <Image
       width={ styles.boxSize }
@@ -144,7 +144,7 @@ type ContentProps = Omit<EntityBase.ContentBaseProps, 'text'> & Pick<EntityProps
 
 const Content = chakra((props: ContentProps) => {
   const shouldShowTrailingSlash = !props.clusterName.includes('/');
-  const { display: safeName } = safeDisplayName(props.clusterName, 64);
+  const safeName = safeDisplayName(props.clusterName);
   const displayName = shouldShowTrailingSlash ? `${ safeName }/` : safeName;
 
   return (

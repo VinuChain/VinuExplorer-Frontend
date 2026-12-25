@@ -39,7 +39,6 @@ export const GENERAL_API_TOKEN_RESOURCES = {
   token_holders_chart: {
     path: '/api/v2/tokens/:hash/holders/chart',
     pathParams: [ 'hash' as const ],
-    filterFields: [ 'period' as const ],
   },
   token_csv_export_distribution: {
     path: '/api/v2/tokens/:hash/holders/distribution/csv',
@@ -48,7 +47,6 @@ export const GENERAL_API_TOKEN_RESOURCES = {
   token_csv_export_holder_chart: {
     path: '/api/v2/tokens/:hash/holders/chart/csv',
     pathParams: [ 'hash' as const ],
-    filterFields: [ 'period' as const ],
   },
   token_transfers: {
     path: '/api/v2/tokens/:hash/transfers',

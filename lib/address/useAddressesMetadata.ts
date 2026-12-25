@@ -17,9 +17,5 @@ export default function useAddressesMetadata(addresses: Array<string>, isEnabled
     [ query.data ],
   );
 
-  return {
-    getMetadata,
-    isLoading: query.isLoading,
-    isError: query.isError,
-  };
+  return { getMetadata };
 }

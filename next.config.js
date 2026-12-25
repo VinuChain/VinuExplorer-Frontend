@@ -36,9 +36,7 @@ const moduleExports = {
   redirects,
   headers,
   output: 'standalone',
-  // Exception to the note above: this is only read at build time. Off by default;
-  // set it to 'true' for a build whose browser code you need to debug.
-  productionBrowserSourceMaps: process.env.NEXT_PUBLIC_ENABLE_BROWSER_SOURCEMAPS === 'true',
+  productionBrowserSourceMaps: false,
   serverExternalPackages: ["@opentelemetry/sdk-node", "@opentelemetry/auto-instrumentations-node"],
   experimental: {
     staleTimes: {

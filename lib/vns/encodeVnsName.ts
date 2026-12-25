@@ -7,6 +7,6 @@
  * the name breaks the URL.
  */
 export function encodeVnsName(name: string): string {
-  if (!name) return '';
-  return encodeURIComponent(name);
+  // Names come from the API, and a missing one must not turn into a link to "undefined".
+  return encodeURIComponent(name || '');
 }

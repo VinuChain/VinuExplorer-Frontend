@@ -7,7 +7,7 @@ import { Button } from 'toolkit/chakra/button';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import DataFetchAlert from 'ui/shared/DataFetchAlert';
 
-export const CHART_PERIODS = [ '24h', '7d', '30d', '90d' ] as const;
+const CHART_PERIODS = [ '24h', '7d', '30d', '90d' ] as const;
 export type ChartPeriod = typeof CHART_PERIODS[number];
 export const DEFAULT_CHART_PERIOD: ChartPeriod = '30d';
 

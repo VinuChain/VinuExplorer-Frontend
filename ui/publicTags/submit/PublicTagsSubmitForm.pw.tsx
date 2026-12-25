@@ -9,28 +9,10 @@ import PublicTagsSubmitForm from './PublicTagsSubmitForm';
 
 const onSubmitResult = () => {};
 const EXPECT_TIMEOUT = 15_000;
-const RECAPTCHA_INIT_ERROR = 'This feature is not available due to a reCAPTCHA initialization error';
 
 test.setTimeout(30_000);
 
-test('base view +@mobile', async({ page, render }) => {
-  await page.evaluate((message) => {
-    const hideWarning = () => {
-      Array.from(document.querySelectorAll('body *')).forEach((element) => {
-        const hasMessage = element.textContent?.includes(message);
-        const childHasMessage = Array.from(element.children).some((child) => child.textContent?.includes(message));
-        if (hasMessage && !childHasMessage) {
-          const alertRoot = element.closest<HTMLElement>('[role="alert"], [data-part="root"]');
-          const fallbackRoot = element.parentElement?.parentElement;
-          (alertRoot ?? fallbackRoot ?? element as HTMLElement).style.display = 'none';
-        }
-      });
-    };
-
-    hideWarning();
-    new MutationObserver(hideWarning).observe(document.body, { childList: true, subtree: true });
-  }, RECAPTCHA_INIT_ERROR);
-
+test('base view +@mobile', async({ render }) => {
   const component = await render(
     <PublicTagsSubmitForm config={ configMock } onSubmitResult={ onSubmitResult } userInfo={ useInfoMock }/>,
   );

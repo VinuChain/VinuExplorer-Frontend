@@ -16,7 +16,6 @@ export interface FormFieldRadioProps<
 > extends Pick<FormFieldPropsBase<FormFields>, 'rules' | 'controllerProps'>,
   RadioGroupProps {
   name: Name;
-  required?: FormFieldPropsBase<FormFields, Name>['required'];
   options: Array<{ value: ExcludeUndefined<FormFields[Name]>; label: string }>;
   itemProps?: RadioProps;
 }
@@ -30,7 +29,6 @@ const FormFieldRadioContent = <
   itemProps,
   onValueChange,
   disabled,
-  required,
   rules,
   controllerProps,
   ...rest
@@ -39,7 +37,7 @@ const FormFieldRadioContent = <
   const { field, fieldState, formState } = useController<FormFields, typeof name>({
     control,
     name,
-    rules: { ...rules, required: required ?? rules?.required },
+    rules,
     ...controllerProps,
   });
 

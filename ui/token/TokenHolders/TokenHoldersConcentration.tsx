@@ -37,7 +37,7 @@ const Tile = ({ label, value, tooltip, isLoading }: TileProps) => {
       </Skeleton>
     </Box>
   );
-  return tooltip ? <Tooltip content={ tooltip } interactive={ false }>{ body }</Tooltip> : body;
+  return tooltip ? <Tooltip content={ tooltip }>{ body }</Tooltip> : body;
 };
 
 const TokenHoldersConcentration = ({ hash }: Props) => {

@@ -20,10 +20,8 @@ type StatItem = {
 };
 
 const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoading }: Props) => {
-  const hasFeelessTxPercentage = feelessTxPercentage != null;
-  const hasTotalFeeRefunded = totalFeeRefunded != null;
-
-  if (!isLoading && !hasFeelessTxPercentage && !hasTotalFeeRefunded) {
+  // The placeholder data has both figures, so there is something to show while loading.
+  if (feelessTxPercentage == null && totalFeeRefunded == null) {
     return null;
   }
 
@@ -32,24 +30,24 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
 
   const items: Array<StatItem> = [];
 
-  if (hasFeelessTxPercentage || isLoading) {
+  if (feelessTxPercentage != null) {
     items.push({
       id: 'feeless-transactions',
       label: 'Feeless transactions',
       // Backend rounds to 2 dp, so 0 means "< 0.005%", not "none" - say so when refunds exist.
-      value: hasFeelessTxPercentage && feelessTxPercentage < 0.005 && hasRefunds ?
+      value: feelessTxPercentage < 0.005 && hasRefunds ?
         '<0.01%' :
-        `${ (feelessTxPercentage ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 }) }%`,
+        `${ feelessTxPercentage.toLocaleString(undefined, { maximumFractionDigits: 2 }) }%`,
       hint: 'All-time share of transactions that received a full or partial Payback refund.',
     });
   }
 
-  if (hasTotalFeeRefunded || isLoading) {
+  if (totalFeeRefunded != null) {
     items.push({
       id: 'total-refunded',
       label: 'Total refunded',
       value: formatBnValue({
-        value: BigNumber(totalFeeRefunded ?? 0).div(WEI),
+        value: BigNumber(totalFeeRefunded).div(WEI),
         accuracy: 2,
         postfix: nativeSymbol ? ` ${ nativeSymbol }` : undefined,
       }),
@@ -57,14 +55,12 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
     });
   }
 
-  if (hasFeelessTxPercentage || hasTotalFeeRefunded || isLoading) {
-    items.push({
-      id: 'net-fee-model',
-      label: 'Net fee model',
-      value: 'Payback quota',
-      hint: 'Payback can refund all or part of the gross gas fee, so transactions can be Gas-Free or Quota-Subsidized.',
-    });
-  }
+  items.push({
+    id: 'net-fee-model',
+    label: 'Net fee model',
+    value: 'Payback quota',
+    hint: 'Payback can refund all or part of the gross gas fee, so transactions can be Gas-Free or Quota-Subsidized.',
+  });
 
   return (
     <Grid

@@ -109,10 +109,7 @@ const SearchBarMobile = ({ isHeroBanner, onGoToSearchResults }: Props) => {
             left={ 0 }
             right={ 0 }
             bottom={ 0 }
-            p={ 0 }
-            border={ 0 }
             borderRadius="base"
-            bg="transparent"
             _focusVisible={{
               outline: '2px solid',
               outlineColor: 'input.border.focus',

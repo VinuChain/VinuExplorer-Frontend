@@ -11,78 +11,32 @@ const RLO = String.fromCharCode(0x202E); // RIGHT-TO-LEFT OVERRIDE
 const ZWSP = String.fromCharCode(0x200B); // ZERO WIDTH SPACE
 
 describe('safeDisplayName', () => {
-  it('returns plain ASCII names unchanged with no warning', () => {
-    const result = safeDisplayName('vitalik.vinu');
-    expect(result.display).toBe('vitalik.vinu');
-    expect(result.warning).toBeNull();
-    expect(result.isTruncated).toBe(false);
+  it.each([
+    [ 'keeps a plain ASCII name', 'vitalik.vinu', 'vitalik.vinu' ],
+    [ 'keeps a single label', 'cluster-name', 'cluster-name' ],
+    [ 'keeps sub-clusters', 'parent/child', 'parent/child' ],
+    [ 'accepts an empty name', '', '' ],
+    [ 'encodes a label with non-ASCII characters', 'm\u00FCnchen.vinu', 'xn--mnchen-3ya.vinu' ],
+    [ 'leaves the other labels as they are', 'vitalik.m\u00FCnchen', 'vitalik.xn--mnchen-3ya' ],
+    [ 'strips bidi controls', 'vitalik' + RLO + '.vinu', 'vitalik.vinu' ],
+    [ 'strips zero-width characters', 'vitalik' + ZWSP + '.vinu', 'vitalik.vinu' ],
+  ])('%s', (_, name, expected) => {
+    expect(safeDisplayName(name)).toBe(expected);
   });
 
-  it('returns empty string for empty input without throwing', () => {
-    const result = safeDisplayName('');
-    expect(result.display).toBe('');
-    expect(result.warning).toBeNull();
+  it('encodes a label that mixes Latin and Cyrillic letters', () => {
+    expect(safeDisplayName('vit' + CYR_A + 'lik.vinu').startsWith('xn--')).toBe(true);
   });
 
-  it('Punycode-encodes labels containing non-ASCII characters', () => {
-    // "muenchen" with u-umlaut -> "xn--mnchen-3ya"
-    const result = safeDisplayName('m\u00FCnchen.vinu');
-    expect(result.display).toBe('xn--mnchen-3ya.vinu');
-    expect(result.warning).toBe('punycode');
+  it('shows a name missing from the API response as blank', () => {
+    const missing = undefined as unknown as string;
+    expect(safeDisplayName(missing)).toBe('');
+    expect(sanitizeAttributeText(missing)).toBe('');
   });
 
-  it('flags Latin/Cyrillic homoglyph mixes as mixed-script', () => {
-    // Build 'vit<U+0430>lik.vinu' at runtime; the literal is excluded
-    // from source so no-cyrillic-string does not fire.
-    const result = safeDisplayName('vit' + CYR_A + 'lik.vinu');
-    expect(result.warning).toBe('mixed-script');
-    // displayed form must encode the mixed label
-    expect(result.display.startsWith('xn--')).toBe(true);
-  });
-
-  it('flags names containing RTL/bidi-override controls', () => {
-    // U+202E RIGHT-TO-LEFT OVERRIDE inside an otherwise-ASCII name.
-    const result = safeDisplayName('vitalik' + RLO + '.vinu');
-    expect(result.warning).toBe('rtl-override');
-    // The control char itself is stripped from display.
-    expect(result.display.includes(RLO)).toBe(false);
-  });
-
-  it('strips zero-width chars from display without producing a warning by itself', () => {
-    const result = safeDisplayName('vitalik' + ZWSP + '.vinu');
-    expect(result.display).toBe('vitalik.vinu');
-  });
-
-  it('truncates very long names with ellipsis and sets isTruncated', () => {
-    const long = 'a'.repeat(120) + '.vinu';
-    const result = safeDisplayName(long);
-    expect(result.isTruncated).toBe(true);
-    expect(result.display.endsWith('\u2026')).toBe(true);
-    expect(result.display.length).toBeLessThanOrEqual(33);
-  });
-
-  it('respects an explicit maxLen', () => {
-    const result = safeDisplayName('abcdefghij.vinu', 5);
-    expect(result.display).toBe('abcde\u2026');
-    expect(result.isTruncated).toBe(true);
-  });
-
-  it('returns a punycode-and-ascii hybrid when only one label is non-ASCII', () => {
-    const result = safeDisplayName('vitalik.m\u00FCnchen');
-    expect(result.display).toBe('vitalik.xn--mnchen-3ya');
-    expect(result.warning).toBe('punycode');
-  });
-
-  it('handles a single label (no dots)', () => {
-    const result = safeDisplayName('cluster-name');
-    expect(result.display).toBe('cluster-name');
-    expect(result.warning).toBeNull();
-  });
-
-  it('keeps slash-delimited sub-clusters intact', () => {
-    const result = safeDisplayName('parent/child');
-    expect(result.display).toBe('parent/child');
-    expect(result.warning).toBeNull();
+  it('truncates long names with an ellipsis', () => {
+    expect(safeDisplayName('a'.repeat(120) + '.vinu')).toBe('a'.repeat(64) + '\u2026');
+    expect(safeDisplayName('abcdefghij.vinu', 5)).toBe('abcde\u2026');
   });
 });
 

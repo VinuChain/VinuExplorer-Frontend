@@ -157,7 +157,6 @@ export interface AddressCoinBalanceHistoryItem {
   delta: string;
   token?: TokenInfo | null;
   token_id?: string | null;
-  token_type?: TokenType | 'native' | null;
   transaction_hash: string | null;
   value: string;
 }

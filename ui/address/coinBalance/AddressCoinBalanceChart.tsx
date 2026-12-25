@@ -1,7 +1,6 @@
 import BigNumber from 'bignumber.js';
 import React from 'react';
 
-import type { AddressCoinBalanceHistoryChart } from 'types/api/address';
 import type { TokenInfo } from 'types/api/token';
 
 import config from 'configs/app';
@@ -33,9 +32,6 @@ const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isTokenPendi
       return [];
     }
 
-    const items: AddressCoinBalanceHistoryChart['items'] = Array.isArray(data) ?
-      data as AddressCoinBalanceHistoryChart['items'] :
-      data.items;
     const decimals = token ? Number(token.decimals ?? 0) : config.chain.currency.decimals;
     const units = token?.symbol || currencyUnits.ether;
 
@@ -43,7 +39,7 @@ const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isTokenPendi
       {
         id: 'balance',
         name: 'Value',
-        items: items.map(({ date, value }) => ({
+        items: data.items.map(({ date, value }) => ({
           date: new Date(date),
           value: BigNumber(value).div(BigNumber(10).pow(decimals)).toNumber(),
         })),
@@ -61,7 +57,7 @@ const AddressCoinBalanceChart = ({ addressHash, tokenFilter, token, isTokenPendi
       charts={ charts }
       isLoading={ isPending || Boolean(isTokenPending) }
       h="300px"
-      emptyText={ !Array.isArray(data) && data?.days ? `Insufficient data for the past ${ data.days } days` : undefined }
+      emptyText={ data?.days ? `Insufficient data for the past ${ data.days } days` : undefined }
     />
   );
 };

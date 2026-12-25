@@ -42,10 +42,7 @@ type Props = {
   isLoading?: boolean;
 };
 
-const isVerifiedAsset = (token: TokenInfo) => (
-  token.address_hash === NATIVE_TOKEN.address_hash ||
-  Boolean(token.is_in_registry || token.is_verified_via_admin_panel)
-);
+const isVerifiedAsset = (token: TokenInfo) => Boolean(token.is_in_registry || token.is_verified_via_admin_panel);
 
 const AssetFilter = ({ value = [], handleFilterChange }: Props) => {
   const [ currentValue, setCurrentValue ] = React.useState<Value>([ ...value ]);

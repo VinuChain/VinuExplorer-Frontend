@@ -65,7 +65,6 @@ const AddressCoinBalanceTableItem = (props: Props) => {
   ) : (
     <NativeCoinValue
       amount={ props.value }
-      asset={ ticker }
       exchangeRate={ props.nativeExchangeRate }
       loading={ props.isLoading }
       color="text.secondary"

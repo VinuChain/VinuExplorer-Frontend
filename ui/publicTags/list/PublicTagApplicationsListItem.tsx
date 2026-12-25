@@ -15,12 +15,12 @@ import { getPublicTagApplicationTypeLabel, isPublicTagApplicationEditable } from
 interface Props {
   item: PublicTagApplicationRow;
   isLoading?: boolean;
-  onEdit?: (item: PublicTagApplicationRow) => void;
+  onEdit: (item: PublicTagApplicationRow) => void;
 }
 
 const PublicTagApplicationsListItem = ({ item, isLoading, onEdit }: Props) => {
   const handleEdit = React.useCallback(() => {
-    onEdit?.(item);
+    onEdit(item);
   }, [ item, onEdit ]);
 
   return (
@@ -67,9 +67,9 @@ const PublicTagApplicationsListItem = ({ item, isLoading, onEdit }: Props) => {
         />
       </ListItemMobileGrid.Value>
 
-      { onEdit && !isLoading && isPublicTagApplicationEditable(item) && (
+      { !isLoading && isPublicTagApplicationEditable(item) && (
         <>
-          <ListItemMobileGrid.Label isLoading={ isLoading }>&nbsp;</ListItemMobileGrid.Label>
+          <ListItemMobileGrid.Label>&nbsp;</ListItemMobileGrid.Label>
           <ListItemMobileGrid.Value>
             <Button variant="link" size="sm" onClick={ handleEdit }>Edit</Button>
           </ListItemMobileGrid.Value>

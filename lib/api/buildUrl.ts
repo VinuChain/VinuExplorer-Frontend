@@ -9,24 +9,10 @@ import getResourceParams from './getResourceParams';
 import isNeedProxy from './isNeedProxy';
 import type { ResourceName, ResourcePathParams } from './resources';
 
-function getOrigin(url: string | undefined) {
-  if (!url) {
-    return;
-  }
-
+function getOrigin(url: string) {
   try {
     return new URL(url).origin;
   } catch {}
-}
-
-function getAppBaseUrl() {
-  if (config.app.baseUrl) {
-    return config.app.baseUrl;
-  }
-
-  if (typeof window !== 'undefined') {
-    return window.location.origin;
-  }
 }
 
 export function shouldProxyResource(apiEndpoint: string, resource: ApiResource, noProxy?: boolean): boolean {
@@ -42,7 +28,7 @@ export function shouldProxyResource(apiEndpoint: string, resource: ApiResource, 
     return false;
   }
 
-  const appOrigin = getOrigin(getAppBaseUrl());
+  const appOrigin = getOrigin(config.app.baseUrl);
   const apiOrigin = getOrigin(apiEndpoint);
 
   return Boolean(appOrigin && apiOrigin && appOrigin !== apiOrigin);
@@ -57,7 +43,7 @@ export default function buildUrl<R extends ResourceName>(
 ): string {
   const { api, resource } = getResourceParams(resourceFullName, chain);
   const shouldProxy = shouldProxyResource(api.endpoint, resource, noProxy);
-  const baseUrl = shouldProxy ? getAppBaseUrl() : api.endpoint;
+  const baseUrl = shouldProxy ? config.app.baseUrl : api.endpoint;
   const basePath = api.basePath ?? '';
   const path = shouldProxy ? '/node-api/proxy' + basePath + resource.path : basePath + resource.path;
   const url = new URL(compile(path)(pathParams), baseUrl);

@@ -29,4 +29,8 @@ describe('encodeVnsName', () => {
   it('returns empty string for empty input', () => {
     expect(encodeVnsName('')).toBe('');
   });
+
+  it('returns an empty string for a name missing from the API response', () => {
+    expect(encodeVnsName(undefined as unknown as string)).toBe('');
+  });
 });

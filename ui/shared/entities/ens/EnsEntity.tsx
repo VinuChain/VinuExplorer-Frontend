@@ -110,11 +110,10 @@ const Icon = (props: IconProps) => {
 type ContentProps = Omit<EntityBase.ContentBaseProps, 'text'> & Pick<EntityProps, 'domain'>;
 
 const Content = chakra((props: ContentProps) => {
-  const { display: safeName } = safeDisplayName(props.domain, 64);
   return (
     <EntityBase.Content
       { ...props }
-      text={ safeName }
+      text={ safeDisplayName(props.domain) }
       truncation="tail"
     />
   );

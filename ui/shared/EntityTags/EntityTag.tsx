@@ -124,8 +124,6 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
           href={ updateHref }
           aria-label={ `Request an update to ${ data.name }` }
           color="icon.secondary"
-          display="inline-flex"
-          alignItems="center"
           justifyContent="center"
           flexShrink={ 0 }
           boxSize={ 11 }

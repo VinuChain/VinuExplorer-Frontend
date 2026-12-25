@@ -18,7 +18,6 @@ import PublicTagApplicationEditModal from './PublicTagApplicationEditModal';
 import PublicTagApplicationsListItem from './PublicTagApplicationsListItem';
 import PublicTagApplicationsStatusFilter from './PublicTagApplicationsStatusFilter';
 import PublicTagApplicationsTable from './PublicTagApplicationsTable';
-import { isPublicTagApplicationEditable } from './utils';
 
 const parseStatusParam = (s: string): PublicTagApplicationStatus | undefined => {
   return s === 'pending' || s === 'processing' || s === 'approved' || s === 'rejected' ? s : undefined;
@@ -64,21 +63,11 @@ const PublicTagApplicationsList = () => {
     refetch();
   }, [ refetch ]);
 
-  const handleEdit = React.useCallback((item: PublicTagApplicationRow) => {
-    if (isPublicTagApplicationEditable(item)) {
-      setEditItem(item);
-    }
-  }, []);
-
-  const handleEditModalClose = React.useCallback(() => {
-    setEditItem(null);
-  }, []);
-
   const handleEditOpenChange = React.useCallback(({ open }: { open: boolean }) => {
     if (!open) {
-      handleEditModalClose();
+      setEditItem(null);
     }
-  }, [ handleEditModalClose ]);
+  }, []);
 
   const content = data?.items ? (
     <>
@@ -88,7 +77,7 @@ const PublicTagApplicationsList = () => {
             key={ String(item.id) + (isPlaceholderData ? index : '') }
             item={ item }
             isLoading={ isPlaceholderData }
-            onEdit={ handleEdit }
+            onEdit={ setEditItem }
           />
         )) }
       </Box>
@@ -97,7 +86,7 @@ const PublicTagApplicationsList = () => {
           items={ data.items }
           top={ pagination.isVisible ? ACTION_BAR_HEIGHT_DESKTOP : 0 }
           isLoading={ isPlaceholderData }
-          onEdit={ handleEdit }
+          onEdit={ setEditItem }
         />
       </Box>
     </>
@@ -142,7 +131,7 @@ const PublicTagApplicationsList = () => {
       { editItem && (
         <PublicTagApplicationEditModal
           item={ editItem }
-          open={ Boolean(editItem) }
+          open
           onOpenChange={ handleEditOpenChange }
         />
       ) }

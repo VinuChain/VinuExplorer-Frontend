@@ -11,6 +11,11 @@ test.use({ viewport: { width: 300, height: 200 } });
 
 const POSITIONER = '.chakra-tooltip__positioner';
 
+// the pointer starts at 0,0 or where the last spec left it, which can be over the component under test
+test.beforeEach(async({ page }) => {
+  await page.mouse.move(-1, -1);
+});
+
 test('opens on the first hover', async({ render, page }) => {
   await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
   await expect(page.locator(POSITIONER)).toHaveCount(0);
@@ -39,6 +44,14 @@ test('first click on the trigger reaches its handler once', async({ render, page
   await expect(page.getByText('clicks: 1')).toBeVisible();
 });
 
+test('disableOnMobile tooltip stays closed on hover on mobile', async({ render, page }) => {
+  await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
+
+  await page.getByText('trigger').hover();
+  await page.waitForTimeout(400);
+  await expect(page.locator(POSITIONER)).toHaveCount(0);
+});
+
 test('disabled tooltip never mounts', async({ render, page }) => {
   await render(<Tooltip content="tip text" disabled><button>trigger</button></Tooltip>);
 
@@ -62,10 +75,9 @@ test.describe('touch', () => {
     await expect(page.getByText('tip text')).toBeVisible();
   });
 
-  test('disableOnMobile tooltip stays closed on hover and tap', async({ render, page }) => {
+  test('disableOnMobile tooltip stays closed on tap', async({ render, page }) => {
     await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
 
-    await page.getByText('trigger').hover();
     await page.getByText('trigger').tap();
     await page.waitForTimeout(400);
     await expect(page.locator(POSITIONER)).toHaveCount(0);

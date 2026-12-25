@@ -61,6 +61,26 @@ test.describe('touch', () => {
     await page.getByText('trigger').tap();
     await expect(page.getByText('tip text')).toBeVisible();
   });
+
+  test('disableOnMobile tooltip stays closed on hover and tap', async({ render, page }) => {
+    await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
+
+    await page.getByText('trigger').hover();
+    await page.getByText('trigger').tap();
+    await page.waitForTimeout(400);
+    await expect(page.locator(POSITIONER)).toHaveCount(0);
+  });
+});
+
+// dispatchEvent leaves no hover, so only the click can open the tooltip here
+test('a click without hover opens the tooltip on mobile', async({ render, page }) => {
+  await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
+
+  // the first render uses the desktop value of the breakpoint, so a click may come too early to count
+  await expect(async() => {
+    await page.getByText('trigger').dispatchEvent('click');
+    await expect(page.getByText('tip text')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 5_000 });
 });
 
 test('controlled tooltip starting closed opens when the caller opens it', async({ render, page }) => {
@@ -94,12 +114,18 @@ test('skeleton row keeps its box, loading and idle', async({ render, page }) => 
   expect(idle).toEqual({ ...idle, width: 100, height: 20 });
 });
 
-test('tooltip inside a loading skeleton stays unmounted', async({ render, page }) => {
+test('tooltip inside a loading skeleton stays closed when the pointer is over it', async({ render, page }) => {
   await render(
     <Skeleton loading w="100px" h="20px">
       <Tooltip content="tip text"><span>cell</span></Tooltip>
     </Skeleton>,
   );
+
+  // move by coordinates: hover() would wait for the hidden cell to accept pointer events
+  const box = await page.getByText('cell').boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 5);
+  await page.waitForTimeout(400);
   await expect(page.locator(POSITIONER)).toHaveCount(0);
 });
 
@@ -152,7 +178,7 @@ test.describe('desktop viewport', () => {
 
   // a click is a tap only on mobile, so on desktop it does not force-open the tooltip
   test('a click without hover does not force-open the tooltip on desktop', async({ render, page }) => {
-    await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
+    await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
 
     await page.getByText('trigger').dispatchEvent('click');
     await page.waitForTimeout(600);

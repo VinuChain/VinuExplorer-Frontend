@@ -174,7 +174,9 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
 
   const handleClick = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
     childProps.onClick?.(event);
-    event.stopPropagation();
+    // a click on a link follows it, so the link has to get the click; anywhere else a clickable parent, such as a row, must not get it
+    const isLinkClick = isInLink(event.currentTarget);
+    !isLinkClick && event.stopPropagation();
     // a press can move the focus to the text, which opens the tooltip just before the click,
     // so what counts is the state when the press began; a click from the keyboard has no press
     const isKeyboard = event.detail === 0;
@@ -184,7 +186,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     }
     const wasOpen = isKeyboard ? open : wasOpenOnPressRef.current;
     const openedBy = isKeyboard ? 'other' : 'hover';
-    wasOpen ? onClose() : checkAndOpen(isTap ? 'tap' : openedBy);
+    isLinkClick || wasOpen ? onClose() : checkAndOpen(isTap ? 'tap' : openedBy);
   }, [ childProps, open, onClose, checkAndOpen ]);
 
   const handleFocus = React.useCallback((event: React.FocusEvent<HTMLElement>) => {

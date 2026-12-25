@@ -5,14 +5,7 @@ import fetchFactory from 'nextjs/utils/fetchProxy';
 
 import appConfig from 'configs/app';
 import multichainConfig from 'configs/multichain';
-
-function toOrigin(endpoint: string | undefined) {
-  try {
-    return endpoint ? new URL(endpoint).origin : undefined;
-  } catch {
-    return;
-  }
-}
+import getOrigin from 'lib/api/getOrigin';
 
 // SSRF guard: the target host comes from the caller-controlled "x-endpoint" header (or a protocol-relative path),
 // so the proxy only forwards to origins that are present in the server-side config
@@ -20,7 +13,7 @@ export function getAllowedOrigins(): Set<string> {
   const apis = [ appConfig.apis, ...(multichainConfig()?.chains ?? []).map((chain) => chain.app_config.apis) ];
   const origins = apis
     .flatMap((item) => Object.values(item))
-    .map((api) => toOrigin(api?.endpoint))
+    .map((api) => getOrigin(api?.endpoint))
     .filter((origin): origin is string => Boolean(origin));
 
   return new Set(origins);

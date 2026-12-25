@@ -10,7 +10,13 @@ interface Props {
   onChange: (value: PublicTagApplicationStatus | undefined) => void;
 }
 
-const STATUSES: Array<{ label: string; value: PublicTagApplicationStatus }> = [
+interface StatusOption {
+  label: string;
+  value: PublicTagApplicationStatus | undefined;
+}
+
+const STATUSES: Array<StatusOption> = [
+  { label: 'All', value: undefined },
   { label: 'Pending', value: 'pending' },
   { label: 'Applying', value: 'processing' },
   { label: 'Approved', value: 'approved' },
@@ -18,7 +24,7 @@ const STATUSES: Array<{ label: string; value: PublicTagApplicationStatus }> = [
 ];
 
 interface StatusButtonProps {
-  status: { label: string; value: PublicTagApplicationStatus };
+  status: StatusOption;
   activeValue?: PublicTagApplicationStatus;
   onChange: (value: PublicTagApplicationStatus | undefined) => void;
 }
@@ -38,20 +44,10 @@ const StatusButton = ({ status, activeValue, onChange }: StatusButtonProps) => {
 };
 
 const PublicTagApplicationsStatusFilter = ({ value, onChange }: Props) => {
-  const handleAll = React.useCallback(() => onChange(undefined), [ onChange ]);
-
   return (
     <HStack gap={ 2 } flexWrap="wrap">
-      <Button
-        size="sm"
-        variant={ value === undefined ? 'solid' : 'outline' }
-        onClick={ handleAll }
-        aria-pressed={ value === undefined }
-      >
-        All
-      </Button>
       { STATUSES.map((s) => (
-        <StatusButton key={ s.value } status={ s } activeValue={ value } onChange={ onChange }/>
+        <StatusButton key={ s.label } status={ s } activeValue={ value } onChange={ onChange }/>
       )) }
     </HStack>
   );

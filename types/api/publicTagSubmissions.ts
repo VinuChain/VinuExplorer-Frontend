@@ -16,6 +16,7 @@ export interface PublicTagApplicationMeta {
   // submitter on their own My Requests view; stripped before public
   // read. See Meta.sanitize/1.
   ownerStatement?: 'owner' | 'not_owner';
+  // How the submitter found the address, for the moderators.
   addressSource?: string;
 }
 

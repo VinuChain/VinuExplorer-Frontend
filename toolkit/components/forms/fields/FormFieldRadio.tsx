@@ -1,4 +1,3 @@
-import { chakra } from '@chakra-ui/react';
 import React from 'react';
 import type { FieldValues, Path } from 'react-hook-form';
 import { useController, useFormContext } from 'react-hook-form';
@@ -8,6 +7,7 @@ import type { ExcludeUndefined } from 'types/utils';
 
 import type { RadioGroupProps, RadioProps } from '../../../chakra/radio';
 import { Radio, RadioGroup } from '../../../chakra/radio';
+import { FormFieldError } from '../components/FormFieldError';
 import { getFormFieldErrorText } from '../utils/getFormFieldErrorText';
 
 export interface FormFieldRadioProps<
@@ -49,6 +49,8 @@ const FormFieldRadioContent = <
     [ field, onValueChange ],
   );
 
+  const errorText = getFormFieldErrorText(fieldState.error);
+
   return (
     <>
       <RadioGroup
@@ -71,11 +73,7 @@ const FormFieldRadioContent = <
           </Radio>
         )) }
       </RadioGroup>
-      { fieldState.error && (
-        <chakra.div color="text.error" textStyle="sm" mt={ 1 }>
-          { getFormFieldErrorText(fieldState.error) }
-        </chakra.div>
-      ) }
+      { errorText && <FormFieldError message={ errorText }/> }
     </>
   );
 };

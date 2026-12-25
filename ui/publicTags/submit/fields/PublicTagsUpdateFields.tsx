@@ -8,12 +8,8 @@ import { FormFieldColor } from 'toolkit/components/forms/fields/FormFieldColor';
 import { FormFieldText } from 'toolkit/components/forms/fields/FormFieldText';
 import { FormFieldUrl } from 'toolkit/components/forms/fields/FormFieldUrl';
 
+import { CIRCLE_BG_COLOR_DEFAULT } from './PublicTagsSubmitFieldTag';
 import PublicTagsSubmitFieldTagIcon from './PublicTagsSubmitFieldTagIcon';
-
-const CIRCLE_BG_COLOR_DEFAULT = {
-  bgColor: { _light: 'gray.100', _dark: 'gray.700' },
-  textColor: { _light: 'blackAlpha.800', _dark: 'whiteAlpha.800' },
-};
 
 interface Props {
   target: PublicTagUpdateTarget;

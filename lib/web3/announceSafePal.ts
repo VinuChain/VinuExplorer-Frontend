@@ -110,46 +110,47 @@ export default function announceSafePal(
   if (!win) {
     return;
   }
-  try {
-    const provider = findSafePalProvider(win);
-    if (provider) {
-      startAnnouncing(win, provider);
-      return;
-    }
 
-    let tries = 0;
-    const stop = () => {
-      clearInterval(pollId);
-      win.removeEventListener('ethereum#initialized', check);
-      win.removeEventListener('eip6963:announceProvider', onSelfAnnounce);
-    };
-    const check = () => {
-      try {
-        const late = findSafePalProvider(win);
-        if (late) {
-          stop();
-          startAnnouncing(win, late);
-        }
-      } catch {
-        // Runs from a timer or listener, outside the outer try.
-        stop();
-      }
-    };
-    // A SafePal that announces itself needs nothing from us.
-    const onSelfAnnounce = (event: Event) => {
-      const info = (event as CustomEvent<{ info?: { name?: string; rdns?: string } }>).detail?.info;
-      if (/safepal/i.test(`${ info?.name ?? '' } ${ info?.rdns ?? '' }`)) {
-        stop();
-      }
-    };
-    const pollId = setInterval(() => {
-      tries += 1;
-      check();
-      if (tries >= LATE_INJECTION_MAX_TRIES) {
-        stop();
-      }
-    }, LATE_INJECTION_POLL_MS);
-    win.addEventListener('ethereum#initialized', check);
-    win.addEventListener('eip6963:announceProvider', onSelfAnnounce);
-  } catch {}
+  // Returns whether to stop looking.
+  const announceIfFound = () => {
+    try {
+      const provider = findSafePalProvider(win);
+      provider && startAnnouncing(win, provider);
+      return Boolean(provider);
+    } catch {
+      return true;
+    }
+  };
+
+  if (announceIfFound()) {
+    return;
+  }
+
+  let tries = 0;
+  const stop = () => {
+    clearInterval(pollId);
+    win.removeEventListener('ethereum#initialized', check);
+    win.removeEventListener('eip6963:announceProvider', onSelfAnnounce);
+  };
+  const check = () => {
+    if (announceIfFound()) {
+      stop();
+    }
+  };
+  // A SafePal that announces itself needs nothing from us.
+  const onSelfAnnounce = (event: Event) => {
+    const info = (event as CustomEvent<{ info?: { name?: string; rdns?: string } }>).detail?.info;
+    if (/safepal/i.test(`${ info?.name ?? '' } ${ info?.rdns ?? '' }`)) {
+      stop();
+    }
+  };
+  const pollId = setInterval(() => {
+    tries += 1;
+    check();
+    if (tries >= LATE_INJECTION_MAX_TRIES) {
+      stop();
+    }
+  }, LATE_INJECTION_POLL_MS);
+  win.addEventListener('ethereum#initialized', check);
+  win.addEventListener('eip6963:announceProvider', onSelfAnnounce);
 }

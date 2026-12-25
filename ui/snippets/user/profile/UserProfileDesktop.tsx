@@ -10,7 +10,7 @@ import useAccount from 'lib/web3/useAccount';
 import { PopoverBody, PopoverContent, PopoverRoot, PopoverTrigger } from 'toolkit/chakra/popover';
 import { useDisclosure } from 'toolkit/hooks/useDisclosure';
 import AuthModal from 'ui/snippets/auth/AuthModal';
-import { redirectToAuthProvider } from 'ui/snippets/auth/redirectToAuthProvider';
+import useAuthModalDisclosure from 'ui/snippets/auth/useAuthModalDisclosure';
 import useProfileQuery from 'ui/snippets/auth/useProfileQuery';
 
 import UserProfileButton from './UserProfileButton';
@@ -30,7 +30,7 @@ const UserProfileDesktop = ({ buttonSize, buttonVariant = 'header' }: Props) => 
   const [ authInitialScreen, setAuthInitialScreen ] = React.useState<Screen>(initialScreen);
   const router = useRouter();
 
-  const authModal = useDisclosure();
+  const authModal = useAuthModalDisclosure();
   const profileMenu = useDisclosure();
 
   const profileQuery = useProfileQuery();
@@ -47,34 +47,20 @@ const UserProfileDesktop = ({ buttonSize, buttonVariant = 'header' }: Props) => 
       setAuthInitialScreen({ type: 'connect_wallet', loginToRewards: true });
     }
 
-    if (redirectToAuthProvider(router.asPath)) {
-      return;
-    }
-
     authModal.onOpen();
-  }, [ profileQuery.data, router.asPath, router.pathname, authModal, profileMenu, web3Address ]);
+  }, [ profileQuery.data, router.pathname, authModal, profileMenu, web3Address ]);
 
   const handleAddEmailClick = React.useCallback(() => {
-    if (redirectToAuthProvider(router.asPath)) {
-      profileMenu.onClose();
-      return;
-    }
-
     setAuthInitialScreen({ type: 'email', isAuth: true });
     authModal.onOpen();
     profileMenu.onClose();
-  }, [ authModal, profileMenu, router.asPath ]);
+  }, [ authModal, profileMenu ]);
 
   const handleAddAddressClick = React.useCallback(() => {
-    if (redirectToAuthProvider(router.asPath)) {
-      profileMenu.onClose();
-      return;
-    }
-
     setAuthInitialScreen({ type: 'connect_wallet', isAuth: true, loginToRewards: true });
     authModal.onOpen();
     profileMenu.onClose();
-  }, [ authModal, profileMenu, router.asPath ]);
+  }, [ authModal, profileMenu ]);
 
   const handleAuthModalClose = React.useCallback(() => {
     setAuthInitialScreen(initialScreen);
@@ -82,14 +68,9 @@ const UserProfileDesktop = ({ buttonSize, buttonVariant = 'header' }: Props) => 
   }, [ authModal ]);
 
   const handleLoginClick = React.useCallback(() => {
-    if (redirectToAuthProvider(router.asPath)) {
-      profileMenu.onClose();
-      return;
-    }
-
     authModal.onOpen();
     profileMenu.onClose();
-  }, [ authModal, profileMenu, router.asPath ]);
+  }, [ authModal, profileMenu ]);
 
   const handleProfileMenuOpenChange = React.useCallback(({ open }: { open: boolean }) => {
     !open && profileMenu.onOpenChange({ open });

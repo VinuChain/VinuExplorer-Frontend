@@ -5,15 +5,10 @@ import type { ExternalChainExtended } from 'types/externalChains';
 
 import config from 'configs/app';
 
+import getOrigin from './getOrigin';
 import getResourceParams from './getResourceParams';
 import isNeedProxy from './isNeedProxy';
 import type { ResourceName, ResourcePathParams } from './resources';
-
-function getOrigin(url: string) {
-  try {
-    return new URL(url).origin;
-  } catch {}
-}
 
 export function shouldProxyResource(apiEndpoint: string, resource: ApiResource, noProxy?: boolean): boolean {
   if (noProxy) {

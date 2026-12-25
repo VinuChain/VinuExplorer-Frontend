@@ -22,39 +22,36 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
   const { colorPalette, label } = STATUS_VARIANTS[status];
   const badge = <Badge colorPalette={ colorPalette }>{ label }</Badge>;
 
-  if (status === 'rejected' && reason) {
-    return (
-      <Tooltip content={ reason }>
-        <Box
-          as="span"
-          tabIndex={ 0 }
-          role="note"
-          aria-label={ `Rejected: ${ reason }` }
-          display="inline-block"
-        >
-          { badge }
-        </Box>
-      </Tooltip>
-    );
+  const note = (() => {
+    if (status === 'rejected' && reason) {
+      return { tooltip: reason, ariaLabel: `Rejected: ${ reason }` };
+    }
+
+    if (status === 'processing') {
+      return {
+        tooltip: 'This approved request is being applied. It cannot be edited while processing.',
+        ariaLabel: 'Applying: approved changes are being applied',
+      };
+    }
+  })();
+
+  if (!note) {
+    return badge;
   }
 
-  if (status === 'processing') {
-    return (
-      <Tooltip content="This approved request is being applied. It cannot be edited while processing.">
-        <Box
-          as="span"
-          tabIndex={ 0 }
-          role="note"
-          aria-label="Applying: approved changes are being applied"
-          display="inline-block"
-        >
-          { badge }
-        </Box>
-      </Tooltip>
-    );
-  }
-
-  return badge;
+  return (
+    <Tooltip content={ note.tooltip }>
+      <Box
+        as="span"
+        tabIndex={ 0 }
+        role="note"
+        aria-label={ note.ariaLabel }
+        display="inline-block"
+      >
+        { badge }
+      </Box>
+    </Tooltip>
+  );
 };
 
 export default React.memo(PublicTagApplicationStatusBadge);

@@ -21,8 +21,6 @@ import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 
 import CsvExportFormField from './CsvExportFormField';
 
-const NO_DATE_RANGE_EXPORT_TYPES = new Set<CsvExportParams['type']>([ 'holders', 'distribution', 'holder-chart' ]);
-
 interface Props {
   hash: string;
   resource: ResourceName;
@@ -30,11 +28,11 @@ interface Props {
   filterValue?: CsvExportParams['filterValue'] | null;
   fileNameTemplate: string;
   exportType: CsvExportParams['type'];
+  hasDateRange: boolean;
   period?: HolderChartPeriod;
 }
 
-const CsvExportForm = ({ hash, resource, filterType, filterValue, fileNameTemplate, exportType, period }: Props) => {
-  const hasDateRange = !NO_DATE_RANGE_EXPORT_TYPES.has(exportType);
+const CsvExportForm = ({ hash, resource, filterType, filterValue, fileNameTemplate, exportType, hasDateRange, period }: Props) => {
   const formApi = useForm<FormFields>({
     mode: 'onBlur',
     defaultValues: {

@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js';
 
-const WEI = new BigNumber(10).pow(18);
+import { WEI } from 'ui/shared/value/utils';
 
 // Wei amounts exceed what a JS number holds exactly, so they stay strings until BigNumber divides them.
 export function formatVc(wei: string, decimals: number): string {

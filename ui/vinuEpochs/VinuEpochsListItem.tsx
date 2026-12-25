@@ -3,6 +3,7 @@ import React from 'react';
 
 import type { VinuEpoch } from 'types/api/vinuEpochs';
 
+import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
 import TimeWithTooltip from 'ui/shared/time/TimeWithTooltip';
@@ -33,30 +34,26 @@ const VinuEpochsListItem = ({ item, isLoading }: Props) => {
         </Skeleton>
       </Row>
       <Row label="End time">
-        { item.end_time ? (
-          <TimeWithTooltip timestamp={ item.end_time } isLoading={ isLoading }/>
-        ) : (
-          <Skeleton loading={ isLoading }><span>-</span></Skeleton>
-        ) }
+        <TimeWithTooltip timestamp={ item.end_time } fallbackText="-" isLoading={ isLoading }/>
       </Row>
       <Row label="Total base reward weight">
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.total_base_reward_weight, 0) } VC</span>
+          <span>{ formatVc(item.total_base_reward_weight, 0) } { currencyUnits.ether }</span>
         </Skeleton>
       </Row>
       <Row label="Base reward / second">
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.base_reward_per_second, 2) } VC</span>
+          <span>{ formatVc(item.base_reward_per_second, 2) } { currencyUnits.ether }</span>
         </Skeleton>
       </Row>
       <Row label="Total stake">
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.total_stake, 0) } VC</span>
+          <span>{ formatVc(item.total_stake, 0) } { currencyUnits.ether }</span>
         </Skeleton>
       </Row>
       <Row label="Total supply">
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.total_supply, 0) } VC</span>
+          <span>{ formatVc(item.total_supply, 0) } { currencyUnits.ether }</span>
         </Skeleton>
       </Row>
     </ListItemMobile>

@@ -61,17 +61,18 @@ export default function useLogout() {
     };
 
     try {
-      if (getAuthProviderUrl()) {
-        await logoutRewards();
-        clearLocalAccountState();
-        window.location.assign('/auth/provider_logout');
-        return;
-      } else {
+      const isExternalAuth = Boolean(getAuthProviderUrl());
+      if (!isExternalAuth) {
         await apiFetch('general:auth_logout');
       }
 
       await logoutRewards();
       clearLocalAccountState();
+
+      if (isExternalAuth) {
+        window.location.assign('/auth/provider_logout');
+        return;
+      }
 
       if (
         PROTECTED_ROUTES.includes(router.pathname) ||

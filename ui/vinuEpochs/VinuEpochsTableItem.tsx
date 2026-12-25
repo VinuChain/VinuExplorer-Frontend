@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { VinuEpoch } from 'types/api/vinuEpochs';
 
+import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { TableCell, TableRow } from 'toolkit/chakra/table';
 import TimeWithTooltip from 'ui/shared/time/TimeWithTooltip';
@@ -27,30 +28,26 @@ const VinuEpochsTableItem = ({ item, isLoading }: Props) => {
         </Skeleton>
       </TableCell>
       <TableCell verticalAlign="middle">
-        { item.end_time ? (
-          <TimeWithTooltip timestamp={ item.end_time } isLoading={ isLoading }/>
-        ) : (
-          <Skeleton loading={ isLoading }><span>-</span></Skeleton>
-        ) }
+        <TimeWithTooltip timestamp={ item.end_time } fallbackText="-" isLoading={ isLoading }/>
       </TableCell>
       <TableCell verticalAlign="middle" isNumeric>
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.total_base_reward_weight, 0) } VC</span>
+          <span>{ formatVc(item.total_base_reward_weight, 0) } { currencyUnits.ether }</span>
         </Skeleton>
       </TableCell>
       <TableCell verticalAlign="middle" isNumeric>
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.base_reward_per_second, 2) } VC</span>
+          <span>{ formatVc(item.base_reward_per_second, 2) } { currencyUnits.ether }</span>
         </Skeleton>
       </TableCell>
       <TableCell verticalAlign="middle" isNumeric>
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.total_stake, 0) } VC</span>
+          <span>{ formatVc(item.total_stake, 0) } { currencyUnits.ether }</span>
         </Skeleton>
       </TableCell>
       <TableCell verticalAlign="middle" isNumeric>
         <Skeleton loading={ isLoading } fontVariantNumeric="tabular-nums">
-          <span>{ formatVc(item.total_supply, 0) } VC</span>
+          <span>{ formatVc(item.total_supply, 0) } { currencyUnits.ether }</span>
         </Skeleton>
       </TableCell>
     </TableRow>

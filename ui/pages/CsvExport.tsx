@@ -157,6 +157,7 @@ const CsvExport = () => {
         filterType={ filterType }
         filterValue={ filterValue }
         fileNameTemplate={ exportType.fileNameTemplate }
+        hasDateRange={ !isTokenScopedExport }
         period={ period }
       />
     );

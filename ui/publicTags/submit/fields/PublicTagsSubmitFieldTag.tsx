@@ -17,7 +17,7 @@ import EntityTag from 'ui/shared/EntityTags/EntityTag';
 import PublicTagsSubmitFieldTagIcon from './PublicTagsSubmitFieldTagIcon';
 import PublicTagsSubmitFieldTagType from './PublicTagsSubmitFieldTagType';
 
-const CIRCLE_BG_COLOR_DEFAULT = {
+export const CIRCLE_BG_COLOR_DEFAULT = {
   bgColor: { _light: 'gray.100', _dark: 'gray.700' },
   textColor: { _light: 'blackAlpha.800', _dark: 'whiteAlpha.800' },
 };

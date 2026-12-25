@@ -37,17 +37,7 @@ export interface SubmitRequestBody {
   tagType?: AddressMetadataTagType;
   submissionType?: 'update';
   description?: string;
-  meta: {
-    bgColor?: string;
-    textColor?: string;
-    tagUrl?: string;
-    tagIcon?: string;
-    tooltipDescription?: string;
-    // `ownership` from the form, kept in meta so moderators see it with the tag.
-    ownerStatement?: OwnershipStatement;
-    // `addressSource` from the form, kept in meta for the same reason.
-    addressSource?: string;
-  };
+  meta: PublicTagApplicationMeta;
 }
 
 export type FormSubmitResultItem =

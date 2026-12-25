@@ -7,7 +7,12 @@ import { TooltipDisabledByClickStory, TooltipFixedOpenStory } from './TooltipSta
 // longer than any open or close delay
 const SETTLE_MS = 400;
 
+const OUTSIDE = { x: 280, y: 180 };
+
 test.use({ viewport: { width: 300, height: 200 }, hasTouch: true });
+
+// a new page starts with the pointer in its corner; keep it away from the content
+test.beforeEach(({ page }) => page.mouse.move(OUTSIDE.x, OUTSIDE.y));
 
 test('every tap on a trigger that the caller keeps closed asks to open', async({ render, page }) => {
   await render(<TooltipFixedOpenStory open={ false }/>);
@@ -25,7 +30,7 @@ test('taps on and outside a trigger that the caller keeps open ask to close', as
 
   await page.getByText('trigger').tap();
   await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
-  await page.touchscreen.tap(280, 180);
+  await page.touchscreen.tap(OUTSIDE.x, OUTSIDE.y);
   await expect(page.getByText('requests: false,false', { exact: true })).toBeVisible();
   await expect(page.getByText('tip text')).toBeVisible();
 });

@@ -13,10 +13,15 @@ const SETTLE_MS = 600;
 
 test.use({ viewport: NARROW });
 
+// a new page starts with the pointer in its corner; keep it away from the content
+test.beforeEach(({ page }) => page.mouse.move(OUTSIDE.x, OUTSIDE.y));
+
 const getText = (page: Page) => page.getByRole('button', { name: 'a long text' });
 const getTooltip = (page: Page) => page.getByRole('tooltip');
 
 const moveIntoTooltip = async(page: Page) => {
+  // the tooltip is already visible while it is in the page corner, before it gets its position below the text
+  await expect.poll(async() => (await getTooltip(page).boundingBox())?.y).toBeGreaterThan(80);
   const box = await getTooltip(page).boundingBox();
   if (!box) {
     throw new Error('Tooltip has no box');

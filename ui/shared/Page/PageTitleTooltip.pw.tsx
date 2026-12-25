@@ -7,6 +7,9 @@ import PageTitle from './PageTitle';
 
 const TITLE = 'A very long page title that does not fit on one line of any screen '.repeat(4);
 
+// a new page starts with the pointer in its corner; keep it away from the content
+test.beforeEach(({ page }) => page.mouse.move(280, 280));
+
 test.describe('touch', () => {
   test.use({ viewport: { width: 300, height: 300 }, hasTouch: true });
 

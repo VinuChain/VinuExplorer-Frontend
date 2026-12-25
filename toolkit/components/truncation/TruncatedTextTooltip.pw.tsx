@@ -12,6 +12,8 @@ const OUTSIDE = { x: 280, y: 180 };
 const SETTLE_MS = 600;
 // as in the component: the time after a pen or a finger in which it takes a mouse for one that the browser has made up
 const MADE_UP_MOUSE_TIME = 1_000;
+// longer than the component lets a press count that never ends, and than the time after it in which it ignores the mouse
+const LATER_MS = 62_000;
 
 test.use({ viewport: NARROW });
 
@@ -60,23 +62,29 @@ const getPen = async(page: Page) => {
 };
 
 // The page itself sends these events to the text, so they always come in this order, and the browser adds none of its own.
-// An event is written as "<pointer> <action>". "outside" after it sends it to the page instead of the text, "wait" is a pause.
+// An event is written as "<pointer> <action>", and "wait" is a pause. "outside" after an event sends it to the page instead of the text.
+// "later" gives it a later time stamp: the component compares only the time stamps of events, so nobody has to wait.
 // React calls "onPointerEnter" for "over" and "onPointerLeave" for "out".
 const sendEvents = (page: Page, events: Array<string>) => getText(page).evaluate(async(text, args) => {
   for (const event of args.events) {
-    const [ pointer, action, place ] = event.split(' ');
+    const [ pointer, action, extra ] = event.split(' ');
     if (event === 'focus') {
       text.focus();
     } else if (event !== 'wait') {
       const type = action === 'click' ? action : `pointer${ action }`;
       const pointerType = pointer === 'finger' ? 'touch' : pointer;
       // a click without "detail" would be one from the keyboard
-      (place === 'outside' ? document.body : text).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType, detail: 1 }));
+      const pointerEvent = new PointerEvent(type, { bubbles: true, pointerType, detail: 1 });
+      if (extra === 'later') {
+        Object.defineProperty(pointerEvent, 'timeStamp', { value: pointerEvent.timeStamp + args.laterMs });
+      }
+      (extra === 'outside' ? document.body : text).dispatchEvent(pointerEvent);
     }
-    // a browser sends every event on its own, so React can render after each of them
+    // A browser sends every event on its own, so React can render after each of them.
+    // The timers of a page run in the order they are due, so the next event always comes before the end of the 100 ms close delay.
     await new Promise((resolve) => window.setTimeout(resolve, event === 'wait' ? args.waitMs : 10));
   }
-}, { events, waitMs: SETTLE_MS });
+}, { events, waitMs: SETTLE_MS, laterMs: LATER_MS });
 
 test('keyboard focus stays on the same element when the tooltip opens', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory/>);
@@ -305,17 +313,27 @@ test('a pen tap keeps a tooltip open that a mouse event has opened before the pr
 const START_EVENTS = {
   closed: [],
   'opened by a hover': [ 'mouse over' ],
+  // the first click closes what the hover has opened; the closing animation ends before the second one
+  'opened by a mouse click': [ 'mouse over', 'mouse down', 'mouse up', 'mouse click', 'wait', 'mouse down', 'mouse up', 'mouse click' ],
   'opened by a tap': [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click' ],
   'opened by the focus': [ 'focus' ],
 };
 
 // How a pen, a finger and a mouse work together. A pen that can't hover and a finger leave the text before the click of their tap.
 // The mouse is a real one that rests on the text, or one that the browser has made up: the component can't tell them apart.
-const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; events: Array<string>; isOpen: boolean }> = [
+// Left out: a finger that hovers or that is pressed elsewhere (the text gets no events), "pointercancel" and scrolling (the component
+// sees only that the pointer leaves), and combinations that run the same code as a case below or as a test with a real pointer.
+const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; events: Array<string>; isOpen: boolean; interactive?: boolean }> = [
+  {
+    start: 'closed',
+    name: 'a pen hovers',
+    events: [ 'pen over' ],
+    isOpen: false,
+  },
   {
     start: 'closed',
     name: 'the mouse enters while a finger is held down',
-    events: [ 'finger over', 'finger down', 'wait', 'wait', 'mouse over', 'finger up', 'finger out' ],
+    events: [ 'finger over', 'finger down', 'wait', 'wait', 'mouse over' ],
     isOpen: false,
   },
   {
@@ -328,6 +346,12 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
     start: 'closed',
     name: 'the mouse enters some time after a finger has been lifted without a click',
     events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'wait', 'wait', 'mouse over' ],
+    isOpen: true,
+  },
+  {
+    start: 'closed',
+    name: 'the mouse enters more than a minute after a pen press that has never ended',
+    events: [ 'pen over', 'pen down', 'mouse over later' ],
     isOpen: true,
   },
   {
@@ -362,8 +386,14 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
   },
   {
     start: 'opened by a hover',
+    name: 'the text gets the focus, then a pen hovers and leaves',
+    events: [ 'focus', 'pen over', 'pen out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a hover',
     name: 'a pen presses outside and is lifted on the text',
-    events: [ 'pen down outside', 'pen over', 'pen up', 'pen out' ],
+    events: [ 'pen down outside', 'pen over', 'pen up' ],
     isOpen: false,
   },
   {
@@ -391,6 +421,37 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
     isOpen: true,
   },
   {
+    start: 'opened by a mouse click',
+    name: 'the mouse leaves',
+    events: [ 'mouse out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a mouse click',
+    name: 'a pen hovers and leaves',
+    events: [ 'pen over', 'pen out' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by a mouse click',
+    name: 'the mouse leaves an interactive one, a pen enters at once and leaves too',
+    events: [ 'mouse out', 'pen over', 'pen out' ],
+    isOpen: false,
+    interactive: true,
+  },
+  {
+    start: 'opened by a mouse click',
+    name: 'a pen taps, then the mouse leaves',
+    events: [ 'pen over', 'pen down', 'pen up', 'pen out', 'pen click', 'mouse out' ],
+    isOpen: true,
+  },
+  {
+    start: 'opened by a mouse click',
+    name: 'a finger taps, then the mouse leaves',
+    events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click', 'mouse out' ],
+    isOpen: true,
+  },
+  {
     start: 'opened by a tap',
     name: 'a pen hovers and leaves',
     events: [ 'pen over', 'pen out' ],
@@ -410,8 +471,8 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
   },
   {
     start: 'opened by a tap',
-    name: 'the mouse clicks and leaves',
-    events: [ 'mouse over', 'mouse down', 'mouse up', 'mouse click', 'mouse out' ],
+    name: 'the mouse clicks',
+    events: [ 'mouse over', 'mouse down', 'mouse up', 'mouse click' ],
     isOpen: false,
   },
   {
@@ -428,19 +489,25 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
   },
   {
     start: 'opened by the focus',
+    name: 'the mouse clicks',
+    events: [ 'mouse over', 'mouse down', 'mouse up', 'mouse click' ],
+    isOpen: false,
+  },
+  {
+    start: 'opened by the focus',
     name: 'the mouse enters and leaves',
     events: [ 'mouse over', 'mouse out' ],
     isOpen: false,
   },
 ];
 
-POINTER_CASES.forEach(({ start, name, events, isOpen }) => {
+POINTER_CASES.forEach(({ start, name, events, isOpen, interactive }) => {
   const result = isOpen ? 'open' : 'closed';
 
   test(`tooltip ${ start }: ${ name }, so it is ${ result }`, async({ render, page }) => {
     // plain text can't take the focus, so a press on it sends nothing but the events in the list
     const isPlainText = ![ ...START_EVENTS[start], ...events ].includes('focus');
-    await render(<TruncatedTextTooltipStory isPlainText={ isPlainText }/>);
+    await render(<TruncatedTextTooltipStory isPlainText={ isPlainText } interactive={ interactive }/>);
 
     await sendEvents(page, START_EVENTS[start]);
     await expect(getTooltip(page)).toBeVisible({ visible: start !== 'closed' });

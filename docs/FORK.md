@@ -14,7 +14,8 @@ deploy or recover using only this repository.
 | Origin | `VinuChain/VinuExplorer-Frontend` |
 | Merge-base with upstream | `fba6438be` (2025-12-13) — 33 commits before upstream `v2.6.0`; nearest tag `v2.5.0-alpha` |
 | Default branch | `main` (production source) |
-| Delta inventory | `scripts/fork-delta.sh` — diff vs the base, fork commits ahead, upstream commits behind and the latest upstream release tag; warns if `main` no longer merges from the recorded base |
+| Delta inventory | `scripts/fork-delta.sh` — diff vs the base, fork commits ahead, upstream commits behind, the pinned licence ceiling (`v2.7.1`) and, separately, the latest upstream release tag; warns if `main` no longer merges from the recorded base or the ceiling tag moves |
+| Licence | GPL-3.0; nothing from upstream past `v2.7.1` — see §9 |
 
 `package.json` still carries the upstream identity (`name: blockscout-frontend`,
 `version: 1.0.0`) — this is intentional, the fork tracks upstream packaging.
@@ -155,8 +156,11 @@ provenance; it does not grant deployment authority.
 
 ## 7. Upstream tracking
 
-The fork branched just before upstream v2.6.0 and drifts over time. Keep the sync
-cadence to **≤1 quarter**; fork debt grows superlinearly. Known conflict hotspots
+The fork branched just before upstream v2.6.0 and drifts over time. Upstream code
+can be imported only up to the licence ceiling, `v2.7.1` (§9); later upstream
+work is a source of ideas to rebuild clean-room, never of code. Triage upstream
+**once a quarter**: refresh the held-commit list (§9) and note any upstream fixes
+worth rebuilding. Known conflict hotspots
 when merging upstream: `lib/api/buildUrl.ts` / `lib/api/useApiFetch.tsx` (proxy
 rework), `toolkit/hooks/*` (resize-semantics change), `ui/snippets/topBar/TopBarStats.tsx`,
 `ui/pages/SearchResults.tsx`, the Dockerfile COPY list vs any upstream restructure,
@@ -173,3 +177,84 @@ runtime-reachable High/Critical findings. The fork uses the `resolutions` block 
 criticals. Many remaining audit findings are dev/transitive (wallet/web3 libs,
 build tooling) pinned deep in upstream's dependency graph and are correctly
 deferred to the upstream-sync milestone.
+
+## 9. Licence and upstream
+
+This fork stays **GPL-3.0** (`LICENSE`). Upstream `blockscout/frontend` moved to
+the Blockscout Software Licence, version 1.0 (SPDX `LicenseRef-Blockscout`,
+"Effective Date: 2026-04-22"), which is not GPL-compatible. Upstream's licence FAQ
+(<https://docs.blockscout.com/devs/blockscout-license>) names frontend v2.8 as the
+first release under it and v2.7.1 as the last GPL release.
+
+| | |
+| --- | --- |
+| Boundary | upstream `be5240d849` on `main` and `780f42d177`, the `v2.7.3` tag commit, both "update license" on **2026-04-21** |
+| Ceiling | **`v2.7.1`** = `2cb133d4ffc123537576b712e6617d411e0047f9`, the FAQ's last GPL release |
+| Held | `v2.7.2` (`446c409eeb`; GPL-3.0 by its tag's `LICENSE` file), and the upstream `main` commits after v2.7.1's branch point `ec170405c2` that predate `be5240d849` |
+| Fork base | `fba6438be` is an ancestor of `v2.7.1` |
+
+- **The boundary is 21 April, not v2.8.** v2.7.3 (published 2026-04-21 17:43 UTC)
+  already carries the new licence, although the FAQ names v2.8 as the first such
+  release. We treat v2.7.3 as relicensed.
+- **Nothing from the boundary commits on is merged, copied or ported.** An idea from
+  later upstream work is rebuilt clean-room: a writer who has not read the upstream
+  change works from a behaviour-only description written by someone else.
+- **Held commits stay out** until we have a written answer from upstream on which
+  releases are GPL. Only a PR made after that answer may raise the ceiling, for
+  example to `v2.7.2`.
+- **Provenance.** A cherry-pick, squash or rewrite of upstream code gets a new SHA
+  and can carry any date, so the guard below cannot see it. Fork commits are audited
+  separately, by comparing `git patch-id --stable` and blob ids with upstream commits
+  past the ceiling and by reading. The record will be kept in
+  `docs/UPSTREAM-PROVENANCE.md`.
+
+### Licence guard
+
+`.github/workflows/licence-guard.yml` runs one job, `Licence guard`, on every pull
+request and every push to `main`. It has no paths filter, no event types and no
+label or `if:` condition, because a history-only merge may change ignored paths or
+no file at all. It is meant to be a required status check on `main`. On a pull
+request it checks the PR's merge commit, so every parent and grandparent the PR
+brings in is covered. The job:
+
+1. checks out full history (`fetch-depth: 0`) and fails on a shallow checkout;
+2. fetches upstream's branches and tags as a commit graph only (`--filter=tree:0`,
+   no files) into `refs/upstream/heads/*` and `refs/upstream/tags/*`, with
+   `--no-tags` so upstream tags never land in `refs/tags/`. It fails if the fetch
+   fails, or if `refs/upstream/tags/v2.7.1` is missing or is not `2cb133d4ff`;
+3. runs `scripts/licence-guard/check.sh`, which fails when:
+   - `LicenseRef-Blockscout` (any case) appears in any tracked file outside an
+     exact list: the guard's own scripts in `scripts/licence-guard/`, this file and
+     `docs/UPSTREAM-PROVENANCE.md`;
+   - **live check:** the commit contains any fetched upstream commit that is not an
+     ancestor of `v2.7.1` and is not in `docs/licence/upstream-allowlist.txt`. This
+     is `comm -12 <(git rev-list HEAD ^v2.7.1 | sort) <(git rev-list --glob='refs/upstream/*' ^v2.7.1 | sort)`.
+     It catches v2.7.2, the boundary commits and everything after them;
+   - **offline check:** the commit contains any SHA in
+     `docs/licence/upstream-past-ceiling.txt`, which records the held and boundary
+     commits. This check works without the fetch. The file states its command,
+     count, limits and refresh procedure;
+4. runs the guard's self-tests, `scripts/licence-guard/check.test.sh`, on
+   throwaway repositories with synthetic commits;
+5. runs `scripts/licence-guard/real-fixture.sh`. It uses `git commit-tree` to
+   build an unpushed merge with v2.7.2 as a grandparent, which must fail both
+   checks, and checks that a depth-1 clone and a missing or moved `v2.7.1` tag fail.
+
+The live check also flags upstream feature-branch and older release-branch commits
+that are not ancestors of v2.7.1, even where they are not relicensed. To import one,
+add a provenance entry and a line in `docs/licence/upstream-allowlist.txt` with its
+full SHA and GPL licence. A held commit can never be allow-listed.
+
+**Limits.** The guard sees commit SHAs and the marker, not copied code; the
+provenance audit covers that. On a pull request the guard runs the PR's own copy of
+`.github/workflows/licence-guard.yml`, `scripts/licence-guard/` and
+`docs/licence/`. Review any change to those paths as a change to the guard itself.
+
+Run the guard locally after the same fetch:
+
+```sh
+git fetch --no-tags --filter=tree:0 https://github.com/blockscout/frontend.git \
+  '+refs/heads/*:refs/upstream/heads/*' '+refs/tags/*:refs/upstream/tags/*'
+bash scripts/licence-guard/check.sh HEAD
+bash scripts/licence-guard/check.test.sh
+```

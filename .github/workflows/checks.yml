@@ -14,9 +14,12 @@ on:
       - 'stub/**'
       - 'tools/**'
       
-# concurrency:
-#   group: ${{ github.workflow }}__${{ github.job }}__${{ github.ref }}
-#   cancel-in-progress: true
+# Cancel superseded pull-request runs only. Every other event (push via
+# workflow_call from docker-publish.yml, workflow_dispatch) gets a unique
+# group, so release-path runs are never cancelled.
+concurrency:
+  group: checks-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   # No job here writes to PRs — the label gate only READS
@@ -58,7 +61,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -94,7 +96,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -157,7 +158,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -200,7 +200,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -236,7 +235,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -268,7 +266,7 @@ jobs:
           retention-days: 3
 
   pw_tests:
-    name: 'Playwright tests / Project: ${{ matrix.project }}'
+    name: "Playwright tests / Project: ${{ matrix.project }}${{ matrix.shard != '1/1' && format(' ({0})', matrix.shard) || '' }}"
     needs: [ code_quality, envs_validation, pw_affected_tests ]
     # Playwright runs on PRs and on manual workflow_dispatch only. When
     # checks.yml is reused via workflow_call from the deploy pipeline (push to
@@ -288,8 +286,16 @@ jobs:
 
     strategy:
       fail-fast: false
+      # One worker per job (playwright-ct.config.ts keeps workers: 1 because
+      # parallel workers made timing-sensitive tests fail); the default project
+      # is split into shards so it is no longer the critical path.
       matrix:
-        project: [ default, mobile, dark-color-mode ]
+        include:
+          - { project: default, shard: 1/3 }
+          - { project: default, shard: 2/3 }
+          - { project: default, shard: 3/3 }
+          - { project: mobile, shard: 1/1 }
+          - { project: dark-color-mode, shard: 1/1 }
 
     steps:
       - name: Install git-lfs
@@ -304,7 +310,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
       - name: Cache node_modules
         uses: actions/cache@v4
@@ -331,7 +336,7 @@ jobs:
           path: ./playwright
 
       - name: Run PlayWright
-        run: yarn test:pw:ci --affected=${{ github.event_name == 'pull_request' }} --pass-with-no-tests
+        run: yarn test:pw:ci --affected=${{ github.event_name == 'pull_request' }} --pass-with-no-tests --shard=${{ matrix.shard }}
         env:
           HOME: /root
           PW_PROJECT: ${{ matrix.project }}
@@ -340,6 +345,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ matrix.project }}-${{ strategy.job-index }}
           path: playwright-report
           retention-days: 10

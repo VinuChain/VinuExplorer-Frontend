@@ -1,6 +1,6 @@
 import React from 'react';
 
-import type { TokenLabelSearchItem } from 'types/api/token';
+import type { TokenInfo } from 'types/api/token';
 
 import { TableBody, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
 import ClientSortHeader from 'ui/shared/sort/ClientSortHeader';
@@ -9,7 +9,7 @@ import type { RankedRow } from 'ui/shared/sort/useClientSort';
 import TokenLabelSearchTableItem from './TokenLabelSearchTableItem';
 
 export type TokenLabelSearchSortField = 'rank' | 'address' | 'name' | 'label' | 'price' | 'market_cap' | 'holders' | 'website';
-export type TokenLabelSearchRow = RankedRow<TokenLabelSearchItem>;
+export type TokenLabelSearchRow = RankedRow<TokenInfo>;
 
 interface Props {
   items: Array<TokenLabelSearchRow>;

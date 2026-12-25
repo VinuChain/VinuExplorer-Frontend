@@ -2,7 +2,7 @@ import type { TxInterpretationResponse } from 'types/api/txInterpretation';
 
 import { hash } from 'mocks/address/address';
 
-export const txInterpretation: TxInterpretationResponse = {
+export const txInterpretation = {
   data: {
     summaries: [ {
       summary_template: `{action_type} {amount} {token} to {to_address} on {timestamp}`,
@@ -46,4 +46,4 @@ export const txInterpretation: TxInterpretationResponse = {
       },
     } ],
   },
-};
+} satisfies TxInterpretationResponse;

@@ -622,8 +622,8 @@ const TxInfo = ({ data, tacOperations, isLoading, socketStatus }: Props) => {
       ) }
 
       <TxDetailsTxFee isLoading={ isLoading } data={ data }/>
-      <TxDetailsFeeRefund isLoading={ isLoading } data={ data }/>
-      <TxDetailsPaybackNotice isLoading={ isLoading } data={ data }/>
+      <TxDetailsFeeRefund data={ data }/>
+      <TxDetailsPaybackNotice data={ data }/>
 
       { rollupFeature.isEnabled && rollupFeature.type === 'optimistic' && data.operator_fee && (
         <>

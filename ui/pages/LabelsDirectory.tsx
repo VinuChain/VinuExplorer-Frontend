@@ -16,14 +16,8 @@ import PageTitle from 'ui/shared/Page/PageTitle';
 
 // Placeholder rendered while the categories list is loading so the
 // page reserves layout space identical to the loaded state.
-const SKELETON_CATEGORIES: Array<LabelDirectoryCategory> = [
-  { tag_type: 'project', display_name: 'Project', count: 0 },
-  { tag_type: 'meme', display_name: 'Meme', count: 0 },
-  { tag_type: 'stablecoin', display_name: 'Stablecoin', count: 0 },
-  { tag_type: 'liquidity_pool', display_name: 'Liquidity Pool', count: 0 },
-  { tag_type: 'exchange', display_name: 'Exchange', count: 0 },
-  { tag_type: 'protocol', display_name: 'Protocol', count: 0 },
-];
+const SKELETON_CATEGORIES = ([ 'project', 'meme', 'stablecoin', 'liquidity_pool', 'exchange', 'protocol' ] as const)
+  .map((tagType): LabelDirectoryCategory => ({ tag_type: tagType, display_name: '', count: 0 }));
 
 interface LabelCardProps {
   category: LabelDirectoryCategory;

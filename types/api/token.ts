@@ -33,16 +33,9 @@ export interface TokenInfo<T extends TokenType = TokenType> {
   } | null;
 }
 
-export type TokenLabelSearchItem = TokenInfo;
-
 export interface TokenLabelSearchResult {
-  items: Array<TokenLabelSearchItem>;
+  items: Array<TokenInfo>;
   next_page_params: { page_token: string } | null;
-}
-
-export interface TokenLabelSearchFilters {
-  slug?: string;
-  tag_type: string;
 }
 
 export interface TokenCounters {

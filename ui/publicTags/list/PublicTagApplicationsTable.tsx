@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
+import { Button } from 'toolkit/chakra/button';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { TableBody, TableCell, TableColumnHeader, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
@@ -91,7 +92,7 @@ const PublicTagApplicationsTableItem = ({ item, isLoading, onEdit }: ItemProps) 
       </TableCell>
       <TableCell verticalAlign="middle">
         { !isLoading && isPublicTagApplicationEditable(item) && (
-          <button type="button" onClick={ handleEdit } style={{ cursor: 'pointer', textDecoration: 'underline' }}>Edit</button>
+          <Button variant="link" size="sm" onClick={ handleEdit }>Edit</Button>
         ) }
       </TableCell>
     </TableRow>

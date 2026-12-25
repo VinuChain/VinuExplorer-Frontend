@@ -21,6 +21,6 @@ export default async function metricsHandler(req: NextApiRequest, res: NextApiRe
   }
 
   const metrics = await promClient.register.metrics();
-  res.setHeader('Content-Type', promClient.register.contentType);
-  res.status(200).send(metrics);
+  res.setHeader('Content-type', promClient.register.contentType);
+  res.send(metrics);
 }

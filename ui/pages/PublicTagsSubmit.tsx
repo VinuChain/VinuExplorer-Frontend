@@ -54,17 +54,13 @@ const PublicTagsSubmit = () => {
   const updateMode = isUpdateMode(router.query);
   const formKey = getPublicTagFormKey(router.query);
   const pageTitle = updateMode ? 'Request a name tag update' : 'Request a public tag/label';
-  const previousFormKey = React.useRef(formKey);
 
-  React.useEffect(() => {
-    if (previousFormKey.current === formKey) {
-      return;
-    }
-
-    previousFormKey.current = formKey;
+  const [ previousFormKey, setPreviousFormKey ] = React.useState(formKey);
+  if (previousFormKey !== formKey) {
+    setPreviousFormKey(formKey);
     setSubmitResult(undefined);
     setRetrySubmission(undefined);
-  }, [ formKey ]);
+  }
 
   const configQuery = useApiQuery('metadata:public_tag_types', {
     queryOptions: {
@@ -80,11 +76,7 @@ const PublicTagsSubmit = () => {
     setSubmitResult(result);
 
     if (result.every((r) => r.status === 'ok')) {
-      try {
-        await queryClient.invalidateQueries({
-          queryKey: [ 'admin:public_tag_applications_list' ],
-        });
-      } catch { /* non-fatal — list query refetches on tab mount anyway */ }
+      await queryClient.invalidateQueries({ queryKey: [ 'admin:public_tag_applications_list' ] });
       await router.push(
         { pathname: '/public-tags/submit', query: { tab: 'my-requests' } },
         undefined,
@@ -94,16 +86,15 @@ const PublicTagsSubmit = () => {
     }
   }, [ queryClient, router ]);
 
-  const handleTabsValueChange = React.useCallback(({ value }: { value: string }) => {
-    if (value === 'submit-tag') {
-      setSubmitResult(undefined);
-    }
+  const clearSubmitResult = React.useCallback(() => {
+    setSubmitResult(undefined);
   }, []);
 
-  const handleAddNewTagClick = React.useCallback(() => {
-    setRetrySubmission(undefined);
-    handleTabsValueChange({ value: 'submit-tag' });
-  }, [ handleTabsValueChange ]);
+  const handleTabsValueChange = React.useCallback(({ value }: { value: string }) => {
+    if (value === 'submit-tag') {
+      clearSubmitResult();
+    }
+  }, [ clearSubmitResult ]);
 
   const handleEditFailedSubmission = React.useCallback(async(query?: FormPrefillQuery) => {
     if (query) {
@@ -122,7 +113,7 @@ const PublicTagsSubmit = () => {
       component: submitResult ? (
         <PublicTagsSubmitResult
           data={ submitResult }
-          onAddNewTagClick={ handleAddNewTagClick }
+          onAddNewTagClick={ clearSubmitResult }
           onEditClick={ handleEditFailedSubmission }
         />
       ) : (
@@ -142,7 +133,7 @@ const PublicTagsSubmit = () => {
     },
   ], [
     submitResult,
-    handleAddNewTagClick,
+    clearSubmitResult,
     handleEditFailedSubmission,
     tagTypes,
     handleFormSubmitResult,
@@ -152,7 +143,7 @@ const PublicTagsSubmit = () => {
     updateMode,
   ]);
 
-  if (router.isReady === false || profileQuery.isLoading || (appConfig.features.addressMetadata.isEnabled && configQuery.isPending)) {
+  if (profileQuery.isLoading || (appConfig.features.addressMetadata.isEnabled && configQuery.isPending)) {
     return (
       <>
         <PageTitle title={ pageTitle }/>

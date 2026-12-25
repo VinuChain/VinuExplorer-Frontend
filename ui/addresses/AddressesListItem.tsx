@@ -8,9 +8,8 @@ import config from 'configs/app';
 import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { ZERO } from 'toolkit/utils/consts';
+import AddressLabelTags from 'ui/shared/address/AddressLabelTags';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
-import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
 
 type Props = {
@@ -28,7 +27,6 @@ const AddressesListItem = ({
 }: Props) => {
 
   const addressBalance = BigNumber(item.coin_balance || 0).div(BigNumber(10 ** config.chain.currency.decimals));
-  const labelTags = getAddressLabelTags(item.metadata?.tags);
 
   return (
     <ListItemMobile rowGap={ 3 }>
@@ -44,17 +42,7 @@ const AddressesListItem = ({
           <span>{ index }</span>
         </Skeleton>
       </Flex>
-      { labelTags.length > 0 && (
-        <Flex columnGap={ 2 } rowGap={ 2 } flexWrap="wrap" maxW="100%">
-          { labelTags.map(tag => (
-            <EntityTag
-              key={ tag.slug }
-              data={ tag }
-              isLoading={ isLoading }
-            />
-          )) }
-        </Flex>
-      ) }
+      <AddressLabelTags addresses={ [ item ] } isLoading={ isLoading } columnGap={ 2 } rowGap={ 2 } maxW="100%"/>
       <HStack gap={ 3 } maxW="100%" alignItems="flex-start">
         <Skeleton loading={ isLoading } fontSize="sm" fontWeight={ 500 } flexShrink={ 0 }>{ `Balance ${ currencyUnits.ether }` }</Skeleton>
         <Skeleton loading={ isLoading } fontSize="sm" color="text.secondary" minW="0" whiteSpace="pre-wrap">

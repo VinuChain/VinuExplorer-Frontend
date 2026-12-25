@@ -2,7 +2,7 @@ import { HStack } from '@chakra-ui/react';
 import BigNumber from 'bignumber.js';
 import React from 'react';
 
-import type { TokenLabelSearchItem } from 'types/api/token';
+import type { TokenInfo } from 'types/api/token';
 
 import { Link } from 'toolkit/chakra/link';
 import { Skeleton } from 'toolkit/chakra/skeleton';
@@ -17,7 +17,7 @@ import { DEFAULT_ACCURACY_USD } from 'ui/shared/value/utils';
 import { getTokenLabelWebsite } from './tokenLabelUtils';
 
 interface Props {
-  item: TokenLabelSearchItem;
+  item: TokenInfo;
   index: number;
   isLoading?: boolean;
 }

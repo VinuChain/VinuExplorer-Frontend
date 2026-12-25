@@ -12,20 +12,21 @@ export type AddressLike = Pick<AddressParamBasic, 'hash' | 'metadata'>;
 interface Props extends FlexProps {
   addresses: Array<AddressLike | null | undefined>;
   isLoading?: boolean;
+  withGeneric?: boolean;
 }
 
 export function hasAddressLabelTags(addresses: Array<AddressLike | null | undefined>) {
   return addresses.some((address) => getAddressLabelTags(address?.metadata?.tags).length > 0);
 }
 
-const AddressLabelTags = ({ addresses, isLoading, ...rest }: Props) => {
+const AddressLabelTags = ({ addresses, isLoading, withGeneric, ...rest }: Props) => {
   const seen = new Set<string>();
   const tags = addresses.flatMap((address) => {
     if (!address) {
       return [];
     }
 
-    return getAddressLabelTags(address.metadata?.tags)
+    return getAddressLabelTags(address.metadata?.tags, { withGeneric })
       .map((tag) => ({ tag, addressHash: address.hash }))
       .filter(({ tag, addressHash }) => {
         const key = `${ addressHash.toLowerCase() }-${ tag.slug }`;

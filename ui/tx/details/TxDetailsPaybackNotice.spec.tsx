@@ -44,13 +44,13 @@ describe('TxDetailsPaybackNotice', () => {
   });
 
   it('renders the known-bug warning for a stakeFor on the testnet deployment', () => {
-    render(<TxDetailsPaybackNotice isLoading={ false } data={ makeStakeForTx(KNOWN_BUG_CONTRACT) }/>);
+    render(<TxDetailsPaybackNotice data={ makeStakeForTx(KNOWN_BUG_CONTRACT) }/>);
     expect(screen.getByRole('alert').getAttribute('data-status')).toBe('warning');
   });
 
   it('renders nothing on a chain without a PaybackV2 deployment (mainnet 207)', () => {
     (config.chain as { id?: string }).id = '207';
-    const { container } = render(<TxDetailsPaybackNotice isLoading={ false } data={ makeStakeForTx(KNOWN_BUG_CONTRACT) }/>);
+    const { container } = render(<TxDetailsPaybackNotice data={ makeStakeForTx(KNOWN_BUG_CONTRACT) }/>);
     expect(container.firstChild).toBeNull();
   });
 });

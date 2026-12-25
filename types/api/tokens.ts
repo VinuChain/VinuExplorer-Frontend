@@ -4,15 +4,6 @@ import type { TokenTransfer } from './tokenTransfer';
 export type TokensResponse = {
   items: Array<TokenInfo>;
   next_page_params: {
-    contract_address_hash?: string;
-    fiat_value?: string | null;
-    holder_count: number | null;
-    is_in_registry?: boolean;
-    is_name_null?: boolean;
-    items_count: number;
-    market_cap: string | null;
-    name: string | null;
-  } | {
     holders_count: number;
     items_count: number;
     name: string;

@@ -5,33 +5,13 @@ import type { AdBannerProviders, AdBannerAdditionalProviders } from 'types/clien
 
 import { getEnvValue, parseEnvJson } from '../utils';
 
-function isPositiveAdButlerDimension(value: unknown): boolean {
-  if (typeof value !== 'string' && typeof value !== 'number') {
-    return false;
-  }
-
-  const numberValue = Number(value);
-  return Number.isFinite(numberValue) && numberValue > 0;
-}
-
-function isAdButlerConfig(value: unknown): value is AdButlerConfig {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
-  const config = value as Partial<AdButlerConfig>;
-
-  return typeof config.id === 'string' && Boolean(config.id) &&
-    isPositiveAdButlerDimension(config.width) && isPositiveAdButlerDimension(config.height);
-}
-
 const additionalProvider = getEnvValue('NEXT_PUBLIC_AD_BANNER_ADDITIONAL_PROVIDER') as AdBannerAdditionalProviders;
 const isSpecifyEnabled = getEnvValue('NEXT_PUBLIC_AD_BANNER_ENABLE_SPECIFY') === 'true';
 const adButlerConfig = (() => {
   const desktop = parseEnvJson<AdButlerConfig>(getEnvValue('NEXT_PUBLIC_AD_ADBUTLER_CONFIG_DESKTOP'));
   const mobile = parseEnvJson<AdButlerConfig>(getEnvValue('NEXT_PUBLIC_AD_ADBUTLER_CONFIG_MOBILE'));
 
-  return isAdButlerConfig(desktop) && isAdButlerConfig(mobile) ? { desktop, mobile } : undefined;
+  return desktop && mobile ? { desktop, mobile } : undefined;
 })();
 const hasAdditionalAdButlerConfig = Boolean(
   additionalProvider === 'adbutler' && adButlerConfig,

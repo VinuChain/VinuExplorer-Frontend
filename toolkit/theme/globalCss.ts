@@ -28,7 +28,7 @@ const globalCss: SystemConfig['globalCss'] = {
   // This rule is the fallback ring for elements Chakra does not style.
   '*:focus-visible': {
     outline: '2px solid',
-    outlineColor: { _light: 'blue.600', _dark: 'blue.300' },
+    outlineColor: 'link.primary',
     outlineOffset: '2px',
   },
   mark: {

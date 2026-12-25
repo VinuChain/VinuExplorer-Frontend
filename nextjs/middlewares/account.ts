@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 
 import config from 'configs/app';
 import * as cookies from 'lib/cookies';
+import { getAuthProviderUrl } from 'ui/snippets/auth/redirectToAuthProvider';
 
 export function account(req: NextRequest) {
   const feature = config.features.account;
@@ -22,14 +23,9 @@ export function account(req: NextRequest) {
     const isProfileRoute = req.nextUrl.pathname.includes('/auth/profile');
 
     if ((isAccountRoute || isProfileRoute)) {
-      if (feature.authUrl) {
-        const authUrl = new URL(feature.authUrl, req.nextUrl.origin);
-        authUrl.searchParams.set('path', `${ req.nextUrl.pathname }${ req.nextUrl.search }`);
+      const authUrl = getAuthProviderUrl(`${ req.nextUrl.pathname }${ req.nextUrl.search }`);
 
-        return NextResponse.redirect(authUrl);
-      }
-
-      return NextResponse.redirect(config.app.baseUrl);
+      return NextResponse.redirect(authUrl ? new URL(authUrl, req.nextUrl.origin) : config.app.baseUrl);
     }
   }
 }

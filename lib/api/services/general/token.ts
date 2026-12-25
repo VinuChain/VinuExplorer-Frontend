@@ -1,4 +1,5 @@
 import type { ApiResource } from '../../types';
+import type { AddressesMetadataSearchFilters } from 'types/api/addresses';
 import type {
   TokenCounters,
   TokenInfo,
@@ -10,7 +11,6 @@ import type {
   TokenInstance,
   TokenInstanceTransfersCount,
   TokenInventoryFilters,
-  TokenLabelSearchFilters,
   TokenLabelSearchResult,
 } from 'types/api/token';
 import type { TokensResponse, TokensFilters, TokensSorting, TokenInstanceTransferResponse, TokensBridgedFilters } from 'types/api/tokens';
@@ -143,7 +143,7 @@ R extends 'general:token_transfers' ? TokenTransferFilters :
 R extends 'general:token_holders' ? TokenHoldersFilters :
 R extends 'general:token_inventory' ? TokenInventoryFilters :
 R extends 'general:tokens' ? TokensFilters :
-R extends 'general:tokens_metadata_search' ? TokenLabelSearchFilters :
+R extends 'general:tokens_metadata_search' ? AddressesMetadataSearchFilters :
 R extends 'general:tokens_bridged' ? TokensBridgedFilters :
 R extends 'general:token_transfers_all' ? TokenTransferFilters :
 never;

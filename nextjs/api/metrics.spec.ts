@@ -72,7 +72,7 @@ describe('/api/metrics', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers).toMatchObject({
       'Cache-Control': 'no-store, max-age=0',
-      'Content-Type': 'text/plain; version=0.0.4; charset=utf-8',
+      'Content-type': 'text/plain; version=0.0.4; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
     });
     expect(res.body).toContain('frontend_test_metric 1');

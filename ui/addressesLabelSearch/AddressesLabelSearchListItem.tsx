@@ -1,13 +1,12 @@
-import { Flex, HStack } from '@chakra-ui/react';
+import { HStack } from '@chakra-ui/react';
 import React from 'react';
 
 import type { AddressesItem } from 'types/api/addresses';
 
 import { currencyUnits } from 'lib/units';
 import { Skeleton } from 'toolkit/chakra/skeleton';
+import AddressLabelTags from 'ui/shared/address/AddressLabelTags';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
-import EntityTag from 'ui/shared/EntityTags/EntityTag';
-import { getAddressLabelTags } from 'ui/shared/EntityTags/utils';
 import ListItemMobile from 'ui/shared/ListItemMobile/ListItemMobile';
 import NativeCoinValue from 'ui/shared/value/NativeCoinValue';
 
@@ -23,9 +22,6 @@ const AddressesLabelSearchListItem = ({
   isLoading,
 }: Props) => {
 
-  // A search for the "General" category has to show that label.
-  const labelTags = getAddressLabelTags(item.metadata?.tags, { withGeneric: true });
-
   return (
     <ListItemMobile rowGap={ 3 }>
       <HStack gap={ 2 } maxW="100%" alignItems="center">
@@ -40,17 +36,8 @@ const AddressesLabelSearchListItem = ({
           minW={ 0 }
         />
       </HStack>
-      { labelTags.length > 0 && (
-        <Flex columnGap={ 1 } rowGap={ 1 } flexWrap="wrap">
-          { labelTags.map((tag) => (
-            <EntityTag
-              key={ tag.slug }
-              data={ tag }
-              isLoading={ isLoading }
-            />
-          )) }
-        </Flex>
-      ) }
+      { /* A search for the "General" category has to show that label. */ }
+      <AddressLabelTags addresses={ [ item ] } isLoading={ isLoading } withGeneric/>
       <HStack gap={ 3 } maxW="100%" alignItems="flex-start">
         <Skeleton loading={ isLoading } fontSize="sm" fontWeight={ 500 } flexShrink={ 0 }>{ `Balance ${ currencyUnits.ether }` }</Skeleton>
         <NativeCoinValue

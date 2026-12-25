@@ -163,15 +163,6 @@ describe('VinuExplorer monetization feature defaults', () => {
     });
 
     await expect(loadAdsBanner({
-      NEXT_PUBLIC_AD_BANNER_ADDITIONAL_PROVIDER: 'adbutler',
-      NEXT_PUBLIC_AD_ADBUTLER_CONFIG_DESKTOP: '{}',
-      NEXT_PUBLIC_AD_ADBUTLER_CONFIG_MOBILE: '{}',
-    })).resolves.toEqual({
-      title: 'Banner ads',
-      isEnabled: false,
-    });
-
-    await expect(loadAdsBanner({
       NEXT_PUBLIC_AD_BANNER_PROVIDER: 'slise',
       NEXT_PUBLIC_AD_BANNER_ADDITIONAL_PROVIDER: 'adbutler',
     })).resolves.toEqual({

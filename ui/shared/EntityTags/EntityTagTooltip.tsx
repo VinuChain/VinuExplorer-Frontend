@@ -16,6 +16,20 @@ interface Props {
   children: React.ReactNode;
 }
 
+function useLogLinkClick(slug: string, url: string | undefined) {
+  return React.useCallback(() => {
+    if (!url) {
+      return;
+    }
+
+    mixpanel.logEvent(mixpanel.EventTypes.PAGE_WIDGET, {
+      Type: 'Address tag',
+      Info: slug,
+      URL: url,
+    });
+  }, [ slug, url ]);
+}
+
 const EntityTagTooltip = ({ data, children }: Props) => {
   // Category-type tags display the category as their badge text and
   // hijack meta.tagUrl for the category-browse click. The tooltip is
@@ -44,29 +58,8 @@ const EntityTagTooltip = ({ data, children }: Props) => {
     return link ?? data.meta.tooltipAttribution;
   }, [ data.meta?.tooltipAttribution ]);
 
-  const handleLinkClick = React.useCallback(() => {
-    if (!data.meta?.tooltipUrl) {
-      return;
-    }
-
-    mixpanel.logEvent(mixpanel.EventTypes.PAGE_WIDGET, {
-      Type: 'Address tag',
-      Info: data.slug,
-      URL: data.meta.tooltipUrl,
-    });
-  }, [ data.meta?.tooltipUrl, data.slug ]);
-
-  const handleCategoryDeepLinkClick = React.useCallback(() => {
-    if (!data.meta?.tagUrl) {
-      return;
-    }
-
-    mixpanel.logEvent(mixpanel.EventTypes.PAGE_WIDGET, {
-      Type: 'Address tag',
-      Info: data.slug,
-      URL: data.meta.tagUrl,
-    });
-  }, [ data.meta?.tagUrl, data.slug ]);
+  const handleLinkClick = useLogLinkClick(data.slug, data.meta?.tooltipUrl);
+  const handleCategoryDeepLinkClick = useLogLinkClick(data.slug, data.meta?.tagUrl);
 
   if (!hasPopover) {
     // eslint-disable-next-line react/jsx-no-useless-fragment

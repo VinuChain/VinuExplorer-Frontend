@@ -2,8 +2,8 @@ import type { AddressParam } from 'types/api/addressParams';
 import type { TokenInfo } from 'types/api/token';
 
 export interface TxInterpretationResponse {
-  data: {
-    summaries: Array<TxInterpretationSummary>;
+  data?: {
+    summaries?: Array<TxInterpretationSummary>;
   };
 }
 

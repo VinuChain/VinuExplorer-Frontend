@@ -17,26 +17,20 @@ const PAYBACK_V2_CONTRACTS: Record<string, { knownBug: Set<string>; corrected: S
   },
 };
 const STAKE_FOR_SELECTOR = '0x4bf69206';
-const PAYBACK_V2_ROLLOUT_MIN_STAKE_WEI = '1000000000000000000000';
+const PAYBACK_V2_MIN_STAKE = BigNumber(1000);
 
 interface Props {
-  isLoading: boolean;
   data: Transaction;
 }
 
-const TxDetailsPaybackNotice = ({ isLoading, data }: Props) => {
+const TxDetailsPaybackNotice = ({ data }: Props) => {
   const contracts = config.chain.id ? PAYBACK_V2_CONTRACTS[config.chain.id] : undefined;
   if (!contracts) {
     return null;
   }
 
   const toHash = data.to?.hash.toLowerCase();
-  const methodCall = data.decoded_input?.method_call.toLowerCase();
-  const isStakeForCall = Boolean(
-    data.raw_input.toLowerCase().startsWith(STAKE_FOR_SELECTOR) ||
-    data.method?.toLowerCase() === 'stakefor' ||
-    methodCall?.startsWith('stakefor('),
-  );
+  const isStakeForCall = data.raw_input.toLowerCase().startsWith(STAKE_FOR_SELECTOR);
   const isKnownBugStakeFor = Boolean(
     toHash &&
     contracts.knownBug.has(toHash) &&
@@ -52,11 +46,11 @@ const TxDetailsPaybackNotice = ({ isLoading, data }: Props) => {
     return null;
   }
 
-  const isBelowRolloutMinimum = BigNumber(data.value || 0).lt(PAYBACK_V2_ROLLOUT_MIN_STAKE_WEI);
+  const isBelowMinimum = BigNumber(data.value || 0).lt(PAYBACK_V2_MIN_STAKE.shiftedBy(18));
   const knownBugText = 'This stakeFor used the superseded PaybackV2 address. ' +
     'On that contract, third-party withdrawal ownership is receiver-owned; use the corrected PaybackV2 address for staker-owned withdrawals.';
-  const correctedText = isBelowRolloutMinimum ?
-    `This stakeFor deposit is below the current PaybackV2 minimum of 1,000 ${ currencyUnits.ether }; ` +
+  const correctedText = isBelowMinimum ?
+    `This stakeFor deposit is below the current PaybackV2 minimum of ${ PAYBACK_V2_MIN_STAKE.toFormat() } ${ currencyUnits.ether }; ` +
       'the receiver needs at least that much active stake before refund quota is available. ' +
       'Withdrawal ownership remains with the funding wallet through unstakeFor(address,uint256).' :
     'This stakeFor used the corrected PaybackV2 contract. The receiver gets Payback refund quota, ' +
@@ -64,16 +58,12 @@ const TxDetailsPaybackNotice = ({ isLoading, data }: Props) => {
 
   return (
     <>
-      <DetailedInfo.ItemLabel
-        hint="PaybackV2 receiver staking context"
-        isLoading={ isLoading }
-      >
+      <DetailedInfo.ItemLabel hint="PaybackV2 receiver staking context">
         Payback note
       </DetailedInfo.ItemLabel>
       <DetailedInfo.ItemValue multiRow alignItems="flex-start" whiteSpace="normal">
         <Alert
           status={ isKnownBugStakeFor ? 'warning' : 'info' }
-          loading={ isLoading }
           showIcon
           w="fit-content"
           maxW="760px"

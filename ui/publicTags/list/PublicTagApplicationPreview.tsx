@@ -100,12 +100,9 @@ const PublicTagApplicationPreview = ({ item, size = 'md' }: Props) => {
     return chipWithTooltip;
   }
 
-  // Project URL surfaces below the chip so the moderator UI parity
-  // (email + confirm page) extends to the submitter's view of their
-  // own request.
   return (
     <VStack align="flex-start" gap={ 1 }>
-      <HStack gap={ 2 } align="center">{ chipWithTooltip }</HStack>
+      { chipWithTooltip }
       <chakra.a
         href={ projectUrl }
         target="_blank"

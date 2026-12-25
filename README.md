@@ -34,8 +34,7 @@ yarn lint:tsc
 yarn test:vitest
 ```
 
-The remainder of this README is upstream Blockscout documentation unless a
-VinuExplorer fork note says otherwise.
+The remainder of this README is upstream Blockscout documentation.
 
 ---
 
@@ -48,11 +47,6 @@ VinuExplorer fork note says otherwise.
 </p>
 
 ## Running and configuring the app
-
-> **VinuExplorer fork note.** The upstream Blockscout image below is for the
-> original `blockscout/frontend` package. For this repository, use
-> `ghcr.io/vinuchain/vinuexplorer-frontend:<short-sha>` and the runtime
-> env source described in [`docs/FORK.md`](./docs/FORK.md).
 
 App is distributed as a docker image. Here you can find information about the [package](https://github.com/blockscout/frontend/pkgs/container/frontend) and its recent [releases](https://github.com/blockscout/frontend/releases).
 

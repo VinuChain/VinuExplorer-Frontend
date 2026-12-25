@@ -23,9 +23,9 @@ on it.
   Check that the URL it prints starts with
   `https://github.com/VinuChain/VinuExplorer-Frontend/`.
 - **Tools without a repo setting** can make the same mistake. T3 Code's
-  `pull_request_create` fails here because it looks for `blockscout/frontend`. Use the
-  `gh` command above, then link the pull request by its URL. This is a defect in the tool,
-  so track it the way your own rules say.
+  `pull_request_create` can fail here, because it sometimes looks for
+  `blockscout/frontend`. If it does, use the `gh` command above, then link the pull request
+  by its URL. This is a defect in the tool, so track it the way your own rules say.
 - Issues are turned off in this repo. File a problem where your own rules say. If they
   don't name a place, report it to whoever gave you the task.
 - `package.json` still carries upstream's name and homepage on purpose. They don't say

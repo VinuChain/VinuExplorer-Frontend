@@ -33,7 +33,11 @@ const VinuEpochsPageContent = () => {
     return epochsQuery.data?.items ? (
       <>
         <Box hideBelow="lg">
-          <VinuEpochsTable items={ epochsQuery.data.items } isLoading={ isLoading } top={ ACTION_BAR_HEIGHT_DESKTOP }/>
+          <VinuEpochsTable
+            items={ epochsQuery.data.items }
+            isLoading={ isLoading }
+            top={ epochsQuery.pagination.isVisible ? ACTION_BAR_HEIGHT_DESKTOP : 0 }
+          />
         </Box>
         <Box hideFrom="lg">
           { epochsQuery.data.items.map((item, index) => (

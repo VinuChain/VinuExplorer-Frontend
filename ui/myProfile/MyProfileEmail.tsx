@@ -137,7 +137,8 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
           <FormFieldText<FormFields>
             name="name"
             placeholder="Name"
-            required
+            // Someone without a name can still add just an email.
+            required={ !canLinkEmail || Boolean(profileFormValues.name) }
             inputProps={{
               maxLength: NAME_MAX_LENGTH,
             }}

@@ -37,12 +37,13 @@ export const CATEGORY_LABELS: Partial<Record<EntityTagType, string>> = {
   burn: 'Burn',
 };
 
-export function getCategoryLabel(tagType: EntityTagType): string | undefined {
-  return CATEGORY_LABELS[tagType];
+// The tag type can come straight from the URL, so only the map's own keys count.
+export function isCategoryTagType(tagType: EntityTagType): boolean {
+  return Object.hasOwn(CATEGORY_LABELS, tagType);
 }
 
-export function isCategoryTagType(tagType: EntityTagType): boolean {
-  return tagType in CATEGORY_LABELS;
+export function getCategoryLabel(tagType: EntityTagType): string | undefined {
+  return isCategoryTagType(tagType) ? CATEGORY_LABELS[tagType] : undefined;
 }
 
 // True for a tag whose name only repeats its category, such as a project tag named "Project".

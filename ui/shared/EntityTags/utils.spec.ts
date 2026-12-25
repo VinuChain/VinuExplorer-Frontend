@@ -42,6 +42,11 @@ describe('isCategoryTagType', () => {
     expect(isCategoryTagType('information')).toBe(false);
     expect(isCategoryTagType('classifier')).toBe(false);
   });
+
+  it.each([ 'constructor', '__proto__', 'toString' ])('does not take %s from the URL for a category', (tagType) => {
+    expect(isCategoryTagType(tagType as EntityTag['tagType'])).toBe(false);
+    expect(getCategoryLabel(tagType as EntityTag['tagType'])).toBeUndefined();
+  });
 });
 
 describe('withFallbackLabelIcons', () => {

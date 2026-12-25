@@ -4,7 +4,9 @@ import React from 'react';
 import type { PublicTagApplicationMeta, PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
 import { Image } from 'toolkit/chakra/image';
+import { Link } from 'toolkit/chakra/link';
 import { Tooltip } from 'toolkit/chakra/tooltip';
+import { urlValidator } from 'toolkit/components/forms/validators/url';
 
 interface Props {
   item: Pick<PublicTagApplicationRow, 'tag_name' | 'meta' | 'submission_type'>;
@@ -103,17 +105,13 @@ const PublicTagApplicationPreview = ({ item, size = 'md' }: Props) => {
   return (
     <VStack align="flex-start" gap={ 1 }>
       { chipWithTooltip }
-      <chakra.a
-        href={ projectUrl }
-        target="_blank"
-        rel="noopener noreferrer"
-        fontSize="xs"
-        color="link.primary"
-        textDecoration="underline"
-        wordBreak="break-all"
-      >
-        { projectUrl }
-      </chakra.a>
+      { urlValidator(projectUrl) === true ? (
+        <Link href={ projectUrl } external noIcon fontSize="xs" textDecoration="underline" wordBreak="break-all">
+          { projectUrl }
+        </Link>
+      ) : (
+        <chakra.span fontSize="xs" wordBreak="break-all">{ projectUrl }</chakra.span>
+      ) }
     </VStack>
   );
 };

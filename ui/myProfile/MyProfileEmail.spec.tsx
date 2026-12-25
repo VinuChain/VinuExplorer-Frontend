@@ -31,7 +31,9 @@ vi.mock('toolkit/chakra/heading', () => ({ [String('Heading')]: () => null }));
 vi.mock('toolkit/chakra/toaster', () => ({ toaster: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('toolkit/components/forms/fields/FormFieldText', async() => {
   const { useFormContext } = await import('react-hook-form');
-  const Field = ({ name }: { name: string }) => <input aria-label={ name } { ...useFormContext().register(name) }/>;
+  const Field = ({ name, required }: { name: string; required?: boolean }) => (
+    <input aria-label={ name } { ...useFormContext().register(name, { required }) }/>
+  );
   return { [String('FormFieldText')]: Field };
 });
 vi.mock('ui/shared/IconSvg', () => ({ 'default': () => null }));
@@ -101,6 +103,24 @@ describe('MyProfileEmail', () => {
     await save();
 
     expect(screen.getByText('Confirmation code')).toBeTruthy();
+  });
+
+  it('lets a user without a name add just an email', async() => {
+    const nameless = { data: { name: null, nickname: null, email: null } } as unknown as UseQueryResult<UserInfo, unknown>;
+    render(<MyProfileEmail profileQuery={ nameless }/>);
+    type('email', 'a@example.com');
+    await save();
+
+    expect(fetchProtectedResource).toHaveBeenCalledTimes(1);
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('does not save an emptied name', async() => {
+    render(<MyProfileEmail profileQuery={ profileQuery }/>);
+    type('name', '');
+    await save();
+
+    expect(apiFetch).not.toHaveBeenCalled();
   });
 
   it('does not offer to link an email when an external provider handles sign-in', () => {

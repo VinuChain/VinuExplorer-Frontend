@@ -321,8 +321,8 @@ const START_EVENTS = {
 
 // How a pen, a finger and a mouse work together. A pen that can't hover and a finger leave the text before the click of their tap.
 // The mouse is a real one that rests on the text, or one that the browser has made up: the component can't tell them apart.
-// Left out: a finger that hovers or that is pressed elsewhere (the text gets no events), "pointercancel" and scrolling (the component
-// sees only that the pointer leaves), and combinations that run the same code as a case below or as a test with a real pointer.
+// Left out: a hover of a finger or of a pen that can't hover, their press elsewhere while the tooltip is closed (the text gets no events),
+// "pointercancel" and scrolling (the component sees only that the pointer leaves), and what runs the same code as a case below or another test.
 const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; events: Array<string>; isOpen: boolean; interactive?: boolean }> = [
   {
     start: 'closed',

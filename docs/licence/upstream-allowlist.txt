@@ -1,0 +1,23 @@
+# Upstream commits past the v2.7.1 ceiling that may be imported anyway.
+#
+# The live check in scripts/licence-guard/check.sh fails on any upstream commit
+# in the history under test that is not an ancestor of refs/upstream/tags/v2.7.1.
+# Some of those are not relicensed code: upstream feature-branch and older
+# release-branch commits. Importing one needs both:
+#   1. an entry in the provenance record (see docs/FORK.md §9) that records its
+#      licence; and
+#   2. a line here: <full 40-character commit SHA> <SPDX licence id> <reason>
+#      The licence must be one a GPL-3.0 project can include: GPL-2.0-or-later,
+#      GPL-3.0-only or GPL-3.0-or-later. The guard rejects any other, and a
+#      compound expression (AND, OR, WITH).
+#      for example: 0123456789abcdef0123456789abcdef01234567 GPL-3.0-only v2.6.x backport
+#
+# The live check also flags this fork's own commits once upstream has merged them;
+# docs/FORK.md §9 has the steps. A line here for one of those records that it was
+# ours first, not that its content was audited.
+#
+# A SHA listed in docs/licence/upstream-past-ceiling.txt can never be allow-listed.
+# The guard fails if one appears here. Each line covers exactly one commit, not
+# its ancestors.
+#
+# No commits are allow-listed.

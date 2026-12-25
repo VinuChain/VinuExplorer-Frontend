@@ -19,5 +19,8 @@
     "typescript": "5.4.2",
     "vite": "6.4.6",
     "vite-plugin-dts": "4.5.4"
+  },
+  "resolutions": {
+    "**/@vue/language-core/minimatch": "11.0.22"
   }
 }

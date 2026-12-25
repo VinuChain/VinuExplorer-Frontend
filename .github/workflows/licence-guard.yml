@@ -1,0 +1,58 @@
+name: Licence guard
+
+# Fails any change that brings in upstream commits past the GPL ceiling
+# (upstream v2.7.1) or the upstream licence marker. See docs/FORK.md,
+# "Licence and upstream".
+#
+# Deliberately not part of checks.yml: this runs on every pull request and every
+# push to main (unless its commit message has a skip instruction such as
+# [skip ci]), with no paths filter, no event types and no label or `if:`
+# condition, because a history-only merge can change ignored paths or no file
+# at all.
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  licence_guard:
+    name: Licence guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse a shallow checkout
+        run: |
+          shallow=$(git rev-parse --is-shallow-repository)
+          if [ "$shallow" != false ]; then
+            echo "::error title=Licence guard::shallow checkout (is-shallow-repository printed '$shallow')"
+            exit 1
+          fi
+
+      - name: Fetch the upstream commit graph (commits only, no trees or blobs)
+        run: |
+          git fetch --no-tags --filter=tree:0 https://github.com/blockscout/frontend.git \
+            '+refs/heads/*:refs/upstream/heads/*' '+refs/tags/*:refs/upstream/tags/*'
+          echo "upstream refs: $(git for-each-ref refs/upstream | wc -l)"
+
+      - name: Guard the commit under test
+        run: env -u LICENCE_GUARD_CEILING_SHA bash scripts/licence-guard/check.sh HEAD
+
+      # Warnings and errors only: the runner image moves to new shellcheck versions, and
+      # a new style hint must not block every pull request.
+      - name: Lint the guard scripts
+        run: shellcheck --severity=warning scripts/licence-guard/*.sh scripts/fork-delta.sh
+
+      - name: Guard self-tests on synthetic repositories
+        run: bash scripts/licence-guard/check.test.sh
+
+      - name: Real-commit fixtures (never pushed)
+        run: bash scripts/licence-guard/real-fixture.sh

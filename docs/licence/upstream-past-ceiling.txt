@@ -1,0 +1,79 @@
+# Upstream commits held past the GPL ceiling (offline second check).
+#
+# The licence guard (scripts/licence-guard/check.sh) fails when the commit under
+# test contains any SHA listed below. See docs/FORK.md, "Licence and upstream".
+#
+# Generated on 2026-12-25 from blockscout/frontend with:
+#
+#   git fetch --prune --no-tags --filter=tree:0 https://github.com/blockscout/frontend.git \
+#     '+refs/heads/*:refs/upstream/heads/*' '+refs/tags/*:refs/upstream/tags/*'
+#   git rev-list refs/upstream/tags/v2.7.2 be5240d849 780f42d177 ^refs/upstream/tags/v2.7.1
+#
+# It covers v2.7.2 (446c409eeb), the licence-change commits be5240d849 (main) and
+# 780f42d177 (the v2.7.3 tag commit), 17636e5b91 (on the release line between v2.7.2
+# and v2.7.3), and the upstream main commits between v2.7.1's branch point ec170405c2
+# and be5240d849.
+#
+# Limits: this file holds only these SHAs. It misses cherry-picks and squashed or
+# rebased copies (they get new SHAs), and any later upstream history that contains
+# none of them. The live check in the same guard (every fetched upstream commit
+# that is not an ancestor of v2.7.1) and the provenance audit are for those. For
+# example, the v2.7.2-alpha side branch is left to the live check. This list is the
+# check that still works if upstream rewrites or removes its refs.
+#
+# Refresh, each time as its own PR: run the fetch above, change the rev-list command
+# as below, then replace the command, the SHA lines and the count in this file. The
+# command unchanged always gives the same commits.
+#   - The answer on which upstream releases are GPL moves the ceiling: replace
+#     ^refs/upstream/tags/v2.7.1 with the new ceiling and drop any tip it now
+#     allows. In the same PR, change every other mention of the ceiling
+#     (`git grep -n -e 'v2\.7\.1' -e 2cb133d4ff`: the guard scripts and workflow,
+#     fork-delta.sh, docs/FORK.md, docs/CONTRIBUTING.md and the allow-list), and give
+#     real-fixture.sh a held commit that is still past the new ceiling.
+#   - Quarterly upstream triage: add refs/upstream/heads/main and each new release
+#     tag as tips. If upstream has merged a branch of this fork (docs/FORK.md §9), also
+#     add ^<sha>, now and in every later refresh. Otherwise our own commits land in
+#     this list, which bars them for good. The SHA is the newest commit on our main
+#     that upstream now contains: `git merge-base main refs/upstream/heads/main`, with
+#     our main up to date. Don't use the tip of the merged branch: that would also drop
+#     any upstream commits the branch had merged.
+#   - The live check fails on a relicensed or undecided commit this list lacks: add
+#     that SHA as a tip. Don't add a side-branch commit that is GPL: listing it here
+#     bars it for good, so it belongs in docs/licence/upstream-allowlist.txt.
+# Only raise the ceiling (for example to v2.7.2) in a PR made after that answer.
+#
+# Count: 33
+
+780f42d177a4a91cca64dd82b4c7b82cd5db02fb
+17636e5b9103267d41820faa3ba86b68b92d6b3c
+be5240d849f14a7b1781749a69368acdbb3e7a68
+ac09fabe555cc78c2b86f45bf6d54e1a126ce9db
+e942c6e5fce608b5a245c0aaef7fa58ce8deaed9
+4cc3368e88c0302e785b2eac9dfbb9f18a8cfd64
+ee922ef5fb7c90a9d613b3933708fcfc3700bbe6
+446c409eeb54274aab90ff371a705f9699cd84ef
+a1060dea90bc79c2b1ea5fd45b590f8f1817bde5
+a7a43c13629c90df1c6c071b77653150c3ee1252
+db7032ac6323e885563422fef37208f535dbd62b
+d9c2656f0b8bb9a2dcebcf7d2b43cad208a0e240
+efd62559aaf17691d3860dab984a8041efdecab6
+ec266dcdd04a56e07405dd7332bb4027b8c64341
+a640f699eb2b4f8c01982d4705dec0fe4bfd81ab
+022b32449d14728cc7bd511151e7075f9bb1a9f4
+f15de5d9656885b244df049a6f41751afd2abb4f
+f0c405354be3bae49a0de3dfa68f2bdca1834640
+d28767d63829d1e5d79b59f6b54bd1ba29478f12
+829141d4fc01e2f1d7103d209a1d70ee4578c123
+2d9c87f26a8694d92373308bced14ca148e80118
+a664a209ace7a6e519c33399bfbc5b936f9224f8
+fcc26b9a2f3d18e3938e2fed7885bd9f9cdd0143
+2e1175cbcf6abda337e45d01e958e76cdce3037f
+c0bec1c5f099a9c9dccc53bb746dccc15d2c1e66
+c10916eba49d7744c6060710d49476be7415c5ba
+4a5025143464d21055b87efaaeb80cf015ef68cb
+d4ae5a7e4a3843e70015974016e4590dc209bbb2
+3320ff6beff439797e80e1a99afe0afee30137f0
+7316c568ebde31af57a5b2265bfcc0948597c638
+cf3654c81aee78168565bbc1cab01edc5a932dac
+2ba76d3cb43e2b0aa39e1ecb8d9e6583e0d0e7f1
+f04eb56d4f0a7b8b001ee4cb6e92d7fce04a0a2b

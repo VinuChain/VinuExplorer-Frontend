@@ -1,0 +1,121 @@
+name: Deploy tools build
+
+# The image installs these tools and builds or runs them, but apart from
+# envs-validator no pull-request check did. A lockfile or script that broke one
+# of them merged green and only failed in the image build on main, or when a
+# container started. Each entry installs the tool from its own lockfile, runs
+# the commands the Dockerfile runs for it, then starts the result offline.
+#
+# This lives in its own file, like production-build.yml, because pull requests
+# cannot modify checks.yml (see scripts/workflow-policy-collect.mjs). It has no
+# paths filter: the tools use code from configs/, lib/, toolkit/ and types/, so
+# changes outside deploy/ can break them too. checks.yml does have one and skips
+# pull requests that only touch deploy/, so envs-validator is listed here as well.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy_tools_build:
+    name: 'Deploy tools build / ${{ matrix.tool }}'
+    runs-on: ubuntu-latest
+    # The Dockerfile's base image, so packages load the same native files.
+    container: node:22.14.0-alpine
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      # NODE_ENV is set where the Dockerfile sets it: for builds, not for runs.
+      # The image holds only the built files of the first five tools, so their
+      # packages are removed before the run. A bundle that still needs one fails.
+      matrix:
+        include:
+          # Without settings the two chain config generators stop early, so
+          # their worker is checked separately.
+          - tool: multichain-config-generator
+            run: |
+              NODE_ENV=production yarn build
+              rm -r node_modules
+              node dist/index.js
+              node ../check-worker.mjs
+          - tool: essential-dapps-chains-config-generator
+            run: |
+              NODE_ENV=production yarn build
+              rm -r node_modules
+              node dist/index.js
+              node ../check-worker.mjs
+          - tool: llms-txt-generator
+            run: |
+              NODE_ENV=production yarn build
+              rm -r node_modules
+              node dist/index.js
+              test -s ../../../public/llms.txt
+          # The test script builds the validator and runs it on every preset, so
+          # there NODE_ENV and the packages are in place for both. The last lines
+          # run the built file without them. The image copies only index.js, so
+          # the build must not split off other scripts.
+          - tool: envs-validator
+            run: |
+              NODE_ENV=production yarn test
+              rm -r node_modules
+              test "$(find dist -name '*.js')" = dist/index.js
+              node --env-file=test/.env.common dist/index.js
+          # Type-checks configs/app, which uses types from the root packages.
+          - tool: feature-reporter
+            root_packages: true
+            run: |
+              NODE_ENV=production yarn compile_config
+              NODE_ENV=production yarn build
+              rm -r build node_modules ../../../node_modules
+              node index.js
+          - tool: favicon-generator
+            run: |
+              png=$(base64 -w0 ../../../public/assets/favicon/android-chrome-192x192.png)
+              MASTER_URL="data:image/png;base64,$png" node index.js
+              test -s output/favicon.ico
+              rm -r output
+              svg=$(base64 -w0 ../../../public/images/vinuchain.svg)
+              MASTER_URL="data:image/svg+xml;base64,$svg" node index.js
+              test -s output/favicon.ico
+          # next-sitemap exits 0 even when it fails, so look for a page in its
+          # output. No API runs here, so only static pages are covered.
+          - tool: sitemap-generator
+            run: |
+              mkdir -p ../../../.next
+              echo '{ "pages": { "/blocks": [] } }' > ../../../.next/build-manifest.json
+              NEXT_PUBLIC_APP_HOST=example.org NEXT_PUBLIC_API_HOST=127.0.0.1 yarn next-sitemap
+              grep -F '<loc>https://example.org/blocks</loc>' ../../../public/sitemap-0.xml
+              test -s ../../../public/robots.txt
+    defaults:
+      run:
+        working-directory: deploy/tools/${{ matrix.tool }}
+    steps:
+      - name: Install the image's system packages
+        working-directory: /
+        run: apk add --no-cache bash git jq libc6-compat python3 make g++
+
+      - name: Checkout repo
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      # The container runs as another user than the one that owns the checkout.
+      - name: Let git read the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      # Only where a tool needs them, so that any other tool relying on a
+      # package missing from its own manifest fails here. The image has the root
+      # packages in place for every build. So if shared code outside deploy/
+      # starts to import an npm package, a tool using that code fails here but
+      # would build in the image: set root_packages for its entry.
+      - name: Install root packages
+        if: matrix.root_packages
+        working-directory: .
+        run: yarn --frozen-lockfile
+
+      - name: Install dependencies
+        run: yarn --frozen-lockfile
+
+      - name: Build and run the tool
+        run: ${{ matrix.run }}

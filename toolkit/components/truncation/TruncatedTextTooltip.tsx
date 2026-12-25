@@ -41,6 +41,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
   const isMouseHereRef = React.useRef(false);
   const id = React.useId();
   const [ isTruncated, setTruncated ] = React.useState(false);
+  const [ isLinkText, setLinkText ] = React.useState(false);
 
   // when the tooltip is closed, by Escape or a click for example, the mouse has to enter again to hold the next one open
   const handleClose = React.useCallback(() => {
@@ -64,6 +65,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     const node = childRef.current;
     const truncated = Boolean(node && node.scrollWidth > node.clientWidth);
     setTruncated(truncated);
+    setLinkText(Boolean(node && isInLink(node)));
     !truncated && closeAndKeepFocus();
     return truncated;
   }, [ closeAndKeepFocus ]);
@@ -270,7 +272,8 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
           onFocus: handleFocus,
           onBlur: handleBlur,
           ...(isTruncated ? { id: triggerId } : {}),
-          ...(open ? { 'aria-describedby': [ childProps['aria-describedby'], contentId ].filter(Boolean).join(' ') } : {}),
+          // the name of a link has all of its text already, so a screen reader would read the same text twice
+          ...(open && !isLinkText ? { 'aria-describedby': [ childProps['aria-describedby'], contentId ].filter(Boolean).join(' ') } : {}),
         } as typeof childProps,
       ) }
       { isTruncated && (

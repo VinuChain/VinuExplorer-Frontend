@@ -102,8 +102,9 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       };
     }, []);
 
-    // a tooltip that becomes disabled closes at once, and nothing opens or closes it later
-    React.useEffect(() => {
+    // A tooltip that becomes disabled closes at once, and nothing opens or closes it later.
+    // This is a layout effect, because a pending timer could still fire before a passive one.
+    React.useLayoutEffect(() => {
       const hasBecomeDisabled = isDisabled && !wasDisabledRef.current;
       wasDisabledRef.current = isDisabled;
       if (hasBecomeDisabled) {

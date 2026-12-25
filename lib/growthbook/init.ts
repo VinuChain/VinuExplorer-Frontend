@@ -2,6 +2,7 @@ import { GrowthBook } from '@growthbook/growthbook-react';
 
 import config from 'configs/app';
 import * as mixpanel from 'lib/mixpanel';
+import { isBrowser } from 'toolkit/utils/isBrowser';
 
 import { STORAGE_KEY, STORAGE_LIMIT } from './consts';
 
@@ -18,7 +19,8 @@ export const initGrowthBook = (uuid: string) => {
 
   return new GrowthBook<GrowthBookFeatures>({
     apiHost: 'https://cdn.growthbook.io',
-    clientKey: feature.clientKey,
+    // With a key, GrowthBook requests the features at once. The server renders without them, so it has no use for that request.
+    clientKey: isBrowser() ? feature.clientKey : undefined,
     enableDevMode: config.app.isDev,
     attributes: {
       id: uuid,

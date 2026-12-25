@@ -48,7 +48,34 @@ test('name tag reserves its constrained width for the update action', async({ re
   const wrapper = component.getByTestId('entity-tag-with-update');
   const bounds = await wrapper.boundingBox();
   expect(bounds?.width).toBeLessThanOrEqual(120);
+  const tagLink = await component.getByRole('link', { name: 'A very long public name tag that must shrink', exact: true }).boundingBox();
+  const updateLink = await component.getByTestId('public-tag-update-link').boundingBox();
+  expect((tagLink?.x ?? 0) + (tagLink?.width ?? 0)).toBeLessThanOrEqual(updateLink?.x ?? 0);
   await expect(component.getByTestId('public-tag-update-link')).toBeVisible();
+});
+
+test('a long name fills its slot, and is fitted again when the slot changes', async({ render, page }) => {
+  const name = 'A very long public name tag that must shrink';
+  const component = await render(
+    <Box w="500px">
+      <Box data-testid="slot" w="100%"><EntityTag data={{ ...addressMetadataMock.customNameTag, name }}/></Box>
+    </Box>,
+  );
+  const label = component.getByText(name);
+  const getSlotFill = () => label.evaluate((node) => {
+    const slotWidth = node.parentElement?.clientWidth ?? 0;
+    return node.getBoundingClientRect().width / slotWidth;
+  });
+
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
+
+  await component.getByTestId('slot').evaluate((node) => {
+    node.style.width = '120px';
+  });
+  await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toContain('0.7');
+  await expect.poll(getSlotFill).toBeGreaterThan(0.95);
+  expect(await getSlotFill()).toBeLessThanOrEqual(1.01);
 });
 
 test('name tag hides the update action when accounts are disabled', async({ render, mockEnvs }) => {

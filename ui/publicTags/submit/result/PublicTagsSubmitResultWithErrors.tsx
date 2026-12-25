@@ -74,6 +74,7 @@ const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
                         maxW={{ base: '100%', lg: '300px' }}
                         data={{ ...tag, tagType: tag.tagType ?? 'name', slug: '', ordinal: 0 }}
                         noLink
+                        renderMode="name"
                       />
                     )) }
                   </Flex>

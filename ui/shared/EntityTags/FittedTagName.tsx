@@ -46,10 +46,14 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
     };
 
     scheduleMeasure();
-    window.addEventListener('resize', scheduleMeasure);
+
+    // The slot can change without a window resize (sidebar toggle), and the text when a font loads.
+    const observer = new ResizeObserver(scheduleMeasure);
+    observer.observe(wrapper);
+    observer.observe(inner);
 
     return () => {
-      window.removeEventListener('resize', scheduleMeasure);
+      observer.disconnect();
       if (rafId !== undefined) {
         window.cancelAnimationFrame(rafId);
       }
@@ -89,7 +93,8 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
         whiteSpace="nowrap"
         overflow={ willOverflow ? 'hidden' : 'visible' }
         textOverflow={ willOverflow ? 'ellipsis' : 'clip' }
-        maxW={ willOverflow ? '100%' : undefined }
+        // The limit applies before the scale does, so it is larger than the slot.
+        maxW={ willOverflow ? `${ 100 / FITTED_MIN_SCALE }%` : undefined }
         { ...innerProps }
       >
         { html ? null : text }

@@ -133,6 +133,7 @@ const PublicTagsSubmitFieldTag = ({ index, isDisabled, errors, onAddClick, onRem
                 ordinal: 0,
               }}
               noLink
+              renderMode="name"
             />
             <chakra.span color="text.secondary" fontSize="sm">
               { tagTypes?.find(({ type }) => type === field.type[0])?.description }

@@ -30,7 +30,6 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
           tabIndex={ 0 }
           aria-label={ `Rejected: ${ reason }` }
           display="inline-block"
-          _focusVisible={{ outline: '2px solid', outlineColor: 'focus', outlineOffset: '2px' }}
         >
           { badge }
         </Box>
@@ -46,7 +45,6 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
           tabIndex={ 0 }
           aria-label="Applying: approved changes are being applied"
           display="inline-block"
-          _focusVisible={{ outline: '2px solid', outlineColor: 'focus', outlineOffset: '2px' }}
         >
           { badge }
         </Box>

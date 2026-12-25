@@ -56,3 +56,22 @@ export const TruncatedLinkStory = ({ text }: { text: string }) => (
     </TruncatedTextTooltip>
   </Box>
 );
+
+// test story: a shortened text in a clickable row that is not a link
+export const TruncatedTextRowStory = ({ text }: { text: string }) => {
+  const [ clickCount, setClickCount ] = React.useState(0);
+
+  const handleRowClick = React.useCallback(() => {
+    setClickCount((prev) => prev + 1);
+  }, []);
+
+  return (
+    <Box p={ 2 } pt="80px">
+      <Box onClick={ handleRowClick } display="flex" gap={ 2 } w="fit-content" cursor="pointer">
+        <span>icon</span>
+        <TruncatedText text={ text } w="100px"/>
+      </Box>
+      <div>clicks on the row: { clickCount }</div>
+    </Box>
+  );
+};

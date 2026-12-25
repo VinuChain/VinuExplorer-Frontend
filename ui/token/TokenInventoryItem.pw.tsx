@@ -73,5 +73,7 @@ test.describe('touch', () => {
 
     await getLink(page, LONG_ID).tap();
     await expect(getRoute(page)).toBeVisible();
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(getTooltip(page)).toBeHidden();
   });
 });

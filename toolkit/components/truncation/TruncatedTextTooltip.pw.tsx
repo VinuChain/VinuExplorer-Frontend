@@ -64,12 +64,13 @@ const getPen = async(page: Page) => {
 // The page itself sends these events to the text, so they always come in this order, and the browser adds none of its own.
 // An event is written as "<pointer> <action>", and "wait" is a pause. "outside" after an event sends it to the page instead of the text.
 // "later" gives it a later time stamp: the component compares only the time stamps of events, so nobody has to wait.
+// "focus" goes to the link if the text is in one.
 // React calls "onPointerEnter" for "over" and "onPointerLeave" for "out".
 const sendEvents = (page: Page, events: Array<string>) => getText(page).evaluate(async(text, args) => {
   for (const event of args.events) {
     const [ pointer, action, extra ] = event.split(' ');
     if (event === 'focus') {
-      text.focus();
+      (text.closest('a') ?? text).focus();
     } else if (event !== 'wait') {
       const type = action === 'click' ? action : `pointer${ action }`;
       const pointerType = pointer === 'finger' ? 'touch' : pointer;
@@ -319,11 +320,21 @@ const START_EVENTS = {
   'opened by the focus': [ 'focus' ],
 };
 
+interface PointerCase {
+  start: keyof typeof START_EVENTS;
+  name: string;
+  events: Array<string>;
+  isOpen: boolean;
+  // only if the result is another one when the text is in a link
+  isOpenInLink?: boolean;
+  interactive?: boolean;
+}
+
 // How a pen, a finger and a mouse work together. A pen that can't hover and a finger leave the text before the click of their tap.
 // The mouse is a real one that rests on the text, or one that the browser has made up: the component can't tell them apart.
 // Left out: a hover of a finger or of a pen that can't hover, their press elsewhere while the tooltip is closed (the text gets no events),
 // "pointercancel" and scrolling (the component sees only that the pointer leaves), and what runs the same code as a case below or another test.
-const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; events: Array<string>; isOpen: boolean; interactive?: boolean }> = [
+const POINTER_CASES: Array<PointerCase> = [
   {
     start: 'closed',
     name: 'a pen hovers',
@@ -359,6 +370,7 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
     name: 'the mouse enters during a pen tap and leaves after it',
     events: [ 'pen over', 'pen down', 'mouse over', 'pen up', 'pen out', 'pen click', 'mouse out' ],
     isOpen: true,
+    isOpenInLink: false,
   },
   {
     start: 'opened by a hover',
@@ -389,6 +401,7 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
     name: 'the text gets the focus, then a pen hovers and leaves',
     events: [ 'focus', 'pen over', 'pen out' ],
     isOpen: false,
+    isOpenInLink: true,
   },
   {
     start: 'opened by a hover',
@@ -401,6 +414,7 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
     name: 'the mouse leaves during a pen tap',
     events: [ 'pen over', 'pen down', 'mouse out', 'wait', 'pen up', 'pen out', 'pen click' ],
     isOpen: true,
+    isOpenInLink: false,
   },
   {
     start: 'opened by a hover',
@@ -419,6 +433,7 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
     name: 'a finger taps, then the mouse leaves',
     events: [ 'finger over', 'finger down', 'finger up', 'finger out', 'finger click', 'mouse out' ],
     isOpen: true,
+    isOpenInLink: false,
   },
   {
     start: 'opened by a mouse click',
@@ -501,20 +516,41 @@ const POINTER_CASES: Array<{ start: keyof typeof START_EVENTS; name: string; eve
   },
 ];
 
-POINTER_CASES.forEach(({ start, name, events, isOpen, interactive }) => {
+const playCase = async(page: Page, { start, events }: PointerCase) => {
+  await sendEvents(page, START_EVENTS[start]);
+  await expect(getTooltip(page)).toBeVisible({ visible: start !== 'closed' });
+
+  await sendEvents(page, events);
+  await page.waitForTimeout(SETTLE_MS);
+};
+
+POINTER_CASES.forEach((pointerCase) => {
+  const { start, name, events, isOpen, interactive } = pointerCase;
   const result = isOpen ? 'open' : 'closed';
 
   test(`tooltip ${ start }: ${ name }, so it is ${ result }`, async({ render, page }) => {
     // plain text can't take the focus, so a press on it sends nothing but the events in the list
     const isPlainText = ![ ...START_EVENTS[start], ...events ].includes('focus');
     await render(<TruncatedTextTooltipStory isPlainText={ isPlainText } interactive={ interactive }/>);
-
-    await sendEvents(page, START_EVENTS[start]);
-    await expect(getTooltip(page)).toBeVisible({ visible: start !== 'closed' });
-
-    await sendEvents(page, events);
-    await page.waitForTimeout(SETTLE_MS);
+    await playCase(page, pointerCase);
     await expect(getTooltip(page)).toBeVisible({ visible: isOpen });
+  });
+});
+
+// The same in a link, which takes the focus instead of the text. A click or a tap follows the link and closes the tooltip, so neither can have opened it.
+// A press that gives the link the focus is left out too: that focus is not a visible one, so it opens nothing, but one that a script gives is.
+const LINK_CASES = POINTER_CASES.filter(({ start, events }) => (
+  start !== 'opened by a mouse click' && start !== 'opened by a tap' && !(events.includes('pen down') && events.includes('focus'))
+));
+
+LINK_CASES.forEach((pointerCase) => {
+  const { start, name, isOpen, isOpenInLink = isOpen, interactive } = pointerCase;
+  const result = isOpenInLink ? 'open' : 'closed';
+
+  test(`in a link, tooltip ${ start }: ${ name }, so it is ${ result }`, async({ render, page }) => {
+    await render(<TruncatedTextTooltipStory isPlainText isInLink interactive={ interactive }/>);
+    await playCase(page, pointerCase);
+    await expect(getTooltip(page)).toBeVisible({ visible: isOpenInLink });
   });
 });
 

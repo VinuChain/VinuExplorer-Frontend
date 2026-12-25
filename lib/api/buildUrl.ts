@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Blockscout
 import { compile } from 'path-to-regexp';
 
 import type { ApiResource } from 'lib/api/types';

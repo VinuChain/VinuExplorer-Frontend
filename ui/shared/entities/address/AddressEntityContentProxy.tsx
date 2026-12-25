@@ -7,6 +7,7 @@ import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 import type { ContentProps } from './AddressEntity';
 import AddressEntity, { getDisplayedAddress } from './AddressEntity';
+import { findNameTag, getAddressDisplayName } from './utils';
 
 interface CutNameTagProps {
   textRef: React.RefObject<HTMLElement | null>;
@@ -35,10 +36,11 @@ const AddressEntityContentProxy = (props: ContentProps) => {
   }
 
   const colNum = Math.min(implementations.length, 3);
-  const nameTag = props.address.metadata?.tags.find(tag => tag.tagType === 'name')?.name;
+  const nameTag = findNameTag(props.address.metadata?.tags)?.name;
+  const displayName = getAddressDisplayName(props.address);
 
   const implementationName = implementations.length === 1 && implementations[0].name ? implementations[0].name : undefined;
-  const text = nameTag || implementationName || props.address.name || props.altHash || props.address.hash;
+  const text = displayName || props.altHash || props.address.hash;
 
   // The tooltip itself would be a bad description of the link: it has copy buttons, and its addresses can be shortened.
   const implementationTexts = implementations.map(({ name, address_hash: hash, filecoin_robust_address: robust }) => (
@@ -101,7 +103,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
       <Box display="inline-flex" w="100%" minW={ 0 }>
         <EntityBase.Content
           { ...props }
-          truncation={ nameTag || implementationName || props.address.name ? 'tail' : props.truncation }
+          truncation={ displayName ? 'tail' : props.truncation }
           text={ text }
           noTooltip
         />

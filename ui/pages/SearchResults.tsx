@@ -29,6 +29,8 @@ import Pagination from 'ui/shared/pagination/Pagination';
 import ExternalSearchItem from 'ui/shared/search/ExternalSearchItem';
 import type { SearchResultAppItem } from 'ui/shared/search/utils';
 import { getItemCategory, searchItemTitles } from 'ui/shared/search/utils';
+import type { SortDirection } from 'ui/shared/sort/sortRankedRows';
+import sortRankedRows from 'ui/shared/sort/sortRankedRows';
 import HeaderAlert from 'ui/snippets/header/HeaderAlert';
 import HeaderDesktop from 'ui/snippets/header/HeaderDesktop';
 import HeaderMobile from 'ui/snippets/header/HeaderMobile';
@@ -38,7 +40,6 @@ import useSearchQuery from 'ui/snippets/searchBar/useSearchQuery';
 const nameServicesFeature = config.features.nameServices;
 
 type SearchResultsSortField = 'rank' | 'result' | 'details' | 'value' | 'category';
-type SearchResultsSortDirection = 'asc' | 'desc';
 type SearchResultRow = {
   item: SearchResultItem | SearchResultAppItem;
   rank: number;
@@ -81,25 +82,26 @@ function getSearchResultTextValue(item: SearchResultItem | SearchResultAppItem, 
     case 'token': {
       if (field === 'result') return `${ item.name ?? '' } ${ item.symbol ?? '' }`;
       if (field === 'details') return item.address_hash;
-      return item.token_type === 'ERC-20' ? Number(item.exchange_rate ?? 0) : Number(item.total_supply ?? 0);
+      const value = item.token_type === 'ERC-20' ? item.exchange_rate : item.total_supply;
+      return value ? Number(value) : null;
     }
     case 'metadata_tag':
     case 'contract':
     case 'address': {
-      if (field === 'result') return item.name || item.ens_info?.name || item.address_hash;
-      if (field === 'details') return item.address_hash;
-      return item.is_smart_contract_verified ? 1 : 0;
+      if (field === 'result') return item.address_hash;
+      if (field === 'details') return item.name || item.ens_info?.name || null;
+      return null;
     }
     case 'tag':
     case 'label': {
       if (field === 'result') return item.name;
       if (field === 'details') return item.address_hash;
-      return item.is_smart_contract_verified ? 1 : 0;
+      return null;
     }
     case 'app': {
       if (field === 'result') return item.app.title;
       if (field === 'details') return item.app.description;
-      return item.app.id;
+      return null;
     }
     case 'block': {
       if (field === 'result') return Number(item.block_number);
@@ -120,7 +122,7 @@ function getSearchResultTextValue(item: SearchResultItem | SearchResultAppItem, 
       return getTimestampValue(item.tac_operation.timestamp);
     }
     case 'blob': {
-      return item.blob_hash;
+      return field === 'value' ? null : item.blob_hash;
     }
     case 'user_operation': {
       if (field === 'result' || field === 'details') return item.user_operation_hash;
@@ -141,29 +143,6 @@ function getSearchResultTextValue(item: SearchResultItem | SearchResultAppItem, 
   return null;
 }
 
-function compareSearchResultRows(a: SearchResultRow, b: SearchResultRow, field: SearchResultsSortField) {
-  const aValue = getSearchResultTextValue(a.item, field, a.rank);
-  const bValue = getSearchResultTextValue(b.item, field, b.rank);
-
-  if (aValue === bValue) {
-    return a.rank - b.rank;
-  }
-
-  if (aValue === null || aValue === undefined || aValue === '') {
-    return 1;
-  }
-
-  if (bValue === null || bValue === undefined || bValue === '') {
-    return -1;
-  }
-
-  if (typeof aValue === 'number' && typeof bValue === 'number') {
-    return aValue - bValue;
-  }
-
-  return String(aValue).localeCompare(String(bValue), undefined, { numeric: true, sensitivity: 'base' });
-}
-
 const SearchResultsPageContent = () => {
   const router = useRouter();
   const withRedirectCheck = getQueryParamString(router.query.redirect) === 'true';
@@ -178,7 +157,7 @@ const SearchResultsPageContent = () => {
   } = useSearchQuery(withRedirectCheck);
   const { data, isError, isPlaceholderData, pagination } = query;
   const [ showContent, setShowContent ] = React.useState(!withRedirectCheck);
-  const [ sort, setSort ] = React.useState<{ field: SearchResultsSortField; direction: SearchResultsSortDirection }>({
+  const [ sort, setSort ] = React.useState<{ field: SearchResultsSortField; direction: SortDirection }>({
     field: 'rank',
     direction: 'asc',
   });
@@ -339,10 +318,7 @@ const SearchResultsPageContent = () => {
       return rankedItems;
     }
 
-    return rankedItems.sort((a, b) => {
-      const result = compareSearchResultRows(a, b, sort.field);
-      return sort.direction === 'asc' ? result : -result;
-    });
+    return sortRankedRows(rankedItems, ({ item, rank }) => getSearchResultTextValue(item, sort.field, rank), sort.direction);
   }, [ displayedItems, isClientSortable, pagination.page, sort.direction, sort.field ]);
 
   const content = (() => {

@@ -73,7 +73,7 @@ const TokenLabelSearchTableItem = ({ item, index, isLoading }: Props) => {
             value={ BigNumber(item.exchange_rate) }
             loading={ isLoading }
             prefix="$"
-            accuracy={ DEFAULT_ACCURACY_USD }
+            accuracy={ 4 }
             w="100%"
             justifyContent="flex-end"
           />

@@ -50,7 +50,7 @@ const LabelCard = ({ category, isLoading }: LabelCardProps) => {
 
   return (
     <Link
-      href={ href }
+      href={ isLoading ? undefined : href }
       _hover={{ textDecoration: 'none', borderColor: 'border.divider.hover' }}
       borderWidth="1px"
       borderColor="border.divider"

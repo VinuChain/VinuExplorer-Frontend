@@ -4,11 +4,10 @@ import type { Checks } from 'nextjs/utils/headPublicUrl';
 import type headPublicUrl from 'nextjs/utils/headPublicUrl';
 import { httpLogger } from 'nextjs/utils/logger';
 
+import handler from 'pages/api/media-type';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StubServer } from 'vitest/utils/stubServer';
 import { redirectTo, startStubServer } from 'vitest/utils/stubServer';
-
-import handler from './media-type';
 
 // undefined means the checks used in production
 const testChecks = vi.hoisted(() => ({ current: undefined as Checks | undefined }));

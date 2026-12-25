@@ -211,7 +211,7 @@
     "@multisender.app/multisender-react-widget/**/axios": "1.20.0",
     "@reown/appkit/**/node-forge": "1.4.5",
     "@reown/appkit-adapter-wagmi/**/node-forge": "1.4.5",
-    "svg-icons-cli/**/glob": "10.5.0",
+    "svg-icons-cli/**/glob": "14.0.9",
     "dappscout-iframe/**/ws": "8.23.3",
     "protobufjs": "7.6.6",
     "vitest/vite": "7.3.8",
@@ -226,7 +226,9 @@
     "valibot": "1.4.2",
     "@reown/appkit/semver": "7.8.6",
     "css-what": "8.1.0",
-    "domutils": "4.1.2"
+    "domutils": "4.1.2",
+    "**/@typescript-eslint/typescript-estree/minimatch": "11.0.22",
+    "**/@swagger-api/apidom-reference/minimatch": "11.0.22"
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

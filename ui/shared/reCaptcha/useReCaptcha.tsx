@@ -4,15 +4,15 @@ import type ReCAPTCHA from 'react-google-recaptcha';
 import getErrorCauseStatusCode from 'lib/errors/getErrorCauseStatusCode';
 import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
 
+const CHALLENGE_SELECTOR = 'div:has(div):has(iframe[title="recaptcha challenge expires in two minutes"])';
+
 export default function useReCaptcha() {
   const ref = React.useRef<ReCAPTCHA>(null);
   const rejectCb = React.useRef<((error: Error) => void) | null>(null);
 
-  const [ isOpen, setIsOpen ] = React.useState(false);
   const [ isInitError, setIsInitError ] = React.useState(false);
 
   const executeAsync: () => Promise<string | null> = React.useCallback(async() => {
-    setIsOpen(true);
     const tokenPromise = ref.current?.executeAsync() || Promise.reject(new Error('Unable to execute ReCaptcha'));
     const modalOpenPromise = new Promise<null>((resolve, reject) => {
       rejectCb.current = reject;
@@ -21,27 +21,24 @@ export default function useReCaptcha() {
     return Promise.race([ tokenPromise, modalOpenPromise ]);
   }, [ ref ]);
 
-  const handleContainerClick = React.useCallback(() => {
-    setIsOpen(false);
-    rejectCb.current?.(new Error('ReCaptcha is not solved'));
-  }, []);
-
   const handleInitError = React.useCallback(() => {
     setIsInitError(true);
   }, []);
 
   React.useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
+    // Every solved captcha is followed by a new widget with its own challenge container, so listen on the document.
+    const handleClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest(CHALLENGE_SELECTOR)) {
+        rejectCb.current?.(new Error('ReCaptcha is not solved'));
+      }
+    };
 
-    const container = window.document.querySelector('div:has(div):has(iframe[title="recaptcha challenge expires in two minutes"])');
-    container?.addEventListener('click', handleContainerClick);
+    window.document.addEventListener('click', handleClick, true);
 
     return () => {
-      container?.removeEventListener('click', handleContainerClick);
+      window.document.removeEventListener('click', handleClick, true);
     };
-  }, [ isOpen, handleContainerClick ]);
+  }, []);
 
   const fetchProtectedResource: <T>(fetcher: (token?: string) => Promise<T>, token?: string) => Promise<T> = React.useCallback(async(fetcher, token) => {
     try {

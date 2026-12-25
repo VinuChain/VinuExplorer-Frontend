@@ -56,6 +56,8 @@ export type FormSubmitResultItem =
 
 export type FormSubmitResult = Array<FormSubmitResultItem>;
 
+export type FormPrefillQuery = Record<string, string | Array<string> | undefined>;
+
 export interface FormSubmitResultGrouped {
   requesterName: string;
   requesterEmail: string;

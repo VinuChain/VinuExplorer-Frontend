@@ -238,7 +238,7 @@ test('edit modal save error renders alert and keeps dialog open', async({ render
 
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveText('tag_name: too long');
   await expect(page.getByText('Edit tag request')).toBeVisible();
 });
 

@@ -111,17 +111,16 @@ Key properties:
 
 The Dockerfile (`Dockerfile:13-57`) narrows the `deps` stage's build context to
 an explicit hand-curated list of ~35 type/config files, so the `yarn install`
-layers stay cached until a file the install actually reads changes. If you add a
+layers depend only on files the install actually reads. If you add a
 config/type file that the install depends on (for example via the Chakra
 `postinstall` typegen), add it to that COPY block.
 
-`docker-publish.yml` caches only the `deps` stage. Its `docker-deps-cache` job
-builds `--target deps` in parallel with `checks` and exports those layers to the
-`docker-deps` GitHub Actions cache scope on every push (already-cached blobs are
-skipped, so a warm run is short, and an entry evicted by the 10 GB repository
-cache quota is rebuilt on the next push). `build-and-push` imports that scope and
-exports nothing: the builder stage (`COPY . .` + `next build`) changes on every
-commit, and exporting it took ~18 minutes and several GB of cache per run.
+`docker-publish.yml` deliberately uses **no** GitHub Actions layer cache
+(`cache-from`/`cache-to`). Measured on this image: pulling the cached ~4 GB
+`deps` stage from the Actions cache took 330-370 s, no faster than rebuilding
+it, while exporting a `mode=max` cache took ~18 minutes and pushed the
+repository past its 10 GB Actions cache quota, evicting the `node_modules`
+caches the checks depend on. Each image is therefore built from scratch.
 
 ## 5. Where runtime config lives
 

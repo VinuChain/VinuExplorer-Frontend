@@ -38,10 +38,6 @@ jobs:
 
   build-and-push:
     name: Build and push
-    # Deliberately not `needs: docker-deps-cache`: the workflow policy pins the
-    # publisher to `needs: [checks]`, and the deps cache only speeds the build
-    # up. That job usually finishes well before checks does; if it has not, or
-    # it failed, this build simply runs the deps stage itself.
     needs: [checks]
     runs-on: ubuntu-latest
     permissions:
@@ -58,7 +54,7 @@ jobs:
         uses: docker/setup-buildx-action@v3
         with:
           # GitHub-hosted runners are discarded after the job; removing the
-          # builder in the post step only cost ~4 minutes.
+          # builder in the post step cost ~4 minutes per run.
           cleanup: false
 
       - name: Log in to GHCR
@@ -80,52 +76,9 @@ jobs:
           build-args: |
             GIT_COMMIT_SHA=${{ env.SHORT_SHA }}
             GIT_TAG=${{ github.ref_name }}
-          # Reuse the deps-stage layers exported by docker-deps-cache. Nothing
-          # is exported from here (see the comment on that job).
-          cache-from: type=gha,scope=docker-deps
-
-  # Declared after build-and-push on purpose: the protected policy tests in
-  # .github/workflow-policy/verify_test.rb rewrite the FIRST `context: .` and
-  # the FIRST "Set up Docker Buildx" step of this file, expecting the
-  # publisher's.
-  #
-  # Builds only the Dockerfile `deps` stage (system packages and every
-  # dependency install) and exports its layers to a dedicated GitHub Actions cache
-  # scope. It runs in parallel with `checks`, holds no package permission and
-  # pushes nothing (`type=cacheonly`). The export runs on every push: blobs that
-  # are already cached are skipped, so a warm run costs well under a minute,
-  # and an entry evicted by the 10 GB repository cache quota is rebuilt on the
-  # next push instead of staying missing until a dependency input changes.
-  #
-  # Only the deps stage is exported. The builder stage (COPY . . and
-  # `next build`) changes on every commit, and exporting it with mode=max took
-  # ~18 minutes per run and several GB of cache that evicted everything else.
-  docker-deps-cache:
-    name: Docker dependency cache
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-        with:
-          # GitHub-hosted runners are discarded after the job; removing the
-          # builder in the post step only cost ~4 minutes.
-          cleanup: false
-
-      - name: Build and cache the deps stage
-        uses: docker/build-push-action@v7
-        env:
-          DOCKER_BUILD_RECORD_UPLOAD: false
-        with:
-          context: .
-          target: deps
-          push: false
-          outputs: type=cacheonly
-          cache-from: type=gha,scope=docker-deps
-          cache-to: type=gha,mode=max,scope=docker-deps
+          # No GitHub Actions layer cache (cache-from/cache-to), on purpose.
+          # Measured on this Dockerfile: pulling the cached deps-stage layers
+          # (~4 GB) from the Actions cache took 330-370 s, no faster than
+          # rebuilding them, while exporting a mode=max cache took ~18 min and
+          # its size pushed the repository past the 10 GB Actions cache quota,
+          # evicting the node_modules caches that the checks rely on.

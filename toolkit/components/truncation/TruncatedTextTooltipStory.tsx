@@ -10,14 +10,15 @@ interface Props {
 interface TruncatedTextTooltipStoryProps extends Props {
   hasButtonAfter?: boolean;
   isPlainText?: boolean;
+  isInLink?: boolean;
 }
 
 const TEXT_STYLES = { display: 'block', maxW: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
 
 // test story: text that fits only when the viewport is wide; it can take the focus, unless it is plain text
 // the space above keeps it clear of the page corner, where a tooltip is drawn for a moment before it gets its position
-export const TruncatedTextTooltipStory = ({ interactive, hasButtonAfter, isPlainText }: TruncatedTextTooltipStoryProps) => (
-  <chakra.div w="40vw" p={ 2 } pt="80px">
+export const TruncatedTextTooltipStory = ({ interactive, hasButtonAfter, isPlainText, isInLink }: TruncatedTextTooltipStoryProps) => {
+  const text = (
     <TruncatedTextTooltip
       label={ <span>full text <a href="#details">details</a></span> }
       interactive={ interactive }
@@ -26,9 +27,15 @@ export const TruncatedTextTooltipStory = ({ interactive, hasButtonAfter, isPlain
         <chakra.span { ...TEXT_STYLES }>a long text that does not fit</chakra.span> :
         <chakra.button { ...TEXT_STYLES }>a long text that does not fit</chakra.button> }
     </TruncatedTextTooltip>
-    { hasButtonAfter && <button>after</button> }
-  </chakra.div>
-);
+  );
+
+  return (
+    <chakra.div w="40vw" p={ 2 } pt="80px">
+      { isInLink ? <a href="#target">{ text }</a> : text }
+      { hasButtonAfter && <button>after</button> }
+    </chakra.div>
+  );
+};
 
 // test story: text with its own id, description, ref and handlers inside a clickable parent; it shows the events that the text and the parent get
 export const TruncatedTextTooltipOwnPropsStory = ({ interactive }: Props) => {

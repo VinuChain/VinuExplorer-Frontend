@@ -222,6 +222,7 @@ const Content = chakra(({
         text={ text }
         loading={ isLoading }
         className={ className }
+        noTooltip={ noTooltip }
         tooltipInteractive={ tooltipInteractive }
         { ...styles }
       />

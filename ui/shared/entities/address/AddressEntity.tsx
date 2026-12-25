@@ -17,6 +17,7 @@ import FittedTagName from 'ui/shared/EntityTags/FittedTagName';
 import { getCategoryLabel, getTagName } from 'ui/shared/EntityTags/utils';
 import getChainTooltipText from 'ui/shared/externalChains/getChainTooltipText';
 import type { IconName } from 'ui/shared/IconSvg';
+import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 import { distributeEntityProps, getContentProps, getIconProps } from '../base/utils';
 import AddressEntityContentProxy from './AddressEntityContentProxy';
@@ -25,7 +26,7 @@ import AddressIdenticon from './AddressIdenticon';
 
 type LinkProps = EntityBase.LinkBaseProps & Pick<EntityProps, 'address'>;
 
-const getDisplayedAddress = (address: AddressProp, altHash?: string) => {
+export const getDisplayedAddress = (address: AddressProp, altHash?: string) => {
   return address.filecoin?.robust ?? address.filecoin?.id ?? altHash ?? address.hash;
 };
 
@@ -226,8 +227,9 @@ const Content = chakra((props: ContentProps) => {
     );
 
     return (
-      <Tooltip
+      <LinkTextTooltip
         content={ label }
+        description={ displayedAddress }
         contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '400px' } }}
         triggerProps={{ minW: 0 }}
         interactive={ props.tooltipInteractive }
@@ -236,7 +238,7 @@ const Content = chakra((props: ContentProps) => {
         <Skeleton loading={ props.isLoading } overflow="hidden" { ...styles }>
           <FittedTagName text={ nameText }/>
         </Skeleton>
-      </Tooltip>
+      </LinkTextTooltip>
     );
   }
 

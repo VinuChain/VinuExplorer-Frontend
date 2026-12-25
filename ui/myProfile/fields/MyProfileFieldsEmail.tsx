@@ -16,7 +16,6 @@ const MyProfileFieldsEmail = ({ isReadOnly, defaultValue }: Props) => {
     <FormFieldEmail<FormFields>
       name="email"
       placeholder="Email"
-      required
       readOnly={ isReadOnly }
       helperText="Email for watch list notifications and private tags"
       group={{

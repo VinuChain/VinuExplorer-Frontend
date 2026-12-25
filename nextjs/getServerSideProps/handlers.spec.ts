@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { base } from './handlers';
 
+const appConfig = vi.hoisted(() => ({ protocol: 'https' }));
+
+vi.mock('configs/app', () => ({
+  'default': { app: appConfig, features: { adsBanner: { isEnabled: false } } },
+}));
+
 const UUID = '7d4bbd0c-2a53-4a4c-9f0c-0d3f1f1a2b3c';
 
 function createContext(cookie?: string) {
@@ -43,13 +49,17 @@ describe('base()', () => {
     expect(setHeader).not.toHaveBeenCalled();
   });
 
-  it('gives a new visitor an ID', async() => {
+  it.each([
+    [ 'https', '; Secure' ],
+    [ 'http', '' ],
+  ])('gives a new visitor an ID on %s', async(protocol, suffix) => {
+    appConfig.protocol = protocol;
     const { context, setHeader } = createContext();
 
     const result = await base(context);
 
     const uuid = 'props' in result ? (await result.props).uuid : undefined;
     expect(uuid).toMatch(/^[\da-f-]{36}$/);
-    expect(setHeader).toHaveBeenCalledWith('Set-Cookie', expect.stringContaining(`uuid=${ uuid }; Path=/; SameSite=Lax`));
+    expect(setHeader).toHaveBeenCalledWith('Set-Cookie', `uuid=${ uuid }; Path=/; SameSite=Lax${ suffix }`);
   });
 });

@@ -59,3 +59,23 @@ test('a pending close still counts when the tooltip becomes disabled', async({ r
   await expect(page.getByText('tip text')).toBeHidden();
   await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
 });
+
+test('an open tooltip that becomes disabled with no close pending stays closed when enabled again', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory defaultOpen/>);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeVisible();
+  await expect(page.getByText('requests: none')).toBeVisible();
+
+  // a real tap outside the trigger would schedule a close, so send only the click event
+  await page.getByText('disable').dispatchEvent('click');
+  await expect(page.getByText('tip text')).toBeHidden();
+  await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+
+  await page.getByText('enable').dispatchEvent('click');
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeHidden();
+  await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+
+  await page.getByText('trigger').tap();
+  await expect(page.getByText('tip text')).toBeVisible();
+});

@@ -285,6 +285,22 @@ describe('NftMedia', () => {
     expect(screen.queryByTestId('loading')).toBeNull();
   });
 
+  it('starts again for another NFT with the same URLs', async() => {
+    const data = { ...NFT, image_url: IMAGE };
+    answerWith(() => NO_TYPE);
+    await openNft(data);
+    await wait(2_000);
+    expectOnly('placeholder');
+
+    answerWith(() => WITH_TYPE);
+    await updatePage({ ...data, id: '2' });
+    act(() => scrollIntoView());
+    await wait(2_000);
+
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(screen.queryByTestId('placeholder')).toBeNull();
+  });
+
   it.each([
     { type: 'image', data: { ...NFT, image_url: IMAGE } },
     { type: 'video', data: { ...NFT, animation_url: ANIMATION } },

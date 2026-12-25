@@ -32,6 +32,10 @@ const TxsHeaderMobile = ({ filterComponent, sorting, setSorting, paginationProps
     setSorting?.(value[0] as TransactionsSortingValue);
   }, [ setSorting ]);
 
+  if (!filterComponent && !setSorting && !linkSlot && !showPagination) {
+    return null;
+  }
+
   return (
     <ActionBar className={ className }>
       <HStack>

@@ -79,4 +79,9 @@ describe('TxsHeaderMobile', () => {
       configurable: true,
     });
   });
+
+  it('renders nothing when there is nothing to control', () => {
+    const { container } = render(<TxsHeaderMobile sorting="default" paginationProps={ getPagination(vi.fn()) } showPagination={ false }/>);
+    expect(container.innerHTML).toBe('');
+  });
 });

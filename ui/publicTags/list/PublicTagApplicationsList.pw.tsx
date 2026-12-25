@@ -111,7 +111,7 @@ test('rejected row with reject reason wraps badge in tooltip', async({ render, m
   // the status filter button has the same text, so target the row badge by its label
   const badge = component.locator(`[aria-label="Rejected: ${ reason }"]:visible`).first();
   await expect(badge).toBeVisible();
-  // the tooltip is mounted lazily on the first interaction, so hover the badge to see the reject reason
+  // hover the badge to see the reject reason
   await badge.hover();
   await expect(component.page().getByText(reason)).toBeVisible();
 });

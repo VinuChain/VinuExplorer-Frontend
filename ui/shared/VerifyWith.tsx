@@ -18,7 +18,7 @@ const VerifyWith = ({ className, links, label, longText, shortText }: Props) => 
 
   return (
     <PopoverRoot>
-      <Tooltip eager content={ label } disableOnMobile>
+      <Tooltip content={ label } disableOnMobile>
         <Box className={ className }>
           <PopoverTrigger>
             <Button

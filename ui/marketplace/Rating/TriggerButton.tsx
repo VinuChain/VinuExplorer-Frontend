@@ -34,7 +34,7 @@ const TriggerButton = (
   const isMobile = useIsMobile();
 
   return (
-    <Tooltip eager
+    <Tooltip
       content={ getTooltipText(canRate) }
       closeOnClick={ Boolean(canRate) || isMobile }
       disableOnMobile={ canRate }

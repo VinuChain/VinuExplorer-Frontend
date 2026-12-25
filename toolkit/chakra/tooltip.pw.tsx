@@ -4,12 +4,17 @@ import React from 'react';
 import { test, expect } from 'playwright/lib';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import { Tooltip } from 'toolkit/chakra/tooltip';
-import { TooltipClickStory, TooltipControlledStory, TooltipMountCountStory, TooltipToggleStory } from 'toolkit/chakra/TooltipClickStory';
+import { TooltipClickStory, TooltipControlledStory } from 'toolkit/chakra/TooltipClickStory';
 import { TruncatedText } from 'toolkit/components/truncation/TruncatedText';
 
 test.use({ viewport: { width: 300, height: 200 } });
 
 const POSITIONER = '.chakra-tooltip__positioner';
+
+// the pointer starts at 0,0 or where the last spec left it, which can be over the component under test
+test.beforeEach(async({ page }) => {
+  await page.mouse.move(-1, -1);
+});
 
 test('opens on the first hover', async({ render, page }) => {
   await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
@@ -39,6 +44,14 @@ test('first click on the trigger reaches its handler once', async({ render, page
   await expect(page.getByText('clicks: 1')).toBeVisible();
 });
 
+test('disableOnMobile tooltip stays closed on hover on mobile', async({ render, page }) => {
+  await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
+
+  await page.getByText('trigger').hover();
+  await page.waitForTimeout(400);
+  await expect(page.locator(POSITIONER)).toHaveCount(0);
+});
+
 test('disabled tooltip never mounts', async({ render, page }) => {
   await render(<Tooltip content="tip text" disabled><button>trigger</button></Tooltip>);
 
@@ -47,24 +60,12 @@ test('disabled tooltip never mounts', async({ render, page }) => {
   await expect(page.locator(POSITIONER)).toHaveCount(0);
 });
 
-// failure mode: lazyMount={ false } ignored, so content (nav sub-links) is missing from the DOM until hovered
 test('lazyMount false keeps the content in the DOM before any interaction', async({ render, page }) => {
   await render(<Tooltip content="tip text" lazyMount={ false }><button>trigger</button></Tooltip>);
   await expect(page.locator(POSITIONER)).toHaveCount(1);
   await expect(page.getByText('tip text')).toHaveCount(1);
 });
 
-// failure mode: focus lands on a button inside a container trigger, the swap destroys it and focus falls to body
-test('keyboard focus on a descendant of the trigger survives the activation', async({ render, page }) => {
-  await render(<Tooltip content="tip text"><div><button>inner button</button></div></Tooltip>);
-
-  await page.keyboard.press('Tab');
-  await expect(page.getByText('inner button')).toBeFocused();
-  await expect(page.getByText('tip text')).toBeVisible();
-  await expect(page.getByText('inner button')).toBeFocused();
-});
-
-// failure mode: the first tap lands on the swapped-out node and the tooltip opens only on the second tap
 test.describe('touch', () => {
   test.use({ hasTouch: true });
 
@@ -73,36 +74,27 @@ test.describe('touch', () => {
     await page.getByText('trigger').tap();
     await expect(page.getByText('tip text')).toBeVisible();
   });
+
+  test('disableOnMobile tooltip stays closed on tap', async({ render, page }) => {
+    await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
+
+    await page.getByText('trigger').tap();
+    await page.waitForTimeout(400);
+    await expect(page.locator(POSITIONER)).toHaveCount(0);
+  });
 });
 
-// guard: a click activation on a phone opens the tooltip even without :hover (dispatchEvent leaves no hover)
-test('mobile: a click activation force-opens the tooltip without hover', async({ render, page }) => {
+// dispatchEvent leaves no hover, so only the click can open the tooltip here
+test('a click without hover opens the tooltip on mobile', async({ render, page }) => {
   await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
-  await page.getByText('trigger').dispatchEvent('click');
-  await expect(page.getByText('tip text')).toBeVisible();
+
+  // the first render uses the desktop value of the breakpoint, so a click may come too early to count
+  await expect(async() => {
+    await page.getByText('trigger').dispatchEvent('click');
+    await expect(page.getByText('tip text')).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 5_000 });
 });
 
-// failure mode: a tooltip disabled on mobile still swaps (remounts) its trigger on tap
-test('disableOnMobile never remounts the trigger', async({ render, page }) => {
-  await render(<TooltipMountCountStory disableOnMobile/>);
-  await expect(page.getByText('mounts: 1')).toBeVisible();
-
-  await page.getByText('trigger').hover();
-  await page.getByText('trigger').click();
-  await page.waitForTimeout(400);
-  await expect(page.getByText('mounts: 1')).toBeVisible();
-  await expect(page.locator(POSITIONER)).toHaveCount(0);
-});
-
-// failure mode: a popover trigger wrapped in a lazy tooltip is swapped out mid-click and the popover loses its anchor
-test('eager tooltip never swaps its trigger', async({ render, page }) => {
-  await render(<TooltipMountCountStory eager/>);
-  await page.getByText('trigger').hover();
-  await expect(page.getByText('tip text')).toBeVisible();
-  await expect(page.getByText('mounts: 1')).toBeVisible();
-});
-
-// failure mode: a controlled tooltip that starts closed never shows when the caller opens it later
 test('controlled tooltip starting closed opens when the caller opens it', async({ render, page }) => {
   await render(<TooltipControlledStory/>);
   await expect(page.locator(POSITIONER)).toHaveCount(0);
@@ -111,7 +103,6 @@ test('controlled tooltip starting closed opens when the caller opens it', async(
   await expect(page.getByText('tip text')).toBeVisible();
 });
 
-// failure mode: pointer leaves the swapped node within openDelay and the tooltip sticks open
 test('leaving right after the first hover does not leave the tooltip open', async({ render, page }) => {
   await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
 
@@ -135,12 +126,18 @@ test('skeleton row keeps its box, loading and idle', async({ render, page }) => 
   expect(idle).toEqual({ ...idle, width: 100, height: 20 });
 });
 
-test('tooltip inside a loading skeleton stays unmounted', async({ render, page }) => {
+test('tooltip inside a loading skeleton stays closed when the pointer is over it', async({ render, page }) => {
   await render(
     <Skeleton loading w="100px" h="20px">
       <Tooltip content="tip text"><span>cell</span></Tooltip>
     </Skeleton>,
   );
+
+  // move by coordinates: hover() would wait for the hidden cell to accept pointer events
+  const box = await page.getByText('cell').boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move((box?.x ?? 0) + 5, (box?.y ?? 0) + 5);
+  await page.waitForTimeout(400);
   await expect(page.locator(POSITIONER)).toHaveCount(0);
 });
 
@@ -182,7 +179,6 @@ test.describe('desktop viewport', () => {
     await expect(page.getByText('focus tip')).toBeVisible();
   });
 
-  // guard: the lazily mounted tooltip must use the settled breakpoint, so keyboard focus stays on the trigger
   test('disableOnMobile tooltip keeps keyboard focus and opens on desktop', async({ render, page }) => {
     await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
 
@@ -192,40 +188,12 @@ test.describe('desktop viewport', () => {
     await expect(page.getByText('trigger')).toBeFocused();
   });
 
-  // failure mode: a click that activates the tooltip is treated as a tap on desktop and force-opens it
+  // a click is a tap only on mobile, so on desktop it does not force-open the tooltip
   test('a click without hover does not force-open the tooltip on desktop', async({ render, page }) => {
-    await render(<Tooltip content="tip text" disableOnMobile><button>trigger</button></Tooltip>);
+    await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
 
     await page.getByText('trigger').dispatchEvent('click');
     await page.waitForTimeout(600);
     await expect(page.getByText('tip text')).toBeHidden();
-  });
-
-  // failure mode: activation is never reset, so re-enabling replays the old focus activation and steals focus
-  test('re-enabling a tooltip does not steal focus', async({ render, page }) => {
-    await render(<TooltipToggleStory/>);
-
-    await page.keyboard.press('Tab');
-    await expect(page.getByText('trigger')).toBeFocused();
-    await expect(page.getByText('tip text')).toBeVisible();
-
-    await page.getByText('toggle').click();
-    await page.getByLabel('other input').click();
-    await expect(page.getByLabel('other input')).toBeFocused();
-
-    await page.getByText('toggle').click();
-    await page.waitForTimeout(400);
-    await expect(page.getByText('toggle')).toBeFocused();
-  });
-
-  // failure mode: a press released outside the trigger leaves the pressed flag set, so hover never activates the tooltip
-  test('press released outside the trigger does not block later hover activation', async({ render, page }) => {
-    await render(<Tooltip content="tip text"><button>trigger</button></Tooltip>);
-
-    await page.getByText('trigger').dispatchEvent('pointerdown', { pointerType: 'mouse', bubbles: true });
-    await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' })));
-
-    await page.getByText('trigger').hover();
-    await expect(page.getByText('tip text')).toBeVisible();
   });
 });

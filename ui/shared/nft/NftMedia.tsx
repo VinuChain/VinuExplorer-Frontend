@@ -27,7 +27,7 @@ interface Props extends Omit<HTMLChakraProps<'div'>, 'size'> {
   fallback?: React.ReactNode;
 }
 
-const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullscreen, autoplayVideo, fallback, ...rest }: Props) => {
+const NftMediaContent = ({ data, size = 'original', allowedTypes, isLoading, withFullscreen, autoplayVideo, fallback, ...rest }: Props) => {
   const [ isMediaLoading, setIsMediaLoading ] = React.useState(true);
   const [ isMediaLoadingError, setIsMediaLoadingError ] = React.useState(false);
   const [ mediaInfoIndex, setMediaInfoIndex ] = React.useState(0);
@@ -42,7 +42,8 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
   React.useEffect(() => {
     // The query can hold the result of an earlier visit. That one is enough when there is no URL to check,
     // and for an animation without a type, because it must not hold up the image.
-    const isKnown = mediaInfoQuery.data === null && (!mediaUrl || (mediaInfoField === 'animation_url' && Boolean(data.image_url)));
+    const isKnown = !isLoading && mediaInfoQuery.data === null &&
+      (!mediaUrl || (mediaInfoField === 'animation_url' && Boolean(data.image_url)));
     // Any other result without a type only counts when no new check is running or paused
     const isChecked = isEnabled && !mediaInfoQuery.isPending && mediaInfoQuery.fetchStatus === 'idle' && !mediaInfoQuery.data;
 
@@ -54,7 +55,7 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
         setIsMediaLoading(false);
       }
     }
-  }, [ isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField, mediaUrl, data.image_url ]);
+  }, [ isLoading, isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField, mediaUrl, data.image_url ]);
 
   const handleMediaLoaded = React.useCallback(() => {
     setIsMediaLoading(false);
@@ -139,5 +140,10 @@ const NftMedia = ({ data, size = 'original', allowedTypes, isLoading, withFullsc
     </>
   );
 };
+
+// The state belongs to the media, so it starts again when the NFT gets other media, for example after a metadata refresh
+const NftMedia = (props: Props) => (
+  <NftMediaContent key={ JSON.stringify([ props.data.animation_url, props.data.image_url ]) } { ...props }/>
+);
 
 export default React.memo(NftMedia);

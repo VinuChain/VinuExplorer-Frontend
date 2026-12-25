@@ -6,6 +6,8 @@ import { describeLink, registerLinkText } from 'toolkit/utils/linkFocus';
 
 // The library asks to close a tooltip when something scrolls too, but it never says why it asks. So this keeps the last scroll event, which has
 // a phase only while its listeners get it. This listener is the first one: the library adds its own later, for each tooltip that opens.
+// The library does not ask in its listener itself, but in a microtask. After each listener of a real scroll, the browser runs the microtasks,
+// so the request still comes before the event ends. If the library ever waited longer, a scroll would close a tooltip that the focus holds.
 let lastScroll: Event | undefined;
 const handleScroll = (event: Event) => {
   lastScroll = event;

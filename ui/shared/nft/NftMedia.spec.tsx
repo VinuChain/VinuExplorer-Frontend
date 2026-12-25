@@ -115,9 +115,10 @@ describe('NftMedia', () => {
     expect(screen.queryByTestId('image')).toBeNull();
   }
 
-  const firstAnswers = [ [ 'was busy', BUSY ], [ 'gave no type', NO_TYPE ] ] as const;
+  // After "no type" for the animation, the image comes first
+  const firstAnswers = [ [ 'was busy', BUSY, ANIMATION ], [ 'gave no type', NO_TYPE, IMAGE ] ] as const;
 
-  describe.each(firstAnswers)('on the next visit after the server %s', (_name, firstAnswer) => {
+  describe.each(firstAnswers)('on the next visit after the server %s', (_name, firstAnswer, shownOfBoth) => {
     async function visitBefore(data: TokenInstance) {
       answerWith(() => firstAnswer);
       const close = await openNft(data);
@@ -138,7 +139,7 @@ describe('NftMedia', () => {
     it.each([
       { name: 'the image', data: { ...NFT, image_url: IMAGE }, shown: IMAGE },
       { name: 'the animation', data: { ...NFT, animation_url: ANIMATION }, shown: ANIMATION },
-      { name: 'the animation of an NFT with both', data: { ...NFT, animation_url: ANIMATION, image_url: IMAGE }, shown: ANIMATION },
+      { name: 'the media of an NFT with both', data: { ...NFT, animation_url: ANIMATION, image_url: IMAGE }, shown: shownOfBoth },
     ])('shows $name', async({ data, shown }) => {
       await openAgain(data, () => WITH_TYPE);
       await wait(1_500);
@@ -149,9 +150,7 @@ describe('NftMedia', () => {
 
     it('shows the image when the animation still has no type', async() => {
       await openAgain({ ...NFT, animation_url: ANIMATION, image_url: IMAGE }, (url) => url === ANIMATION ? NO_TYPE : WITH_TYPE);
-      await wait(1_000);
-      expectOnly('loading');
-      await wait(1_500);
+      await wait(2_500);
 
       expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
       expect(screen.queryByTestId('placeholder')).toBeNull();
@@ -178,6 +177,34 @@ describe('NftMedia', () => {
 
       expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
     });
+  });
+
+  it('shows a known image at once on the next visit, without asking for the animation again', async() => {
+    const data = { ...NFT, animation_url: ANIMATION, image_url: IMAGE };
+    answerWith((url) => url === ANIMATION ? NO_TYPE : WITH_TYPE);
+    const close = await openNft(data);
+    await wait(2_500);
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+    close();
+
+    await openNft(data);
+
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows a known image at once on the next visit while the visitor is offline', async() => {
+    const data = { ...NFT, image_url: IMAGE };
+    answerWith(() => WITH_TYPE);
+    const close = await openNft(data);
+    await wait(2_000);
+    close();
+
+    onlineManager.setOnline(false);
+    await openNft(data);
+
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
   });
 
   it('shows the placeholder for an NFT without media, on every visit', async() => {

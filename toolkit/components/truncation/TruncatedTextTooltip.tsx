@@ -9,8 +9,13 @@ import { useDisclosure } from '../../hooks/useDisclosure';
 const CLOSE_DELAY = 100;
 // the time after a pen or a finger has tapped or left the text in which a mouse that enters is taken for one that the browser has made up
 const MADE_UP_MOUSE_TIME = 1_000;
+// The time for which a press of a pen or a finger counts if its end never comes. A browser may never report that a pen has left,
+// for example after its side button or while it drags a link, and without a limit the text would ignore the mouse for good.
+// 60 seconds is an estimate, not a measurement: longer than any real press on a text, and short enough for the text to recover by itself.
+const MAX_PRESS_TIME = 60_000;
 
-// a tap is a click with a pen or a finger
+// A tap is a click with a pen or a finger. A click with a mouse counts as a hover: what it opens lasts only while the mouse is there.
+// The rest is the focus and a click from the keyboard.
 type OpenedBy = 'hover' | 'tap' | 'other';
 
 export interface TruncatedTextTooltipProps {
@@ -157,7 +162,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     isTapRef.current = event.pointerType !== 'mouse';
     if (isTapRef.current) {
       // until the click or until the pen or the finger leaves
-      lastTouchTimeRef.current = Infinity;
+      lastTouchTimeRef.current = event.timeStamp + MAX_PRESS_TIME;
     }
     wasOpenOnPressRef.current = open && !(isTapRef.current && openedByRef.current === 'hover');
   }, [ childProps, open ]);
@@ -173,7 +178,8 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
       lastTouchTimeRef.current = event.timeStamp;
     }
     const wasOpen = isKeyboard ? open : wasOpenOnPressRef.current;
-    wasOpen ? onClose() : checkAndOpen(isTap ? 'tap' : 'other');
+    const openedBy = isKeyboard ? 'other' : 'hover';
+    wasOpen ? onClose() : checkAndOpen(isTap ? 'tap' : openedBy);
   }, [ childProps, open, onClose, checkAndOpen ]);
 
   const handleFocus = React.useCallback((event: React.FocusEvent<HTMLElement>) => {

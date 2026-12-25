@@ -358,8 +358,8 @@ const semanticTokens: ThemingConfig['semanticTokens'] = {
     // clears it, at 4.51). Each `_light` foreground below is the lightest
     // shade of its own palette that reaches 4.5:1 on that same background, so
     // the badges stay recognisably themselves and no new colours enter the
-    // scale. The `_dark` side already passes (4.79:1 to 7.86:1) and is
-    // untouched. badgeContrast.spec.ts holds every pair to the floor.
+    // scale. On the `_dark` side only cyan and orange in the bright group
+    // below needed a change. badgeContrast.spec.ts holds every pair to the floor.
     badge: {
       gray: {
         bg: { value: { _light: '{colors.blackAlpha.50}', _dark: '{colors.whiteAlpha.100}' } },

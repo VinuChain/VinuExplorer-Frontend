@@ -15,7 +15,7 @@ yarn svg:build-sprite
 # Check if the "--affected" argument is present in the script args
 check_affected_flag() {
     local affected_flag=false
-    local is_affected_value=false
+    local is_affected_value
 
     for arg in "$@"; do
         if [[ "$arg" == "--affected" ]]; then
@@ -43,7 +43,7 @@ filter_arguments() {
     filtered_args=()
 
     for arg in "$@"; do
-        if [[ "$arg" != "--affected"* ]]; then
+        if [[ "$arg" != "--affected" && "$arg" != "--affected="* ]]; then
             filtered_args+=("$arg")
         fi
     done
@@ -84,11 +84,11 @@ if ! get_files_to_run "$affected_flag"; then
 fi
 
 printf "Running Playwright tests with the following arguments:"
-printf " %q" "${filtered_args[@]}"
+[ ${#filtered_args[@]} -gt 0 ] && printf " %q" "${filtered_args[@]}"
 printf "\n"
 echo "Affected flag: $affected_flag"
 printf "Files to run:"
-printf " %q" "${files_to_run[@]}"
+[ ${#files_to_run[@]} -gt 0 ] && printf " %q" "${files_to_run[@]}"
 printf "\n"
 
 dotenv \

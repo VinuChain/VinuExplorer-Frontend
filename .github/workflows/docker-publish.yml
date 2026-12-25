@@ -77,8 +77,8 @@ jobs:
             GIT_COMMIT_SHA=${{ env.SHORT_SHA }}
             GIT_TAG=${{ github.ref_name }}
           # No GitHub Actions layer cache (cache-from/cache-to), on purpose.
-          # Measured on this Dockerfile: pulling the cached deps-stage layers
-          # (~4 GB) from the Actions cache took 330-370 s, no faster than
-          # rebuilding them, while exporting a mode=max cache took ~18 min and
-          # its size pushed the repository past the 10 GB Actions cache quota,
-          # evicting the node_modules caches that the checks rely on.
+          # Exporting it (mode=max) took ~18 min whenever a dependency input
+          # changed, and its size pushed the repository past the 10 GB Actions
+          # cache quota. Importing it gave no consistent gain: pulling the
+          # deps-stage layers took ~280-370 s, rebuilding them ~240-390 s.
+          # Numbers and trade-off: docs/FORK.md, "Docker layer cache".

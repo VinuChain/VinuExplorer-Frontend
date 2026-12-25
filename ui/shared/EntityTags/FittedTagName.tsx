@@ -21,7 +21,7 @@ interface Props {
 const FittedTagName = React.memo(({ text, html }: Props) => {
   const wrapperRef = useRef<HTMLSpanElement | null>(null);
   const innerRef = useRef<HTMLSpanElement | null>(null);
-  const [ scale, setScale ] = useState<number>(1);
+  const [ scale, setScale ] = useState(1);
 
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
@@ -37,7 +37,8 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
       const next = textWidth > containerWidth ?
         Math.max(FITTED_MIN_SCALE, containerWidth / textWidth) :
         1;
-      setScale((prev) => (Math.abs(prev - next) > 0.005 ? next : prev));
+      // Small changes are skipped, except the last step to the minimum, which turns the ellipsis on.
+      setScale((prev) => (next === FITTED_MIN_SCALE || Math.abs(prev - next) > 0.005 ? next : prev));
     };
 
     const scheduleMeasure = () => {
@@ -48,10 +49,14 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
     };
 
     scheduleMeasure();
-    window.addEventListener('resize', scheduleMeasure);
+
+    // The slot can change without a window resize (sidebar toggle), and the text when a font loads.
+    const observer = new ResizeObserver(scheduleMeasure);
+    observer.observe(wrapper);
+    observer.observe(inner);
 
     return () => {
-      window.removeEventListener('resize', scheduleMeasure);
+      observer.disconnect();
       if (rafId !== undefined) {
         window.cancelAnimationFrame(rafId);
       }
@@ -91,7 +96,8 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
         whiteSpace="nowrap"
         overflow={ willOverflow ? 'hidden' : 'visible' }
         textOverflow={ willOverflow ? 'ellipsis' : 'clip' }
-        maxW={ willOverflow ? '100%' : undefined }
+        // The limit applies before the scale does, so it is larger than the slot.
+        maxW={ willOverflow ? `${ 100 / FITTED_MIN_SCALE }%` : undefined }
         { ...innerProps }
       >
         { html ? null : text }

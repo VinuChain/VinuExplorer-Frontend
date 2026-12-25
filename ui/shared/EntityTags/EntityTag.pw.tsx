@@ -1,4 +1,4 @@
-import { Box } from '@chakra-ui/react';
+import { Box, Flex, Grid } from '@chakra-ui/react';
 import React from 'react';
 
 import * as addressMetadataMock from 'mocks/metadata/address';
@@ -49,6 +49,70 @@ test('name tag reserves its constrained width for the update action', async({ re
   const bounds = await wrapper.boundingBox();
   expect(bounds?.width).toBeLessThanOrEqual(120);
   await expect(component.getByTestId('public-tag-update-link')).toBeVisible();
+});
+
+test('a long name fills its slot, and is fitted again when the slot changes', async({ render, page }) => {
+  const name = 'A very long public name tag that must shrink';
+  const component = await render(
+    <Box w="500px">
+      <Box data-testid="slot" w="100%"><EntityTag data={{ ...addressMetadataMock.customNameTag, name }} maxW="100%"/></Box>
+    </Box>,
+  );
+  const label = component.getByText(name);
+  const getSlotFill = () => label.evaluate((node) => {
+    const slotWidth = node.parentElement?.clientWidth ?? 0;
+    return node.getBoundingClientRect().width / slotWidth;
+  });
+
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
+
+  await component.getByTestId('slot').evaluate((node) => {
+    node.style.width = '120px';
+  });
+  await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toContain('0.7');
+  await expect.poll(getSlotFill).toBeGreaterThan(0.95);
+  expect(await getSlotFill()).toBeLessThanOrEqual(1.01);
+});
+
+test('fitting a name settles, and does not change its own slot', async({ render, page }) => {
+  const names = [
+    'Vault',
+    'A long public name',
+    'A very long public name tag that must shrink',
+    'A very long public name tag that does not fit at all in any of these slots',
+  ];
+  const component = await render(
+    <Box w="700px">
+      { names.map((name) => {
+        const tag = <EntityTag data={{ ...addressMetadataMock.customNameTag, name }} maxW="100%"/>;
+        return (
+          <Box key={ name }>
+            { [ 90, 120, 160, 200, 250 ].map((width) => <Box key={ width } w={ `${ width }px` }>{ tag }</Box>) }
+            <Box display="inline-block" maxW="200px">{ tag }</Box>
+            <Flex w="200px"><Box minW={ 0 }>{ tag }</Box><Box flexShrink={ 0 }>Balance</Box></Flex>
+            <Grid w="200px" templateColumns="auto auto">{ tag }<Box>Balance</Box></Grid>
+            <Box as="table" w="200px"><tbody><tr><td>{ tag }</td><td>Balance</td></tr></tbody></Box>
+          </Box>
+        );
+      }) }
+    </Box>,
+  );
+
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(500);
+
+  const changes = await component.evaluate(async(node) => {
+    let count = 0;
+    const mutations = new MutationObserver((records) => {
+      count += records.length;
+    });
+    mutations.observe(node, { attributes: true, subtree: true });
+    window.addEventListener('error', () => count++);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return count;
+  });
+  expect(changes).toBe(0);
 });
 
 test('name tag hides the update action when accounts are disabled', async({ render, mockEnvs }) => {

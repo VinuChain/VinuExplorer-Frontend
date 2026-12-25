@@ -17,18 +17,17 @@ import { generateListStub } from 'stubs/utils';
 import { Link } from 'toolkit/chakra/link';
 import { Skeleton } from 'toolkit/chakra/skeleton';
 import AddressesLabelSearchListItem from 'ui/addressesLabelSearch/AddressesLabelSearchListItem';
-import AddressesLabelSearchTable, { type AddressesLabelSearchSortField } from 'ui/addressesLabelSearch/AddressesLabelSearchTable';
+import AddressesLabelSearchTable from 'ui/addressesLabelSearch/AddressesLabelSearchTable';
 import { getAddressLabelSortValue, getTokenLabelSortValue } from 'ui/addressesLabelSearch/labelSortValues';
 import TokenLabelSearchListItem from 'ui/addressesLabelSearch/TokenLabelSearchListItem';
-import TokenLabelSearchTable, { type TokenLabelSearchSortField } from 'ui/addressesLabelSearch/TokenLabelSearchTable';
+import TokenLabelSearchTable from 'ui/addressesLabelSearch/TokenLabelSearchTable';
 import { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
 import DataListDisplay from 'ui/shared/DataListDisplay';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
 import { CATEGORY_BROWSE_SLUG, getAddressLabelTags, getCategoryLabel, withFallbackLabelIcons } from 'ui/shared/EntityTags/utils';
 import PageTitle from 'ui/shared/Page/PageTitle';
 import useQueryWithPages from 'ui/shared/pagination/useQueryWithPages';
-import type { SortDirection } from 'ui/shared/sort/sortRankedRows';
-import sortRankedRows from 'ui/shared/sort/sortRankedRows';
+import useClientSort from 'ui/shared/sort/useClientSort';
 import StickyPaginationWithText from 'ui/shared/StickyPaginationWithText';
 
 interface LabelRouteState {
@@ -39,7 +38,6 @@ interface LabelRouteState {
 }
 
 const TOKEN_TRACKER_TAG_TYPES = new Set([ 'meme', 'stablecoin', 'layer_1', 'layer_2' ]);
-const LABEL_RESULTS_PAGE_SIZE = 50;
 
 // Pick a user-facing display string for the label-search header that
 // never leaks the `_category` browse sentinel. Precedence:
@@ -91,10 +89,6 @@ function getTokenLabelStub(tagType: string, tagName: string, slug: string) {
 }
 
 const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }: LabelRouteState) => {
-  const [ sort, setSort ] = React.useState<{ field: AddressesLabelSearchSortField; direction: SortDirection }>({
-    field: 'rank',
-    direction: 'asc',
-  });
   const { isError, isPlaceholderData, data, pagination } = useQueryWithPages({
     resourceName: 'general:addresses_metadata_search',
     filters: {
@@ -113,41 +107,26 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
   });
 
   const enrichedItems = useAddressListMetadata(data?.items, isPlaceholderData);
-  const pageStartIndex = (pagination.page - 1) * LABEL_RESULTS_PAGE_SIZE;
-  const addressRows = React.useMemo(() => {
-    return enrichedItems?.map((item, index) => ({ item, rank: pageStartIndex + index + 1 }));
-  }, [ enrichedItems, pageStartIndex ]);
-  // The sort below re-orders only the rows already fetched, so it is offered
-  // only when this page IS the whole result set. On a paginated result it would
-  // present a page-local reordering as a sort of everything.
-  const isClientSortable = !isPlaceholderData && pagination.page === 1 && !data?.next_page_params;
-  const sortedAddressRows = React.useMemo(() => {
-    if (!addressRows) return undefined;
-    if (!isClientSortable) return addressRows;
+  const { rows, sortValue, onSortToggle } = useClientSort({
+    items: enrichedItems,
+    page: pagination.page,
+    getValue: getAddressLabelSortValue,
+    isEnabled: !isPlaceholderData && pagination.page === 1 && !data?.next_page_params,
+  });
 
-    return sortRankedRows(addressRows, (row) => getAddressLabelSortValue(row, sort.field), sort.direction);
-  }, [ addressRows, isClientSortable, sort.direction, sort.field ]);
-  const sortValue = isClientSortable ? `${ sort.field }_${ sort.direction }` : undefined;
-  const handleSortToggle = React.useCallback((field: AddressesLabelSearchSortField) => {
-    setSort((current) => ({
-      field,
-      direction: current.field === field && current.direction === 'asc' ? 'desc' : 'asc',
-    }));
-  }, []);
-
-  const content = sortedAddressRows ? (
+  const content = rows ? (
     <>
       <Box hideBelow="lg">
         <AddressesLabelSearchTable
           top={ pagination.isVisible ? ACTION_BAR_HEIGHT_DESKTOP : 0 }
-          items={ sortedAddressRows }
+          items={ rows }
           sortValue={ sortValue }
-          onSortToggle={ isClientSortable ? handleSortToggle : undefined }
+          onSortToggle={ onSortToggle }
           isLoading={ isPlaceholderData }
         />
       </Box>
       <Box hideFrom="lg">
-        { sortedAddressRows.map(({ item, rank }, index) => {
+        { rows.map(({ item, rank }, index) => {
           return (
             <AddressesLabelSearchListItem
               key={ item.hash + (isPlaceholderData ? index : '') }
@@ -217,10 +196,6 @@ const AccountsLabelAddressSearch = ({ slug, tagType, tagName, isCategoryBrowse }
 
 const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: LabelRouteState) => {
   const multichainContext = useMultichainContext();
-  const [ sort, setSort ] = React.useState<{ field: TokenLabelSearchSortField; direction: SortDirection }>({
-    field: 'rank',
-    direction: 'asc',
-  });
   // Not a copy of the current query: its page and cursor belong to the token list.
   const accountsHref = route({
     pathname: '/accounts/label/[slug]',
@@ -243,38 +218,25 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
       ),
     },
   });
-  const pageStartIndex = (pagination.page - 1) * LABEL_RESULTS_PAGE_SIZE;
-  const tokenRows = React.useMemo(() => {
-    return data?.items.map((item, index) => ({ item, rank: pageStartIndex + index + 1 }));
-  }, [ data?.items, pageStartIndex ]);
-  // Same page-local caveat as the address table above.
-  const isClientSortable = !isPlaceholderData && pagination.page === 1 && !data?.next_page_params;
-  const sortedTokenRows = React.useMemo(() => {
-    if (!tokenRows) return undefined;
-    if (!isClientSortable) return tokenRows;
+  const { rows, sortValue, onSortToggle } = useClientSort({
+    items: data?.items,
+    page: pagination.page,
+    getValue: getTokenLabelSortValue,
+    isEnabled: !isPlaceholderData && pagination.page === 1 && !data?.next_page_params,
+  });
 
-    return sortRankedRows(tokenRows, (row) => getTokenLabelSortValue(row, sort.field), sort.direction);
-  }, [ isClientSortable, sort.direction, sort.field, tokenRows ]);
-  const sortValue = isClientSortable ? `${ sort.field }_${ sort.direction }` : undefined;
-  const handleSortToggle = React.useCallback((field: TokenLabelSearchSortField) => {
-    setSort((current) => ({
-      field,
-      direction: current.field === field && current.direction === 'asc' ? 'desc' : 'asc',
-    }));
-  }, []);
-
-  const content = sortedTokenRows ? (
+  const content = rows ? (
     <>
       <Box hideBelow="lg" overflowX="auto" maxW="100%">
         <TokenLabelSearchTable
-          items={ sortedTokenRows }
+          items={ rows }
           sortValue={ sortValue }
-          onSortToggle={ isClientSortable ? handleSortToggle : undefined }
+          onSortToggle={ onSortToggle }
           isLoading={ isPlaceholderData }
         />
       </Box>
       <Box hideFrom="lg">
-        { sortedTokenRows.map(({ item, rank }, index) => (
+        { rows.map(({ item, rank }, index) => (
           <TokenLabelSearchListItem
             key={ item.address_hash + (isPlaceholderData ? index : '') }
             item={ item }

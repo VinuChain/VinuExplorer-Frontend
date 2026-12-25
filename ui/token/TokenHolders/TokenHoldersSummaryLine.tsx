@@ -7,17 +7,17 @@ interface Props {
 }
 
 const TokenHoldersSummaryLine = ({ loadedCount, totalCount }: Props) => {
-  if (!totalCount) return null;
-  if (!loadedCount || loadedCount >= totalCount) {
-    return (
-      <Text color="text.secondary" fontSize="sm" my={ 2 }>
-        { totalCount.toLocaleString() } holders
-      </Text>
-    );
+  if (!totalCount) {
+    return null;
   }
+
+  const total = totalCount.toLocaleString();
+
   return (
     <Text color="text.secondary" fontSize="sm" my={ 2 }>
-      Top { loadedCount.toLocaleString() } holders (from a total of { totalCount.toLocaleString() } holders)
+      { loadedCount && loadedCount < totalCount ?
+        `Top ${ loadedCount.toLocaleString() } holders (from a total of ${ total } holders)` :
+        `${ total } holders` }
     </Text>
   );
 };

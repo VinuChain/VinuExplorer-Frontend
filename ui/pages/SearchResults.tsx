@@ -12,8 +12,7 @@ import getQueryParamString from 'lib/router/getQueryParamString';
 import removeQueryParam from 'lib/router/removeQueryParam';
 import getSearchResultTxHash from 'lib/search/getSearchResultTxHash';
 import { Skeleton } from 'toolkit/chakra/skeleton';
-import type { TableColumnHeaderProps } from 'toolkit/chakra/table';
-import { TableBody, TableColumnHeader, TableColumnHeaderSortable, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
+import { TableBody, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
 import { ContentLoader } from 'toolkit/components/loaders/ContentLoader';
 import * as regexp from 'toolkit/utils/regexp';
 import useMarketplaceApps from 'ui/marketplace/useMarketplaceApps';
@@ -29,8 +28,8 @@ import Pagination from 'ui/shared/pagination/Pagination';
 import ExternalSearchItem from 'ui/shared/search/ExternalSearchItem';
 import type { SearchResultAppItem } from 'ui/shared/search/utils';
 import { getItemCategory, searchItemTitles } from 'ui/shared/search/utils';
-import type { SortDirection } from 'ui/shared/sort/sortRankedRows';
-import sortRankedRows from 'ui/shared/sort/sortRankedRows';
+import ClientSortHeader from 'ui/shared/sort/ClientSortHeader';
+import useClientSort, { type RankedRow } from 'ui/shared/sort/useClientSort';
 import HeaderAlert from 'ui/snippets/header/HeaderAlert';
 import HeaderDesktop from 'ui/snippets/header/HeaderDesktop';
 import HeaderMobile from 'ui/snippets/header/HeaderMobile';
@@ -40,24 +39,7 @@ import useSearchQuery from 'ui/snippets/searchBar/useSearchQuery';
 const nameServicesFeature = config.features.nameServices;
 
 type SearchResultsSortField = 'rank' | 'result' | 'details' | 'value' | 'category';
-type SearchResultRow = {
-  item: SearchResultItem | SearchResultAppItem;
-  rank: number;
-};
-
-// The sort below re-orders only the rows in memory, so it is offered only when
-// the page is the whole result set; otherwise the header is a plain label.
-const ResultsColumnHeader = ({ sortField, sortValue, onSortToggle, ...rest }: TableColumnHeaderProps & {
-  sortField: SearchResultsSortField;
-  sortValue?: string;
-  onSortToggle?: (field: SearchResultsSortField) => void;
-}) => {
-  if (!sortValue || !onSortToggle) {
-    return <TableColumnHeader { ...rest }/>;
-  }
-
-  return <TableColumnHeaderSortable sortField={ sortField } sortValue={ sortValue } onSortToggle={ onSortToggle } { ...rest }/>;
-};
+type SearchResultRow = RankedRow<SearchResultItem | SearchResultAppItem>;
 
 function getTimestampValue(timestamp?: string | null) {
   if (!timestamp) {
@@ -68,7 +50,7 @@ function getTimestampValue(timestamp?: string | null) {
   return Number.isNaN(value) ? null : value;
 }
 
-function getSearchResultTextValue(item: SearchResultItem | SearchResultAppItem, field: SearchResultsSortField, rank: number): string | number | null {
+function getSearchResultSortValue({ item, rank }: SearchResultRow, field: SearchResultsSortField): string | number | null {
   if (field === 'rank') {
     return rank;
   }
@@ -153,10 +135,6 @@ const SearchResultsPageContent = () => {
   } = useSearchQuery(withRedirectCheck);
   const { data, isError, isPlaceholderData, pagination } = query;
   const [ showContent, setShowContent ] = React.useState(!withRedirectCheck);
-  const [ sort, setSort ] = React.useState<{ field: SearchResultsSortField; direction: SortDirection }>({
-    field: 'rank',
-    direction: 'asc',
-  });
 
   const marketplaceApps = useMarketplaceApps(debouncedSearchTerm);
   const settingsContext = useSettingsContext();
@@ -217,14 +195,6 @@ const SearchResultsPageContent = () => {
   }, [ ]);
 
   const isLoading = marketplaceApps.isPlaceholderData || isPlaceholderData;
-  const sortValue = `${ sort.field }_${ sort.direction }`;
-
-  const handleSortToggle = React.useCallback((field: SearchResultsSortField) => {
-    setSort((current) => ({
-      field,
-      direction: current.field === field && current.direction === 'asc' ? 'desc' : 'asc',
-    }));
-  }, []);
 
   const displayedItems: Array<SearchResultItem | SearchResultAppItem> = React.useMemo(() => {
     const apiData = (data?.items || []).filter((item) => {
@@ -300,22 +270,12 @@ const SearchResultsPageContent = () => {
     !data?.next_page_params &&
     !zetaChainCCTXQuery.isFetching &&
     !zetaChainCCTXQuery.data?.items?.length;
-  const headerSortValue = isClientSortable ? sortValue : undefined;
-  const headerSortToggle = isClientSortable ? handleSortToggle : undefined;
-
-  const sortedDisplayedItems: Array<SearchResultRow> = React.useMemo(() => {
-    const firstRank = (pagination.page - 1) * 50 + 1;
-    const rankedItems = displayedItems.map((item, index) => ({
-      item,
-      rank: firstRank + index,
-    }));
-
-    if (!isClientSortable) {
-      return rankedItems;
-    }
-
-    return sortRankedRows(rankedItems, ({ item, rank }) => getSearchResultTextValue(item, sort.field, rank), sort.direction);
-  }, [ displayedItems, isClientSortable, pagination.page, sort.direction, sort.field ]);
+  const { rows, sortValue, onSortToggle } = useClientSort({
+    items: displayedItems,
+    page: pagination.page,
+    getValue: getSearchResultSortValue,
+    isEnabled: isClientSortable,
+  });
 
   const content = (() => {
     if (isError) {
@@ -329,7 +289,7 @@ const SearchResultsPageContent = () => {
     return (
       <>
         <Box hideFrom="lg">
-          { sortedDisplayedItems.map((row) => (
+          { rows?.map((row) => (
             <SearchResultListItem
               key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank }
               data={ row.item }
@@ -344,52 +304,52 @@ const SearchResultsPageContent = () => {
           <TableRoot fontWeight={ 500 }>
             <TableHeaderSticky top={ pagination.isVisible ? ACTION_BAR_HEIGHT_DESKTOP : 0 }>
               <TableRow>
-                <ResultsColumnHeader
+                <ClientSortHeader
                   width="56px"
                   sortField="rank"
-                  sortValue={ headerSortValue }
-                  onSortToggle={ headerSortToggle }
+                  sortValue={ sortValue }
+                  onSortToggle={ onSortToggle }
                 >
                   #
-                </ResultsColumnHeader>
-                <ResultsColumnHeader
+                </ClientSortHeader>
+                <ClientSortHeader
                   width="28%"
                   sortField="result"
-                  sortValue={ headerSortValue }
-                  onSortToggle={ headerSortToggle }
+                  sortValue={ sortValue }
+                  onSortToggle={ onSortToggle }
                 >
                   Result
-                </ResultsColumnHeader>
-                <ResultsColumnHeader
+                </ClientSortHeader>
+                <ClientSortHeader
                   width="32%"
                   sortField="details"
-                  sortValue={ headerSortValue }
-                  onSortToggle={ headerSortToggle }
+                  sortValue={ sortValue }
+                  onSortToggle={ onSortToggle }
                 >
                   Details
-                </ResultsColumnHeader>
-                <ResultsColumnHeader
+                </ClientSortHeader>
+                <ClientSortHeader
                   width="24%"
                   pr={ 10 }
                   sortField="value"
-                  sortValue={ headerSortValue }
-                  onSortToggle={ headerSortToggle }
+                  sortValue={ sortValue }
+                  onSortToggle={ onSortToggle }
                   isNumeric
                 >
                   Value / Date
-                </ResultsColumnHeader>
-                <ResultsColumnHeader
+                </ClientSortHeader>
+                <ClientSortHeader
                   width="150px"
                   sortField="category"
-                  sortValue={ headerSortValue }
-                  onSortToggle={ headerSortToggle }
+                  sortValue={ sortValue }
+                  onSortToggle={ onSortToggle }
                 >
                   Category
-                </ResultsColumnHeader>
+                </ClientSortHeader>
               </TableRow>
             </TableHeaderSticky>
             <TableBody>
-              { sortedDisplayedItems.map((row) => (
+              { rows?.map((row) => (
                 <SearchResultTableItem
                   key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank }
                   data={ row.item }

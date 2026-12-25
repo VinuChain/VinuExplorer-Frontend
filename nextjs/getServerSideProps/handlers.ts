@@ -8,8 +8,6 @@ import config from 'configs/app';
 import * as cookies from 'lib/cookies';
 import type * as metadata from 'lib/metadata';
 
-import { isLikelyHumanBrowser, isKnownBotRequest } from '../utils/checkRealBrowser';
-
 const adBannerFeature = config.features.adsBanner;
 
 export interface Props<Pathname extends Route['pathname'] = never> {
@@ -50,33 +48,6 @@ Promise<GetServerSidePropsResult<Props<Pathname>>> => {
       'Set-Cookie',
       `${ cookies.NAMES.UUID }=${ uuid }; Path=${ path }; SameSite=Lax${ secure ? '; Secure' : '' }`,
     );
-  }
-
-  const isTrackingDisabled = process.env.DISABLE_TRACKING === 'true';
-
-  if (!isTrackingDisabled) {
-    const isRealUser = isLikelyHumanBrowser(req) && !isKnownBotRequest(req);
-    if (isRealUser) {
-    // log pageview
-      const hostname = req.headers.host;
-      const timestamp = new Date().toISOString();
-      const chainId = process.env.NEXT_PUBLIC_NETWORK_ID;
-      const chainName = process.env.NEXT_PUBLIC_NETWORK_NAME;
-      const publicRPC = process.env.NEXT_PUBLIC_NETWORK_RPC_URL;
-
-      fetch('https://monitor.blockscout.com/count', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          hostname,
-          timestamp,
-          chainId,
-          chainName,
-          publicRPC,
-          uuid,
-        }),
-      });
-    }
   }
 
   return {

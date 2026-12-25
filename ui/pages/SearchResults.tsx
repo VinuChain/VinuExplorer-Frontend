@@ -12,7 +12,7 @@ import getQueryParamString from 'lib/router/getQueryParamString';
 import removeQueryParam from 'lib/router/removeQueryParam';
 import getSearchResultTxHash from 'lib/search/getSearchResultTxHash';
 import { Skeleton } from 'toolkit/chakra/skeleton';
-import { TableBody, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
+import { TableBody, TableColumnHeader, TableHeaderSticky, TableRoot, TableRow } from 'toolkit/chakra/table';
 import { ContentLoader } from 'toolkit/components/loaders/ContentLoader';
 import * as regexp from 'toolkit/utils/regexp';
 import useMarketplaceApps from 'ui/marketplace/useMarketplaceApps';
@@ -38,17 +38,8 @@ import useSearchQuery from 'ui/snippets/searchBar/useSearchQuery';
 
 const nameServicesFeature = config.features.nameServices;
 
-type SearchResultsSortField = 'rank' | 'result' | 'details' | 'value' | 'category';
+type SearchResultsSortField = 'rank' | 'result' | 'details' | 'category';
 type SearchResultRow = RankedRow<SearchResultItem | SearchResultAppItem>;
-
-function getTimestampValue(timestamp?: string | null) {
-  if (!timestamp) {
-    return null;
-  }
-
-  const value = Date.parse(timestamp);
-  return Number.isNaN(value) ? null : value;
-}
 
 function getSearchResultSortValue({ item, rank }: SearchResultRow, field: SearchResultsSortField): string | number | null {
   if (field === 'rank') {
@@ -62,59 +53,40 @@ function getSearchResultSortValue({ item, rank }: SearchResultRow, field: Search
 
   switch (item.type) {
     case 'token': {
-      if (field === 'result') return `${ item.name ?? '' } ${ item.symbol ?? '' }`;
-      if (field === 'details') return item.address_hash;
-      const value = item.token_type === 'ERC-20' ? item.exchange_rate : item.total_supply;
-      return value ? Number(value) : null;
+      return field === 'result' ? `${ item.name ?? '' } ${ item.symbol ?? '' }` : item.address_hash;
     }
     case 'metadata_tag':
     case 'contract':
     case 'address': {
-      if (field === 'result') return item.address_hash;
-      if (field === 'details') return item.name || item.ens_info?.name || null;
-      return null;
+      return field === 'result' ? item.address_hash : item.name || item.ens_info?.name || null;
     }
     case 'tag':
     case 'label': {
-      if (field === 'result') return item.name;
-      if (field === 'details') return item.address_hash;
-      return null;
+      return field === 'result' ? item.name : item.address_hash;
     }
     case 'app': {
-      if (field === 'result') return item.app.title;
-      if (field === 'details') return item.app.description;
-      return null;
+      return field === 'result' ? item.app.title : item.app.description;
     }
     case 'block': {
-      if (field === 'result') return Number(item.block_number);
-      if (field === 'details') return item.block_hash;
-      return getTimestampValue(item.timestamp);
+      return field === 'result' ? Number(item.block_number) : item.block_hash;
     }
     case 'transaction': {
-      if (field === 'result' || field === 'details') return getSearchResultTxHash(item);
-      return getTimestampValue(item.timestamp);
+      return getSearchResultTxHash(item);
     }
     case 'tac_operation': {
-      if (field === 'result') return item.tac_operation.operation_id;
-      if (field === 'details') return item.tac_operation.type;
-      return getTimestampValue(item.tac_operation.timestamp);
+      return field === 'result' ? item.tac_operation.operation_id : item.tac_operation.type;
     }
     case 'blob': {
-      return field === 'value' ? null : item.blob_hash;
+      return item.blob_hash;
     }
     case 'user_operation': {
-      if (field === 'result' || field === 'details') return item.user_operation_hash;
-      return getTimestampValue(item.timestamp);
+      return item.user_operation_hash;
     }
     case 'ens_domain': {
-      if (field === 'result') return item.ens_info.name;
-      if (field === 'details') return item.address_hash;
-      return getTimestampValue(item.ens_info.expiry_date);
+      return field === 'result' ? item.ens_info.name : item.address_hash;
     }
     case 'cluster': {
-      if (field === 'result') return item.cluster_info.name;
-      if (field === 'details') return item.cluster_info.owner;
-      return getTimestampValue(item.cluster_info.created_at);
+      return field === 'result' ? item.cluster_info.name : item.cluster_info.owner;
     }
   }
 
@@ -328,16 +300,10 @@ const SearchResultsPageContent = () => {
                 >
                   Details
                 </ClientSortHeader>
-                <ClientSortHeader
-                  width="24%"
-                  pr={ 10 }
-                  sortField="value"
-                  sortValue={ sortValue }
-                  onSortToggle={ onSortToggle }
-                  isNumeric
-                >
+                { /* Not sortable: prices, supplies and dates share this column and have no common order. */ }
+                <TableColumnHeader width="24%" pr={ 10 } isNumeric>
                   Value / Date
-                </ClientSortHeader>
+                </TableColumnHeader>
                 <ClientSortHeader
                   width="150px"
                   sortField="category"

@@ -49,10 +49,6 @@ vi.mock('ui/snippets/header/HeaderDesktop', () => ({ 'default': () => null }));
 vi.mock('ui/snippets/header/HeaderMobile', () => ({ 'default': () => null }));
 vi.mock('ui/snippets/searchBar/SearchBarSuggest/SearchBarSuggestBlockCountdown', () => ({ 'default': () => null }));
 
-const token = (address: string, exchangeRate: string | null) => ({
-  type: 'token', token_type: 'ERC-20', name: address, symbol: address, address_hash: address, exchange_rate: exchangeRate,
-});
-
 const contract = (address: string, name: string | null) => ({
   type: 'contract', name, address_hash: address, is_smart_contract_verified: true,
 });
@@ -84,11 +80,17 @@ const sortBy = (field: string) => {
 describe('SearchResults', () => {
   afterEach(cleanup);
 
-  it('keeps rows without a price last in both sort directions', () => {
-    renderPage([ contract('contract', 'Contract'), token('none', null), token('low', '0.5'), token('high', '20') ]);
+  it('offers sorting in every column except the one that mixes prices and dates', () => {
+    renderPage([ contract('0xaa', 'Alpha') ]);
 
-    expect(sortBy('value')).toEqual([ 'low', 'high', 'contract', 'none' ]);
-    expect(sortBy('value')).toEqual([ 'high', 'low', 'contract', 'none' ]);
+    expect([ ...new Set(header.mock.calls.map(([ props ]) => props.sortField)) ]).toEqual([ 'rank', 'result', 'details', 'category' ]);
+  });
+
+  it('keeps rows without a name last in both sort directions', () => {
+    renderPage([ contract('none', null), contract('last', 'Zeta'), contract('first', 'Alpha') ]);
+
+    expect(sortBy('details')).toEqual([ 'first', 'last', 'none' ]);
+    expect(sortBy('details')).toEqual([ 'last', 'first', 'none' ]);
   });
 
   it('sorts contracts by the hash and the name in the columns that show them', () => {

@@ -2,7 +2,12 @@ import React from 'react';
 
 import { test, expect } from 'playwright/lib';
 
-import { TooltipDisabledByClickStory, TooltipDisabledWithCallerStateStory, TooltipFixedOpenStory } from './TooltipStateStory';
+import {
+  TooltipDisabledByClickStory,
+  TooltipDisabledWithCallerStateStory,
+  TooltipFixedOpenStory,
+  TooltipsEnabledTogetherStory,
+} from './TooltipStateStory';
 
 // longer than any open or close delay
 const SETTLE_MS = 400;
@@ -152,4 +157,144 @@ test('an open tooltip that is disabled on mobile stays closed when the window ge
   // it is enabled again: a hover opens it
   await page.getByText('trigger').hover();
   await expect(page.getByText('tip text')).toBeVisible();
+});
+
+test('the first hover opens a tooltip that is enabled again after the pointer has left', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory isDisabledByTrigger={ false }/>);
+
+  await page.getByText('trigger').hover();
+  await expect(page.getByText('tip text')).toBeVisible();
+  await page.getByText('disable').dispatchEvent('click');
+  await expect(page.getByText('tip text')).toBeHidden();
+
+  await page.mouse.move(OUTSIDE.x, OUTSIDE.y);
+  await page.getByText('enable').dispatchEvent('click');
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeHidden();
+
+  await page.getByText('trigger').hover();
+  await expect(page.getByText('tip text')).toBeVisible();
+  await expect(page.getByText('requests: true,false,true', { exact: true })).toBeVisible();
+});
+
+test('a tooltip that has been disabled ignores focus, hover and taps, and does not describe its trigger', async({ render, page }) => {
+  await render(<TooltipDisabledByClickStory defaultOpen isDisabledByTrigger={ false }/>);
+  const trigger = page.getByRole('button', { name: 'trigger' });
+  await expect(page.getByText('tip text')).toBeVisible();
+  await expect(trigger).toHaveAccessibleDescription('tip text');
+
+  await page.getByText('disable').dispatchEvent('click');
+  await expect(page.getByText('tip text')).toBeHidden();
+  await expect(trigger).not.toHaveAttribute('aria-describedby');
+
+  await page.keyboard.press('Tab');
+  await expect(trigger).toBeFocused();
+  await trigger.hover();
+  await page.waitForTimeout(SETTLE_MS);
+  await trigger.tap();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(page.getByText('tip text')).toBeHidden();
+  await expect(trigger).not.toHaveAttribute('aria-describedby');
+  await expect(page.getByText('requests: false', { exact: true })).toBeVisible();
+});
+
+// the buttons get only a click event in these tests, because a real press would move the focus to them
+test.describe('focus', () => {
+  test('stays on the trigger when the tooltip is disabled and enabled again', async({ render, page }) => {
+    await render(<TooltipDisabledByClickStory isDisabledByTrigger={ false }/>);
+    const trigger = page.getByRole('button', { name: 'trigger' });
+
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    await expect(page.getByText('tip text')).toBeVisible();
+
+    await page.getByText('disable').dispatchEvent('click');
+    await expect(page.getByText('tip text')).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await page.getByText('enable').dispatchEvent('click');
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(trigger).toBeFocused();
+    await expect(page.getByText('tip text')).toBeHidden();
+    await expect(page.getByText('requests: true,false', { exact: true })).toBeVisible();
+  });
+
+  test('stays on the trigger when the window gets narrow and wide again', async({ render, page }) => {
+    await page.setViewportSize(WIDE);
+    await render(<TooltipDisabledByClickStory disableOnMobile isDisabledByTrigger={ false }/>);
+    const trigger = page.getByRole('button', { name: 'trigger' });
+
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    await expect(page.getByText('tip text')).toBeVisible();
+
+    await page.setViewportSize(NARROW);
+    await expect(page.getByText('tip text')).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await page.setViewportSize(WIDE);
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(trigger).toBeFocused();
+    await expect(page.getByText('tip text')).toBeHidden();
+    await expect(page.getByText('requests: true,false', { exact: true })).toBeVisible();
+  });
+
+  test('stays on the trigger when a page that was opened on mobile gets wide', async({ render, page }) => {
+    await render(<TooltipDisabledByClickStory disableOnMobile isDisabledByTrigger={ false }/>);
+    const trigger = page.getByRole('button', { name: 'trigger' });
+
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(page.getByText('tip text')).toBeHidden();
+
+    await page.setViewportSize(WIDE);
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(trigger).toBeFocused();
+    await expect(page.getByText('tip text')).toBeHidden();
+  });
+
+  test('stays on the trigger when a tooltip that starts disabled is enabled', async({ render, page }) => {
+    await render(<TooltipDisabledByClickStory isInitiallyDisabled isDisabledByTrigger={ false }/>);
+    const trigger = page.getByRole('button', { name: 'trigger' });
+
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+
+    await page.getByText('enable').dispatchEvent('click');
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(trigger).toBeFocused();
+    await expect(page.getByText('tip text')).toBeHidden();
+    await expect(page.getByText('requests: none')).toBeVisible();
+
+    // it is enabled: a hover opens it
+    await trigger.hover();
+    await expect(page.getByText('tip text')).toBeVisible();
+  });
+
+  test('stays on the same element inside a trigger when several tooltips are enabled at once', async({ render, page }) => {
+    await render(<TooltipsEnabledTogetherStory/>);
+
+    await page.getByText('second').focus();
+    await expect(page.getByText('second')).toBeFocused();
+
+    await page.getByText('enable').dispatchEvent('click');
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(page.getByText('second')).toBeFocused();
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+    await page.getByText('second').hover();
+    await expect(page.getByText('second tip')).toBeVisible();
+  });
+
+  test('stays on an element outside the triggers when tooltips are enabled', async({ render, page }) => {
+    await render(<TooltipsEnabledTogetherStory/>);
+
+    await page.getByText('enable').press('Enter');
+    await page.waitForTimeout(SETTLE_MS);
+    await expect(page.getByText('enable')).toBeFocused();
+
+    await page.getByText('third').hover();
+    await expect(page.getByText('third tip')).toBeVisible();
+  });
 });

@@ -30,11 +30,16 @@ export const TooltipFixedOpenStory = ({ open }: { open: boolean }) => {
 interface TooltipDisabledByClickStoryProps extends Pick<TooltipProps, 'defaultOpen' | 'openDelay' | 'disableOnMobile'> {
   // pass `false` when the test needs a tap on the trigger to open the tooltip
   isDisabledByTrigger?: boolean;
+  isInitiallyDisabled?: boolean;
 }
 
 // test story: a click on the trigger (by default) or on the `disable` button disables the tooltip, another button enables it again
-export const TooltipDisabledByClickStory = ({ isDisabledByTrigger = true, ...tooltipProps }: TooltipDisabledByClickStoryProps) => {
-  const [ isDisabled, setIsDisabled ] = React.useState(false);
+export const TooltipDisabledByClickStory = ({
+  isDisabledByTrigger = true,
+  isInitiallyDisabled = false,
+  ...tooltipProps
+}: TooltipDisabledByClickStoryProps) => {
+  const [ isDisabled, setIsDisabled ] = React.useState(isInitiallyDisabled);
   const [ requests, setRequests ] = React.useState<Array<boolean>>([]);
   const handleOpenChange = React.useCallback((details: { open: boolean }) => {
     setRequests((prev) => [ ...prev, details.open ]);
@@ -70,6 +75,25 @@ export const TooltipDisabledWithCallerStateStory = () => {
       <button onClick={ handleEnable } style={{ marginLeft: '100px' }}>enable</button>
       <div>caller state: { isOpen ? 'open' : 'closed' }</div>
       <button onClick={ handleDisable }>disable</button>
+    </div>
+  );
+};
+
+const ENABLED_TOGETHER = [ 'first', 'second', 'third' ];
+
+// test story: a button enables several tooltips at once, all disabled at the start; each trigger has a focusable element inside
+export const TooltipsEnabledTogetherStory = () => {
+  const [ isDisabled, setIsDisabled ] = React.useState(true);
+  const handleEnable = React.useCallback(() => setIsDisabled(false), []);
+
+  return (
+    <div style={ STYLE }>
+      { ENABLED_TOGETHER.map((name) => (
+        <Tooltip key={ name } content={ `${ name } tip` } disabled={ isDisabled }>
+          <span><i>-</i><button>{ name }</button></span>
+        </Tooltip>
+      )) }
+      <button onClick={ handleEnable }>enable</button>
     </div>
   );
 };

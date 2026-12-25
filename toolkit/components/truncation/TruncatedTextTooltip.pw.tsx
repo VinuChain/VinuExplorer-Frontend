@@ -179,6 +179,21 @@ test('Escape inside an interactive tooltip closes it and returns the focus to th
   await expect(getTooltip(page)).toBeHidden();
 });
 
+test('a link followed with Enter inside an interactive tooltip closes it and returns the focus to the text', async({ render, page }) => {
+  await render(<TruncatedTextTooltipStory interactive/>);
+
+  await page.keyboard.press('Tab');
+  await expect(getTooltip(page)).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'details' })).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#details$/);
+  await expect(getText(page)).toBeFocused();
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getTooltip(page)).toBeHidden();
+});
+
 test('Enter on the focused text closes the tooltip and opens it again', async({ render, page }) => {
   await render(<TruncatedTextTooltipStory/>);
 

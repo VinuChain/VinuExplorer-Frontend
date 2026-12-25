@@ -176,7 +176,8 @@ describe('NftMedia', () => {
       await visitBefore(data);
       await openPage(data);
 
-      expectOnly('loading');
+      expect(screen.queryByTestId('loading')).not.toBeNull();
+      expect(screen.queryByTestId('placeholder')).toBeNull();
     });
 
     it('waits for the connection when the visitor is offline', async() => {
@@ -238,6 +239,7 @@ describe('NftMedia', () => {
     close();
     await openPage(NFT);
 
-    expectOnly('placeholder');
+    expect(screen.queryByTestId('placeholder')).not.toBeNull();
+    expect(screen.queryByTestId('loading')).toBeNull();
   });
 });

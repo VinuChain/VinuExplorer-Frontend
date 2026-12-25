@@ -52,6 +52,8 @@ export default function useNftMediaInfo({ data, size, allowedTypes, field, isEna
       ].filter(Boolean);
     },
     enabled: isEnabled,
+    // A known type stays while it is cached. If it was checked again, a failed check would hide media that is already showing.
+    staleTime: ({ state }) => state.data ? Infinity : 0,
     // Only a busy server gets here. Every NFT of a page waits for a different time, so that they do not all ask again at once.
     retryDelay: (failureCount) => (2 ** (failureCount + 1) + 2 * Math.random()) * SECOND,
     // With the function from the default options, a failed query would not load again when the full-screen view opens again

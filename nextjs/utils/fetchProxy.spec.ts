@@ -54,6 +54,16 @@ function createRequest(overrides: Partial<NextApiRequest> = {}) {
   return { method: 'GET', headers: VISITOR_HEADERS, cookies: { _explorer_key: 'visitor-session' }, ...overrides } as unknown as NextApiRequest;
 }
 
+// Lets a test check which servers got a request before it checks the outcome
+async function settle(call: Promise<unknown>) {
+  const [ result ] = await Promise.allSettled([ call ]);
+  return result;
+}
+
+function rejectedWith(message: string) {
+  return { status: 'rejected', reason: { message: expect.stringContaining(message) } };
+}
+
 // the API the request is for, another configured API, and a host that is not in the config
 let api: Stub;
 let otherApi: Stub;
@@ -89,33 +99,38 @@ describe('fetchProxy', () => {
   it.each([ 301, 302, 303, 307, 308 ])('does not follow a %i redirect to another host', async(status) => {
     api.respond = redirectTo(`${ otherHost.origin }/landing`, status);
 
-    await expect(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`)).rejects.toThrow(otherHost.origin);
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`));
 
-    expect(api.requests).toHaveLength(1);
     expect(otherHost.requests).toHaveLength(0);
+    expect(api.requests).toHaveLength(1);
+    expect(result).toMatchObject(rejectedWith(otherHost.origin));
   });
 
   it('does not follow a protocol-relative redirect to another host', async() => {
     api.respond = redirectTo(otherHost.origin.replace('http:', '') + '/landing');
 
-    await expect(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`)).rejects.toThrow(otherHost.origin);
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`));
 
     expect(otherHost.requests).toHaveLength(0);
+    expect(result).toMatchObject(rejectedWith(otherHost.origin));
   });
 
   it('does not follow a redirect to a data: URL', async() => {
     api.respond = redirectTo('data:application/json,{}');
 
-    await expect(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`)).rejects.toThrow('redirect');
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/api/v2/stats`));
+
+    expect(result).toMatchObject(rejectedWith('redirect'));
   });
 
   it('checks every hop, not only the first one', async() => {
     api.respond = (req, res) => redirectTo(req.url === '/first' ? '/second' : `${ otherHost.origin }/landing`)(req, res);
 
-    await expect(fetchFactory(createRequest())(`${ api.origin }/first`)).rejects.toThrow(otherHost.origin);
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/first`));
 
-    expect(api.requests.map(({ url }) => url)).toEqual([ '/first', '/second' ]);
     expect(otherHost.requests).toHaveLength(0);
+    expect(api.requests.map(({ url }) => url)).toEqual([ '/first', '/second' ]);
+    expect(result).toMatchObject(rejectedWith(otherHost.origin));
   });
 
   it('follows a redirect within the same API, as sign-out needs', async() => {
@@ -130,9 +145,10 @@ describe('fetchProxy', () => {
   it('gives up on a redirect loop within the same API', async() => {
     api.respond = redirectTo('/loop');
 
-    await expect(fetchFactory(createRequest())(`${ api.origin }/loop`)).rejects.toThrow('maximum redirect');
+    const result = await settle(fetchFactory(createRequest())(`${ api.origin }/loop`));
 
     expect(api.requests).toHaveLength(6);
+    expect(result).toMatchObject(rejectedWith('maximum redirect'));
   });
 });
 
@@ -162,10 +178,11 @@ describe('API routes', () => {
     api.respond = redirectTo(`${ otherHost.origin }/landing`);
     const req = createRequest({ url: '/node-api/proxy/api/v2/stats' });
 
-    await expect(handlers.proxy.default(req, {} as NextApiResponse)).rejects.toThrow(otherHost.origin);
+    const result = await settle(handlers.proxy.default(req, {} as NextApiResponse));
 
-    expect(api.requests).toHaveLength(1);
     expect(otherHost.requests).toHaveLength(0);
+    expect(api.requests).toHaveLength(1);
+    expect(result).toMatchObject(rejectedWith(otherHost.origin));
   });
 
   it('/api/proxy does not carry the visitor headers over to another configured API', async() => {
@@ -173,18 +190,20 @@ describe('API routes', () => {
     api.respond = redirectTo(`${ otherApi.origin }/landing`);
     const req = createRequest({ url: '/node-api/proxy/api/v2/stats' });
 
-    await expect(handlers.proxy.default(req, {} as NextApiResponse)).rejects.toThrow(otherApi.origin);
+    const result = await settle(handlers.proxy.default(req, {} as NextApiResponse));
 
-    expect(api.requests).toHaveLength(1);
     expect(otherApi.requests).toHaveLength(0);
+    expect(api.requests).toHaveLength(1);
+    expect(result).toMatchObject(rejectedWith(otherApi.origin));
   });
 
   it('/api/csrf does not follow a redirect to another host', async() => {
     api.respond = redirectTo(`${ otherHost.origin }/landing`);
 
-    await expect(handlers.csrf.default(createRequest(), {} as NextApiResponse)).rejects.toThrow(otherHost.origin);
+    const result = await settle(handlers.csrf.default(createRequest(), {} as NextApiResponse));
 
-    expect(api.requests).toHaveLength(1);
     expect(otherHost.requests).toHaveLength(0);
+    expect(api.requests).toHaveLength(1);
+    expect(result).toMatchObject(rejectedWith(otherHost.origin));
   });
 });

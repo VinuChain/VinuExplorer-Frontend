@@ -129,7 +129,7 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
       maxW={ maxW }
       data-testid="entity-tag-with-update"
     >
-      <Flex as="span" minW={ 0 } flex="1 1 auto" overflow="hidden">
+      <Flex as="span" minW={ 0 } flex="1 1 auto">
         { tag }
       </Flex>
       <Tooltip content={ `Request an update to ${ data.name }` } disableOnMobile>
@@ -144,7 +144,6 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
           boxSize={ 11 }
           borderRadius="sm"
           _hover={{ color: 'link.primary' }}
-          _focusVisible={{ outline: '2px solid', outlineColor: 'focus' }}
           noIcon
           data-testid="public-tag-update-link"
         >

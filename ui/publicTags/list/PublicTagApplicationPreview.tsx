@@ -34,7 +34,7 @@ const PublicTagApplicationPreview = ({ item, size = 'md' }: Props) => {
     });
 
     return (
-      <VStack align="flex-start" gap={ 1 } aria-label="Requested visual changes">
+      <VStack align="flex-start" gap={ 1 } role="group" aria-label="Requested visual changes">
         <chakra.span fontSize={ chipFontSize } fontWeight={ 600 }>
           Requested changes for { item.tag_name }
         </chakra.span>

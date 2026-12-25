@@ -4,7 +4,7 @@ import React from 'react';
 
 import type { TabItemRegular } from 'toolkit/components/AdaptiveTabs/types';
 import type { PublicTagType } from 'types/api/addressMetadata';
-import type { FormSubmitResult, SubmitRequestBody } from 'ui/publicTags/submit/types';
+import type { FormPrefillQuery, FormSubmitResult, SubmitRequestBody } from 'ui/publicTags/submit/types';
 
 import appConfig from 'configs/app';
 import useApiQuery from 'lib/api/useApiQuery';
@@ -87,11 +87,12 @@ const PublicTagsSubmit = () => {
           predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
         });
       } catch { /* non-fatal — list query refetches on tab mount anyway */ }
-      router.push(
+      await router.push(
         { pathname: '/public-tags/submit', query: { tab: 'my-requests' } },
         undefined,
         { shallow: true },
       );
+      setSubmitResult(undefined);
     }
   }, [ queryClient, router ]);
 
@@ -106,9 +107,13 @@ const PublicTagsSubmit = () => {
     handleTabsValueChange({ value: 'submit-tag' });
   }, [ handleTabsValueChange ]);
 
-  const handleEditFailedSubmission = React.useCallback(() => {
+  const handleEditFailedSubmission = React.useCallback(async(query?: FormPrefillQuery) => {
+    if (query) {
+      // The form reads its defaults from the URL when it mounts, so update the URL first.
+      await router.push({ pathname: '/public-tags/submit', query }, undefined, { shallow: true });
+    }
     setSubmitResult(undefined);
-  }, []);
+  }, [ router ]);
 
   const tagTypes = configQuery.data?.tagTypes ?? DEFAULT_TAG_TYPES;
 

@@ -1,8 +1,7 @@
 import { Flex, Grid, GridItem } from '@chakra-ui/react';
-import { pickBy } from 'es-toolkit';
 import React from 'react';
 
-import type { FormSubmitResult } from './types';
+import type { FormPrefillQuery, FormSubmitResult } from './types';
 
 import { route } from 'nextjs-routes';
 
@@ -14,16 +13,20 @@ import { makePrettyLink } from 'toolkit/utils/url';
 
 import PublicTagsSubmitResultSuccess from './result/PublicTagsSubmitResultSuccess';
 import PublicTagsSubmitResultWithErrors from './result/PublicTagsSubmitResultWithErrors';
-import { groupSubmitResult } from './utils';
+import { getFormPrefillQuery, groupSubmitResult } from './utils';
 
 interface Props {
   data: FormSubmitResult | undefined;
   onAddNewTagClick?: () => void;
-  onEditClick?: () => void;
+  onEditClick?: (query?: FormPrefillQuery) => void;
 }
 
 const PublicTagsSubmitResult = ({ data, onAddNewTagClick, onEditClick }: Props) => {
   const groupedData = React.useMemo(() => groupSubmitResult(data), [ data ]);
+
+  const handleEditClick = React.useCallback(() => {
+    onEditClick?.(groupedData && getFormPrefillQuery(groupedData));
+  }, [ groupedData, onEditClick ]);
 
   if (!groupedData) {
     return null;
@@ -31,16 +34,6 @@ const PublicTagsSubmitResult = ({ data, onAddNewTagClick, onEditClick }: Props) 
 
   const hasErrors = groupedData.items.some((item) => item.error !== null);
   const companyWebsite = makePrettyLink(groupedData.companyWebsite);
-  const editButtonQuery = hasErrors ? pickBy({
-    submissionType: groupedData.submissionType,
-    address: groupedData.submissionType === 'update' ? groupedData.items[0]?.addresses[0] : undefined,
-    tagLabel: groupedData.submissionType === 'update' ? groupedData.items[0]?.tags[0]?.name : undefined,
-    tagName: groupedData.submissionType === 'update' ? groupedData.items[0]?.tags[0]?.name : undefined,
-    requesterName: groupedData.submissionType === 'update' ? undefined : groupedData.requesterName,
-    requesterEmail: groupedData.submissionType === 'update' ? undefined : groupedData.requesterEmail,
-    companyName: groupedData.submissionType === 'update' ? undefined : groupedData.companyName,
-    companyWebsite: groupedData.submissionType === 'update' ? undefined : groupedData.companyWebsite,
-  }, Boolean) : undefined;
 
   return (
     <div>
@@ -81,11 +74,9 @@ const PublicTagsSubmitResult = ({ data, onAddNewTagClick, onEditClick }: Props) 
 
       <Flex flexDir={{ base: 'column', lg: 'row' }} columnGap={ 6 } mt={ 8 } rowGap={ 3 }>
         { hasErrors && (
-          <Link href={ route({ pathname: '/public-tags/submit', query: editButtonQuery }) } asChild>
-            <Button variant="outline" w={{ base: '100%', lg: 'auto' }} onClick={ onEditClick }>
-              Edit
-            </Button>
-          </Link>
+          <Button variant="outline" w={{ base: '100%', lg: 'auto' }} onClick={ handleEditClick }>
+            Edit
+          </Button>
         ) }
         <Link href={ route({ pathname: '/public-tags/submit' }) } asChild>
           <Button w={{ base: '100%', lg: 'auto' }} onClick={ onAddNewTagClick }>Add new tag</Button>

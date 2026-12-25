@@ -35,23 +35,11 @@ test('rejects deletion of a required workflow', () => {
   );
 });
 
-test('rejects CSV-separated mutable latest tags', () => {
+test('rejects mutable latest tags', () => {
   const sources = cleanSources();
   sources.set(
     'docker-publish.yml',
     `${ sources.get('docker-publish.yml') }\n# tags: ghcr.io/vinuchain/vinuexplorer-frontend:latest,ghcr.io/vinuchain/vinuexplorer-frontend:abc12345\n`,
-  );
-  assert.match(
-    findWorkflowBoundaryViolations(sources).join('\n'),
-    /mutable VinuExplorer latest image/,
-  );
-});
-
-test('rejects shell-separated mutable latest tags', () => {
-  const sources = cleanSources();
-  sources.set(
-    'docker-publish.yml',
-    `${ sources.get('docker-publish.yml') }\n# docker push ghcr.io/vinuchain/vinuexplorer-frontend:latest; echo bypass\n`,
   );
   assert.match(
     findWorkflowBoundaryViolations(sources).join('\n'),

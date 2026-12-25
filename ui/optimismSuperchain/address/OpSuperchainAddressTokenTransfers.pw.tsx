@@ -8,6 +8,7 @@ import * as tokenTransferMock from 'mocks/tokens/tokenTransfer';
 import { ENVS_MAP } from 'playwright/fixtures/mockEnvs';
 import { test, expect } from 'playwright/lib';
 import * as pwConfig from 'playwright/utils/config';
+import mockMissingTokenIcons from 'playwright/utils/mockMissingTokenIcons';
 
 import OpSuperchainAddressTokenTransfers from './OpSuperchainAddressTokenTransfers';
 
@@ -26,10 +27,7 @@ test.describe('local transfers', () => {
   test.beforeEach(async({ render, mockMultichainConfig, mockEnvs, mockApiResponse, mockAssetResponse, createSocket, page }) => {
     await mockMultichainConfig();
     await mockEnvs(ENVS_MAP.opSuperchain);
-    await page.route('https://raw.githubusercontent.com/VinuChain/vinuchain-lists/main/tokens/**', (route) => route.fulfill({
-      status: 404,
-      body: '',
-    }));
+    await mockMissingTokenIcons(page);
     await mockApiResponse(
       'general:address_token_transfers',
       { items: [ tokenTransferMock.erc20 ], next_page_params: DEFAULT_PAGINATION },

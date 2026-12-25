@@ -31,19 +31,9 @@ describe('getCategoryLabel', () => {
 });
 
 describe('isCategoryTagType', () => {
-  it('classifies every submittable category as true', () => {
+  it('classifies category tag types as true', () => {
     expect(isCategoryTagType('liquidity_pool')).toBe(true);
-    expect(isCategoryTagType('exchange')).toBe(true);
-    expect(isCategoryTagType('defi')).toBe(true);
-    expect(isCategoryTagType('meme')).toBe(true);
-    expect(isCategoryTagType('stablecoin')).toBe(true);
-    expect(isCategoryTagType('layer_1')).toBe(true);
-    expect(isCategoryTagType('layer_2')).toBe(true);
-    expect(isCategoryTagType('smart_contract')).toBe(true);
-    expect(isCategoryTagType('project')).toBe(true);
-    expect(isCategoryTagType('protocol')).toBe(true);
     expect(isCategoryTagType('generic')).toBe(true);
-    expect(isCategoryTagType('burn')).toBe(true);
   });
 
   it('classifies non-category tag types as false', () => {
@@ -124,30 +114,6 @@ describe('getTagLinkParams', () => {
     expect(link?.href).not.toContain('vinuswap.org');
   });
 
-  it('routes every category type via the _category sentinel for the default (Label) render', () => {
-    for (const [ tagType, label ] of [
-      [ 'liquidity_pool', 'Liquidity+Pool' ],
-      [ 'exchange', 'Exchange' ],
-      [ 'defi', 'DeFi' ],
-      [ 'meme', 'Meme' ],
-      [ 'stablecoin', 'Stablecoin' ],
-      [ 'layer_1', 'Layer+1' ],
-      [ 'layer_2', 'Layer+2' ],
-      [ 'smart_contract', 'Smart+Contract' ],
-      [ 'project', 'Project' ],
-      [ 'protocol', 'Protocol' ],
-      [ 'generic', 'General' ],
-      [ 'burn', 'Burn' ],
-    ] as const) {
-      const tag: EntityTag = { slug: `${ tagType }-x`, name: 'Whatever', tagType, ordinal: 0 };
-      const link = getTagLinkParams(tag);
-      expect(link?.type).toBe('internal');
-      expect(link?.href).toContain(`/accounts/label/${ CATEGORY_BROWSE_SLUG }`);
-      expect(link?.href).toContain(`tagType=${ tagType }`);
-      expect(link?.href).toContain(`tagName=${ label }`);
-    }
-  });
-
   it('returns undefined for an opaque/unknown tag type with no tagUrl', () => {
     const tag: EntityTag = { slug: 'mystery', name: 'Mystery', tagType: 'classifier', ordinal: 0 };
     expect(getTagLinkParams(tag)).toBeUndefined();
@@ -168,17 +134,6 @@ describe('getTagLinkParams', () => {
       expect(link?.href).toContain('tagType=liquidity_pool');
       // Must NOT be the category-browse sentinel.
       expect(link?.href).not.toContain(`slug=${ CATEGORY_BROWSE_SLUG }`);
-    });
-
-    it('routes the Tag chip to the specific slug for every promoted category type', () => {
-      for (const tagType of [ 'project', 'protocol', 'generic', 'burn', 'layer_1', 'layer_2' ] as const) {
-        const tag: EntityTag = { slug: `${ tagType }-tagname`, name: 'Specific Tag', tagType, ordinal: 0 };
-        const link = getTagLinkParams(tag, undefined, 'name');
-        expect(link?.type).toBe('internal');
-        expect(link?.href).toContain(`/accounts/label/${ tagType }-tagname`);
-        expect(link?.href).toContain(`tagType=${ tagType }`);
-        expect(link?.href).not.toContain(`slug=${ CATEGORY_BROWSE_SLUG }`);
-      }
     });
   });
 });

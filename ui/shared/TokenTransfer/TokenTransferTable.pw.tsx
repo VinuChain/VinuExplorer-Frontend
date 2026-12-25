@@ -1,31 +1,17 @@
 import { Box } from '@chakra-ui/react';
 import React from 'react';
 
+import { liquidityPoolTag } from 'mocks/metadata/address';
 import * as tokenInstanceMock from 'mocks/tokens/tokenInstance';
 import * as tokenTransferMock from 'mocks/tokens/tokenTransfer';
 import { test, expect } from 'playwright/lib';
+import mockMissingTokenIcons from 'playwright/utils/mockMissingTokenIcons';
 
 import TokenTransferTable from './TokenTransferTable';
 
 test.beforeEach(async({ page }) => {
-  await page.route('https://raw.githubusercontent.com/VinuChain/vinuchain-lists/main/tokens/**', (route) => route.fulfill({
-    status: 404,
-    body: '',
-  }));
+  await mockMissingTokenIcons(page);
 });
-
-const addressMetadata = {
-  reputation: null,
-  tags: [
-    {
-      tagType: 'liquidity_pool' as const,
-      name: 'VIR/VINU LP',
-      slug: 'vir-vinu-lp',
-      ordinal: 0,
-      meta: null,
-    },
-  ],
-};
 
 const mixTokensWithLabel = {
   ...tokenTransferMock.mixTokens,
@@ -34,7 +20,7 @@ const mixTokensWithLabel = {
       ...tokenTransferMock.erc20,
       from: {
         ...tokenTransferMock.erc20.from,
-        metadata: addressMetadata,
+        metadata: { reputation: null, tags: [ liquidityPoolTag ] },
       },
     },
     ...tokenTransferMock.mixTokens.items.slice(1),

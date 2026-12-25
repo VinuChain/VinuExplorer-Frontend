@@ -89,7 +89,7 @@ const badge = (semanticTokens?.colors as Record<string, unknown> | undefined)?.b
 
 type ModeValue = { value: string };
 type ModePair = { _light: ModeValue; _dark: ModeValue };
-const theme = (colors as unknown as { theme: { icon: { secondary: ModePair }; bg: { primary: ModePair } } }).theme;
+const theme: { icon: { secondary: ModePair }; bg: { primary: ModePair } } = colors.theme;
 
 const cases = flatten(badge)
   .filter(([ , entry ]) => isOpaque(entry))
@@ -147,10 +147,9 @@ describe('icon colour contrast', () => {
     const icon = colour(theme.icon.secondary[mode].value);
     const background = colour(theme.bg.primary[mode].value);
 
-    if (icon === null || background === null) {
-      return;
-    }
-
-    expect(contrastRatio(icon, background)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+    // A translucent colour cannot be measured here, so it fails instead of passing unchecked.
+    expect(icon).not.toBeNull();
+    expect(background).not.toBeNull();
+    expect(contrastRatio(icon as string, background as string)).toBeGreaterThanOrEqual(AA_NON_TEXT);
   });
 });

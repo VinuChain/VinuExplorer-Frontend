@@ -8,16 +8,6 @@ import { test, expect, devices } from 'playwright/lib';
 
 import SearchBarMobile from './SearchBarMobile';
 
-const encodedDomainName = 'foo/bar.vinu';
-const encodedDomainHref = '/name-services/domains/foo%2Fbar.vinu';
-const domainWithEncodedName = {
-  ...searchMock.domain1,
-  ens_info: {
-    ...searchMock.domain1.ens_info,
-    name: encodedDomainName,
-  },
-};
-
 // Helper function to open search drawer and wait for input
 const openSearchDrawer = async(page: Page, isHeroBanner = false) => {
   if (isHeroBanner) {
@@ -195,7 +185,7 @@ test('search by tx hash from tx_hash payload links to transaction page', async({
   await getSearchInput(page).fill(txHash);
   await page.waitForResponse(apiUrl);
 
-  await expect(page.locator(`a[href="/tx/${ txHash }"]`).first()).toHaveAttribute('href', `/tx/${ txHash }`);
+  await expect(page.locator(`a[href="/tx/${ txHash }"]`).first()).toBeVisible();
   await expect(page.locator('a[href="/tx/undefined"]')).toHaveCount(0);
 });
 
@@ -241,16 +231,16 @@ test('search by domain name', async({ render, page, mockApiResponse, mockEnvs })
 test('search by encoded domain name links to domain details', async({ render, page, mockApiResponse, mockEnvs }) => {
   await mockEnvs(ENVS_MAP.nameService);
   const apiUrl = await mockApiResponse('general:quick_search', [
-    domainWithEncodedName,
+    searchMock.domainWithSlash,
   ], { queryParams: { q: '**' } });
 
   await render(<SearchBarMobile/>);
   await openSearchDrawer(page);
-  await getSearchInput(page).fill(encodedDomainName);
+  await getSearchInput(page).fill(searchMock.domainWithSlash.ens_info.name);
   await page.waitForResponse(apiUrl);
 
-  await expect(page.locator(`a[href="${ encodedDomainHref }"]`).first()).toHaveAttribute('href', encodedDomainHref);
-  await expect(page.locator(`a[href="/address/${ domainWithEncodedName.address_hash }"]`)).toHaveCount(0);
+  await expect(page.locator(`a[href="${ searchMock.domainWithSlashHref }"]`).first()).toBeVisible();
+  await expect(page.locator(`a[href="/address/${ searchMock.domainWithSlash.address_hash }"]`)).toHaveCount(0);
 });
 
 test('search by user op hash', async({ render, page, mockApiResponse, mockEnvs }) => {

@@ -11,7 +11,7 @@ describe('getNetworkUtilizationParams', () => {
     expect(getNetworkUtilizationParams(value).isMeasurable).toBe(true);
   });
 
-  it('still classifies load and colour', () => {
+  it('classifies the load', () => {
     expect(getNetworkUtilizationParams(90).load).toBe('high');
     expect(getNetworkUtilizationParams(60).load).toBe('medium');
     expect(getNetworkUtilizationParams(10).load).toBe('low');

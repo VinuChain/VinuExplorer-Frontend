@@ -4,6 +4,7 @@ import React from 'react';
 import type { AddressMetadataInfo } from 'types/api/addressMetadata';
 
 import config from 'configs/app';
+import { getMetadataAddresses, liquidityPoolTag } from 'mocks/metadata/address';
 import * as internalTxsMock from 'mocks/txs/internalTxs';
 import { test, expect } from 'playwright/lib';
 
@@ -15,25 +16,12 @@ const hooksConfig = {
     query: { hash: ADDRESS_HASH },
   },
 };
-const metadataAddresses = Array.from(new Set(
-  internalTxsMock.baseResponse.items
-    .flatMap((item) => [ item.from.hash, item.to?.hash, item.created_contract?.hash ])
-    .filter((hash): hash is string => Boolean(hash))
-    .map((hash) => hash.toLowerCase()),
-)).sort();
+const metadataAddresses = getMetadataAddresses(internalTxsMock.baseResponse.items);
 const metadataResponse: AddressMetadataInfo = {
   addresses: {
     [ADDRESS_HASH.toLowerCase()]: {
       reputation: null,
-      tags: [
-        {
-          tagType: 'liquidity_pool',
-          name: 'VIR/VINU LP',
-          slug: 'vir-vinu-lp',
-          ordinal: 0,
-          meta: null,
-        },
-      ],
+      tags: [ { ...liquidityPoolTag, meta: null } ],
     },
   },
 };

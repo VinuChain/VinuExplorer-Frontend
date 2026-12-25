@@ -160,6 +160,15 @@ export const domain1: SearchResultDomain = {
   url: '/address/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
 };
 
+export const domainWithSlash: SearchResultDomain = {
+  ...domain1,
+  ens_info: {
+    ...domain1.ens_info,
+    name: 'foo/bar.vinu',
+  },
+};
+export const domainWithSlashHref = '/name-services/domains/foo%2Fbar.vinu';
+
 export const metatag1: SearchResultMetadataTag = {
   ...address1,
   type: 'metadata_tag',

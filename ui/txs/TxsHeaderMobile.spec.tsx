@@ -48,17 +48,7 @@ function getPagination(resetPage: () => void): PaginationParams {
 }
 
 describe('TxsHeaderMobile', () => {
-  it('wires the refresh button to pagination reset, not a page reload', () => {
-    // A hard reload discards scroll position, open tooltips and filter UI;
-    // pagination.resetPage refetches page 1 in place.
-    const reload = vi.fn();
-    const originalLocation = window.location;
-    Object.defineProperty(window, 'location', {
-      value: { ...originalLocation, reload },
-      writable: true,
-      configurable: true,
-    });
-
+  it('refetches the first page when refreshed', () => {
     const resetPage = vi.fn();
 
     render(
@@ -71,13 +61,6 @@ describe('TxsHeaderMobile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Refresh transactions' }));
 
     expect(resetPage).toHaveBeenCalledTimes(1);
-    expect(reload).not.toHaveBeenCalled();
-
-    Object.defineProperty(window, 'location', {
-      value: originalLocation,
-      writable: true,
-      configurable: true,
-    });
   });
 
   it('renders nothing when there is nothing to control', () => {

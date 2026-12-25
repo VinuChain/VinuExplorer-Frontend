@@ -135,7 +135,7 @@ test('search by tx hash from tx_hash payload links to transaction page', async({
   await page.getByPlaceholder(/search/i).fill(txHash);
   await page.waitForResponse(apiUrl);
 
-  await expect(page.locator(`a[href="/tx/${ txHash }"]`).first()).toHaveAttribute('href', `/tx/${ txHash }`);
+  await expect(page.locator(`a[href="/tx/${ txHash }"]`).first()).toBeVisible();
   await expect(page.locator('a[href="/tx/undefined"]')).toHaveCount(0);
 });
 
@@ -185,7 +185,7 @@ test('search by domain name links to domain details', async({ render, page, mock
   await page.getByPlaceholder(/search/i).fill(searchMock.domain1.ens_info.name);
   await page.waitForResponse(apiUrl);
 
-  await expect(page.locator(`a[href="${ domainHref }"]`).first()).toHaveAttribute('href', domainHref);
+  await expect(page.locator(`a[href="${ domainHref }"]`).first()).toBeVisible();
   await expect(page.locator(`a[href="/address/${ searchMock.domain1.address_hash }"]`)).toHaveCount(0);
 });
 

@@ -75,15 +75,6 @@ function harness(options = {}) {
               ],
             };
           }
-          if (file === '.github/workflows/checks.yml') {
-            return {
-              data: {
-                type: 'file',
-                encoding: 'base64',
-                content: Buffer.from('name: Checks\n').toString('base64'),
-              },
-            };
-          }
           throw new Error(`unexpected getContent ${ file }@${ ref }`);
         },
       },
@@ -190,7 +181,7 @@ test('fails a synthetic merge that is not parented by the event head', async() =
 });
 
 test('compares protected paths directly without a capped changed-file list', async() => {
-  const changed = PROTECTED[1];
+  const changed = PROTECTED[2];
   const run = harness({
     anchorShas: {
       [`${ BASE_SHA }:${ changed }`]: 'base-anchor',

@@ -31,18 +31,8 @@ function makeTx(feeRefund: string | null | undefined, feeValue: string) {
 describe('TxFeeRefundBadge', () => {
   afterEach(cleanup);
 
-  it('renders nothing when fee_refund is zero', () => {
-    const { container } = render(<TxFeeRefundBadge tx={ makeTx('0', '21000000000000') }/>);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it('renders nothing when fee_refund is null', () => {
-    const { container } = render(<TxFeeRefundBadge tx={ makeTx(null, '21000000000000') }/>);
-    expect(container.firstChild).toBeNull();
-  });
-
-  it('renders nothing when fee_refund is undefined', () => {
-    const { container } = render(<TxFeeRefundBadge tx={ makeTx(undefined, '21000000000000') }/>);
+  it.each([ '0', null, undefined ])('renders nothing when fee_refund is %s', (feeRefund) => {
+    const { container } = render(<TxFeeRefundBadge tx={ makeTx(feeRefund, '21000000000000') }/>);
     expect(container.firstChild).toBeNull();
   });
 

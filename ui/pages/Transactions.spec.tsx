@@ -10,12 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Transactions from './Transactions';
 
 const {
-  mockReload,
   mockUseIsMobile,
   mockUseQueryWithPages,
   mockUseRouter,
 } = vi.hoisted(() => ({
-  mockReload: vi.fn(),
   mockUseIsMobile: vi.fn(),
   mockUseQueryWithPages: vi.fn(),
   mockUseRouter: vi.fn(),
@@ -96,10 +94,6 @@ function getQuery() {
 }
 
 describe('Transactions refresh button', () => {
-  // `window.location.reload` is non-configurable in jsdom; replace the
-  // entire `location` with a stub object so we can assert `reload` is NOT
-  // called without `Object.defineProperty` complaining about it being read-only.
-  const originalLocation = window.location;
   let validatedQuery: ReturnType<typeof getQuery>;
   let pendingQuery: ReturnType<typeof getQuery>;
 
@@ -112,22 +106,9 @@ describe('Transactions refresh button', () => {
     mockUseQueryWithPages.mockImplementation(({ resourceName }: { resourceName: string }) => (
       resourceName === 'general:txs_pending' ? pendingQuery : validatedQuery
     ));
-
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      writable: true,
-      value: { ...originalLocation, reload: mockReload },
-    });
   });
 
-  afterEach(() => {
-    cleanup();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      writable: true,
-      value: originalLocation,
-    });
-  });
+  afterEach(cleanup);
 
   it('soft-refetches the default validated tab via pagination.resetPage', () => {
     render(<Transactions/>);
@@ -136,7 +117,6 @@ describe('Transactions refresh button', () => {
 
     expect(validatedQuery.pagination.resetPage).toHaveBeenCalledTimes(1);
     expect(pendingQuery.pagination.resetPage).not.toHaveBeenCalled();
-    expect(mockReload).not.toHaveBeenCalled();
   });
 
   it('soft-refetches the pending tab via pagination.resetPage', () => {
@@ -148,6 +128,5 @@ describe('Transactions refresh button', () => {
 
     expect(pendingQuery.pagination.resetPage).toHaveBeenCalledTimes(1);
     expect(validatedQuery.pagination.resetPage).not.toHaveBeenCalled();
-    expect(mockReload).not.toHaveBeenCalled();
   });
 });

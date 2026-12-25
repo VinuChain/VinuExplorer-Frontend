@@ -41,6 +41,25 @@ export const genericTag: AddressMetadataTagApi = {
   },
 };
 
+export const liquidityPoolTag: AddressMetadataTagApi = {
+  slug: 'vir-vinu-lp',
+  name: 'VIR/VINU LP',
+  tagType: 'liquidity_pool',
+  ordinal: 0,
+  meta: null,
+};
+
+type WithHash = { hash: string } | null;
+
+// The hashes a list asks labels for: each participant once, in lower case and sorted.
+export const getMetadataAddresses = (items: Array<{ from?: WithHash; to?: WithHash; created_contract?: WithHash }>) =>
+  Array.from(new Set(
+    items
+      .flatMap((item) => [ item.from?.hash, item.to?.hash, item.created_contract?.hash ])
+      .filter((hash) => hash !== undefined)
+      .map((hash) => hash.toLowerCase()),
+  )).sort();
+
 export const infoTagWithLink: AddressMetadataTagApi = {
   slug: 'goosegang',
   name: 'GooseGanG GooseGanG GooseGanG GooseGanG GooseGanG GooseGanG GooseGanG',

@@ -1,29 +1,17 @@
 import React from 'react';
 
+import { liquidityPoolTag } from 'mocks/metadata/address';
 import * as txMock from 'mocks/txs/tx';
 import { test, expect } from 'playwright/lib';
 import * as pwConfig from 'playwright/utils/config';
 
 import TxsTable from './TxsTable';
 
-const addressMetadata = {
-  reputation: null,
-  tags: [
-    {
-      tagType: 'liquidity_pool' as const,
-      name: 'VIR/VINU LP',
-      slug: 'vir-vinu-lp',
-      ordinal: 0,
-      meta: null,
-    },
-  ],
-};
-
 const txWithLabel = {
   ...txMock.base,
   from: {
     ...txMock.base.from,
-    metadata: addressMetadata,
+    metadata: { reputation: null, tags: [ liquidityPoolTag ] },
   },
 };
 

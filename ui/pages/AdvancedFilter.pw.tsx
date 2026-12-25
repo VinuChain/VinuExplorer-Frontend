@@ -4,30 +4,20 @@ import type { AddressMetadataInfo } from 'types/api/addressMetadata';
 
 import config from 'configs/app';
 import * as advancedFilterMock from 'mocks/advancedFilter/advancedFilter';
+import { getMetadataAddresses, liquidityPoolTag } from 'mocks/metadata/address';
 import { test, expect } from 'playwright/lib';
 
 import AdvancedFilter from './AdvancedFilter';
 
 const labeledAddressHash = advancedFilterMock.baseResponse.items[0].from.hash.toLowerCase();
-const metadataAddresses = Array.from(new Set(
-  advancedFilterMock.baseResponse.items
-    .flatMap((item) => [ item.from?.hash, item.to?.hash, item.created_contract?.hash ])
-    .filter((hash): hash is string => Boolean(hash))
-    .map((hash) => hash.toLowerCase()),
-)).sort();
+const metadataAddresses = getMetadataAddresses(advancedFilterMock.baseResponse.items);
 
 const metadataResponse: AddressMetadataInfo = {
   addresses: {
     [labeledAddressHash]: {
       reputation: null,
       tags: [
-        {
-          slug: 'vir-vinu-lp',
-          name: 'VIR/VINU LP',
-          tagType: 'liquidity_pool',
-          ordinal: 0,
-          meta: JSON.stringify({ tooltipDescription: 'VinuSwap VIR/VINU Liquidity Pool address.' }),
-        },
+        { ...liquidityPoolTag, meta: JSON.stringify({ tooltipDescription: 'VinuSwap VIR/VINU Liquidity Pool address.' }) },
       ],
     },
   },

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { Box } from '@chakra-ui/react';
 import React from 'react';
 
 import { test, expect } from 'playwright/lib';
@@ -7,53 +7,19 @@ import { Link } from 'toolkit/chakra/link';
 
 // WCAG 2.4.7 Focus Visible (AA). axe does not evaluate focus styles, so this asserts
 // the computed focus indicator after a real Tab press.
-
-type Ring = { tag: string; focusVisible: boolean; indicator: string; visible: boolean };
-
-function readFocusRing(page: Page): Promise<Ring> {
-  return page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    const empty = { tag: '(none)', focusVisible: false, indicator: 'nothing focused', visible: false };
-
-    if (!el || el === document.body) {
-      return empty;
-    }
-
-    const s = getComputedStyle(el);
-    const width = parseFloat(s.outlineWidth) || 0;
-    const hasOutline = s.outlineStyle !== 'none' && s.outlineStyle !== 'hidden' && width > 0;
-    // A component may draw its own indicator instead; it just may not leave
-    // the user with none.
-    const hasShadow = s.boxShadow !== 'none' && s.boxShadow !== '';
-
-    return {
-      tag: el.tagName,
-      focusVisible: el.matches(':focus-visible'),
-      indicator: `outline ${ s.outlineStyle } ${ width }px, box-shadow ${ s.boxShadow }`,
-      visible: hasOutline || hasShadow,
-    };
-  });
-}
-
-test('keyboard focus is visible on a button and a link +@dark-mode', async({ render, page }) => {
-  await render(
+test('keyboard focus is visible on a button, a link and an unstyled element +@dark-mode', async({ render, page }) => {
+  const component = await render(
     <div>
       <Button>Press me</Button>
       <Link href="https://example.com">A link</Link>
+      <Box tabIndex={ 0 }>Plain text</Box>
     </div>,
   );
 
-  await page.keyboard.press('Tab');
-  const button = await readFocusRing(page);
-
-  expect(button.tag).toBe('BUTTON');
-  expect(button.focusVisible).toBe(true);
-  expect(button.visible, `button ${ button.indicator }`).toBe(true);
-
-  await page.keyboard.press('Tab');
-  const link = await readFocusRing(page);
-
-  expect(link.tag).toBe('A');
-  expect(link.focusVisible).toBe(true);
-  expect(link.visible, `link ${ link.indicator }`).toBe(true);
+  for (const element of [ component.getByRole('button'), component.getByRole('link'), component.getByText('Plain text') ]) {
+    await page.keyboard.press('Tab');
+    await expect(element).toBeFocused();
+    await expect(element).toHaveCSS('outline-style', 'solid');
+    await expect(element).toHaveCSS('outline-width', '2px');
+  }
 });

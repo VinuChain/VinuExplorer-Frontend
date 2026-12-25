@@ -55,40 +55,20 @@ function restoreEnv() {
   });
 }
 
-async function loadAdsText(overrides: Record<string, string> = {}) {
-  setEnv(overrides);
-  const { 'default': feature } = await import('./adsText');
-  return feature;
+function createLoader<Feature>(importFeature: () => Promise<{ 'default': Feature }>) {
+  return async(overrides: Record<string, string> = {}) => {
+    setEnv(overrides);
+    return (await importFeature()).default;
+  };
 }
 
-async function loadAdsBanner(overrides: Record<string, string> = {}) {
-  setEnv(overrides);
-  const { 'default': feature } = await import('./adsBanner');
-  return feature;
-}
+const loadAdsText = createLoader(() => import('./adsText'));
+const loadAdsBanner = createLoader(() => import('./adsBanner'));
+const loadMarketplace = createLoader(() => import('./marketplace'));
+const loadGoogleAnalytics = createLoader(() => import('./googleAnalytics'));
+const loadGrowthBook = createLoader(() => import('./growthBook'));
 
-async function loadMarketplace(overrides: Record<string, string> = {}) {
-  setEnv(overrides);
-  const { 'default': feature } = await import('./marketplace');
-  return feature;
-}
-
-async function loadGoogleAnalytics(overrides: Record<string, string> = {}) {
-  setEnv(overrides);
-  const { 'default': feature } = await import('./googleAnalytics');
-  return feature;
-}
-
-async function loadGrowthBook(overrides: Record<string, string> = {}) {
-  setEnv(overrides);
-  const { 'default': feature } = await import('./growthBook');
-  return feature;
-}
-
-afterEach(() => {
-  restoreEnv();
-  vi.resetModules();
-});
+afterEach(restoreEnv);
 
 describe('VinuExplorer monetization feature defaults', () => {
   it('keeps Playwright monetization fixtures explicit', () => {

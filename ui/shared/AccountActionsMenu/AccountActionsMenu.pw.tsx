@@ -1,4 +1,4 @@
-import type { BrowserContext, Locator } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
 import React from 'react';
 
 import config from 'configs/app';
@@ -16,13 +16,6 @@ const ESSENTIAL_DAPPS_CONFIG = JSON.stringify({
 const test = base.extend<{ context: BrowserContext }>({
   context: contextWithAuth,
 });
-
-const openMenuIfPresent = async(component: Locator) => {
-  const menuButton = component.getByRole('button', { name: 'Show address menu' });
-  if (await menuButton.count()) {
-    await menuButton.click();
-  }
-};
 
 test.describe('with multiple items', () => {
   const hooksConfig = {
@@ -95,32 +88,12 @@ test.describe('with one item', () => {
 });
 
 test.describe('with revoke approvals action', () => {
-  const addressHooksConfig = {
-    router: {
-      query: { hash: ADDRESS_HASH },
-      pathname: '/address/[hash]',
-      isReady: true,
-    },
-  };
-
-  const tokenHooksConfig = {
-    router: {
-      query: { hash: ADDRESS_HASH },
-      pathname: '/token/[hash]',
-      isReady: true,
-    },
-  };
-
-  const txHooksConfig = {
-    router: {
-      query: { hash: ADDRESS_HASH },
-      pathname: '/tx/[hash]',
-      isReady: true,
-    },
-  };
+  const getHooksConfig = (pathname: '/address/[hash]' | '/token/[hash]' | '/tx/[hash]') => ({
+    router: { query: { hash: ADDRESS_HASH }, pathname, isReady: true },
+  });
 
   test.beforeEach(async({ mockApiResponse }) => {
-    mockApiResponse('general:user_info', profileMock.base);
+    await mockApiResponse('general:user_info', profileMock.base);
   });
 
   test('shows check approvals on address pages when revoke is configured', async({ render, mockEnvs, page }) => {
@@ -129,19 +102,17 @@ test.describe('with revoke approvals action', () => {
       [ 'NEXT_PUBLIC_MARKETPLACE_ESSENTIAL_DAPPS_CONFIG', ESSENTIAL_DAPPS_CONFIG ],
     ]);
 
-    const component = await render(<AccountActionsMenu/>, { hooksConfig: addressHooksConfig });
+    const component = await render(<AccountActionsMenu/>, { hooksConfig: getHooksConfig('/address/[hash]') });
     await component.getByRole('button', { name: 'Show address menu' }).click();
 
-    const menuItem = page.getByRole('menuitem', { name: 'Check approvals' });
-
-    await expect(menuItem).toBeVisible();
-    await menuItem.click();
+    await expect(page.getByRole('menuitem', { name: 'Check approvals' })).toBeVisible();
   });
 
   test('hides check approvals when revoke is not configured', async({ render, page }) => {
-    const component = await render(<AccountActionsMenu/>, { hooksConfig: addressHooksConfig });
-    await openMenuIfPresent(component);
+    const component = await render(<AccountActionsMenu/>, { hooksConfig: getHooksConfig('/address/[hash]') });
+    await component.getByRole('button', { name: 'Show address menu' }).click();
 
+    await expect(page.getByRole('menuitem', { name: 'Add private tag' })).toBeVisible();
     await expect(page.getByText('Check approvals')).toHaveCount(0);
   });
 
@@ -151,9 +122,10 @@ test.describe('with revoke approvals action', () => {
       [ 'NEXT_PUBLIC_MARKETPLACE_ESSENTIAL_DAPPS_CONFIG', ESSENTIAL_DAPPS_CONFIG ],
     ]);
 
-    const component = await render(<AccountActionsMenu/>, { hooksConfig: tokenHooksConfig });
-    await openMenuIfPresent(component);
+    const component = await render(<AccountActionsMenu/>, { hooksConfig: getHooksConfig('/token/[hash]') });
+    await component.getByRole('button', { name: 'Show address menu' }).click();
 
+    await expect(page.getByRole('menuitem', { name: 'Add private tag' })).toBeVisible();
     await expect(page.getByText('Check approvals')).toHaveCount(0);
   });
 
@@ -163,9 +135,11 @@ test.describe('with revoke approvals action', () => {
       [ 'NEXT_PUBLIC_MARKETPLACE_ESSENTIAL_DAPPS_CONFIG', ESSENTIAL_DAPPS_CONFIG ],
     ]);
 
-    const component = await render(<AccountActionsMenu/>, { hooksConfig: txHooksConfig });
-    await openMenuIfPresent(component);
+    const component = await render(<AccountActionsMenu/>, { hooksConfig: getHooksConfig('/tx/[hash]') });
+    // With one item there is no menu, only a button with a tooltip.
+    await component.getByRole('button').hover();
 
+    await expect(page.getByText('Add private tag')).toBeVisible();
     await expect(page.getByText('Check approvals')).toHaveCount(0);
   });
 });

@@ -146,22 +146,13 @@ We have 3 pre-configured projects. You can run your test with the desired projec
 
 ### Steps to PR
 
-1. Make sure that you fork and clone repo; check if the main branch has all recent changes from the original repo
+1. Make sure that you fork and clone this repo, and that your `main` is up to date with this repository's `main`
 
-    > Tip: Keep your `main` branch pointing at the original repository and make pull
-    > requests from branches on your fork. To do this, run:
-    >
-    > ```
-    > git remote add upstream https://github.com/blockscout/frontend.git
-    > git fetch upstream
-    > git branch --set-upstream-to=upstream/main main
-    > ```
-    >
-    > This will add the original repository as a "remote" called "upstream," Then
-    > fetch the git information from that remote, then set your local `main` branch
-    > to use the upstream main branch whenever you run `git pull`. Then you can make
-    > all of your pull request branches based on this `main` branch. Whenever you
-    > want to update your version of `main`, do a regular `git pull`.
+    > Don't track or pull upstream `blockscout/frontend` into `main`. This fork stays
+    > GPL-3.0, and upstream code may be imported only up to the licence ceiling,
+    > `v2.7.1`. See "Licence and upstream" in [docs/FORK.md](./FORK.md). The
+    > `Licence guard` check fails any pull request that brings in upstream commits
+    > past the ceiling.
 
 2. Create a branch for your PR with `git checkout -b <your-branch-name>`; we do not follow any branch name convention just yet
 3. Commit your changes. Commits should be one logical change that still allows all tests to pass. Prefer smaller commits if there could be two levels of logic grouping. The goal is to allow contributors in the future (including your future self) to determine your reasoning for making changes and to allow them to cherry-pick, patch or port those changes in isolation to other branches or forks. Again, there is no strict commit message convention, but make sure that it clear and fully describes all changes that were made
@@ -170,7 +161,7 @@ We have 3 pre-configured projects. You can run your test with the desired projec
 
 ### Opening PR and getting it accepted
 
-1. Push your changes and create a Pull Request. If you are still working on the task, please use "Draft Pull Request" option, so we know that it is not ready yet. In addition, you can add label "skip checks" to your PR, so all CI checks will not be triggered. 
+1. Push your changes and create a Pull Request. If you are still working on the task, please use "Draft Pull Request" option, so we know that it is not ready yet. In addition, you can add label "skip checks" to your PR, so the `Checks` workflow will not be triggered. The label does not stop `Production build` or `Licence guard`.
 2. Once you finish your work, remove label "skip checks" from PR, if it was added before, and publish PR if it was in the draft state
 3. Make sure that all code checks and tests are successfully passed
 4. Add description to your Pull Request and link an existing issue(s) that it is fixing

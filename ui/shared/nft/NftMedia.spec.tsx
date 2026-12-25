@@ -23,7 +23,7 @@ vi.mock('./NftFallback', () => ({ 'default': () => <div data-testid="placeholder
 vi.mock('./NftHtml', () => ({ 'default': () => null }));
 vi.mock('./NftImage', () => ({ 'default': ({ src }: { src: string }) => <div data-testid="image">{ src }</div> }));
 vi.mock('./NftMediaFullscreenModal', () => ({ 'default': () => null }));
-vi.mock('./NftVideo', () => ({ 'default': () => null }));
+vi.mock('./NftVideo', () => ({ 'default': ({ src }: { src: string }) => <div data-testid="video">{ src }</div> }));
 
 // without a file extension, so the page has to ask the server for the type
 const ANIMATION = 'https://media.example/ipfs/animation';
@@ -82,9 +82,19 @@ async function wait(duration: number) {
   }
 }
 
+let updatePage: (data: TokenInstance) => Promise<void>;
+
+function getPage(data: TokenInstance, isLoading: boolean) {
+  return <QueryClientProvider client={ queryClient }><NftMedia data={ data } isLoading={ isLoading }/></QueryClientProvider>;
+}
+
 // The NFT is on the page, but the visitor did not scroll to it yet
-async function openPage(data: TokenInstance) {
-  const { unmount } = render(<QueryClientProvider client={ queryClient }><NftMedia data={ data }/></QueryClientProvider>);
+async function openPage(data: TokenInstance, isLoading = false) {
+  const { unmount, rerender } = render(getPage(data, isLoading));
+  updatePage = async(data) => {
+    rerender(getPage(data, false));
+    await wait(10);
+  };
   await wait(10);
 
   return unmount;
@@ -241,5 +251,61 @@ describe('NftMedia', () => {
 
     expect(screen.queryByTestId('placeholder')).not.toBeNull();
     expect(screen.queryByTestId('loading')).toBeNull();
+  });
+
+  it('stays in the loading state until the page has all its data, also for an NFT known to have no media', async() => {
+    const close = await openNft(NFT);
+    close();
+    await openPage(NFT, true);
+    expect(screen.queryByTestId('loading')).not.toBeNull();
+
+    await updatePage(NFT);
+    expect(screen.queryByTestId('placeholder')).not.toBeNull();
+    expect(screen.queryByTestId('loading')).toBeNull();
+  });
+
+  it('shows the image that an NFT without media gets later', async() => {
+    answerWith(() => WITH_TYPE);
+    await openNft(NFT);
+    expectOnly('placeholder');
+
+    await updatePage({ ...NFT, image_url: IMAGE });
+    act(() => scrollIntoView());
+    await wait(2_000);
+
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(screen.queryByTestId('placeholder')).toBeNull();
+    expect(screen.queryByTestId('loading')).toBeNull();
+  });
+
+  it.each([
+    { type: 'image', data: { ...NFT, image_url: IMAGE } },
+    { type: 'video', data: { ...NFT, animation_url: ANIMATION } },
+  ])('keeps the same $type element when only other fields change', async({ type, data }) => {
+    answerWith(() => ({ status: 200, body: JSON.stringify({ type }) }));
+    await openNft(data);
+    await wait(2_000);
+    const element = screen.getByTestId(type);
+
+    await updatePage({ ...data, metadata: { name: 'New name' }, external_app_url: 'https://app.example' });
+    await wait(2_000);
+
+    expect(screen.queryByTestId(type)).toBe(element);
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks only the real media after the loading state, and only once', async() => {
+    answerWith(() => WITH_TYPE);
+    await openPage({ ...NFT, id: '2', image_url: 'https://media.example/ipfs/stub' }, true);
+    act(() => scrollIntoView());
+    await wait(500);
+    expect(fetchStub).not.toHaveBeenCalled();
+
+    await updatePage({ ...NFT, image_url: IMAGE });
+    act(() => scrollIntoView());
+    await wait(2_000);
+
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(fetchStub).toHaveBeenCalledTimes(1);
   });
 });

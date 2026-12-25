@@ -4,23 +4,12 @@ import { route } from 'nextjs/routes';
 
 import type { TMultichainContext } from 'lib/contexts/multichain';
 
-// Sentinel slug used by the /accounts/label/[slug] route to mean
-// "browse every address that carries a tag of this type, regardless
-// of the specific tag label". AccountsLabelSearch detects this value
-// and drops the `slug` filter from the API call so the backend uses
-// its category-only `list_by_type` branch. Underscore-prefixed so it
-// cannot collide with a user-submitted tag label.
+// On /accounts/label/[slug] this slug means "every address with a tag of this type": the page leaves
+// `slug` out of the API call. The underscore keeps it apart from slugs of submitted tags.
 export const CATEGORY_BROWSE_SLUG = '_category';
 
-// "Category-only" tag types — types whose value-add as a Label badge
-// is to communicate WHAT KIND of entity an address is, not the tag's
-// specific name. The specific name typically duplicates the
-// address-name already shown by AddressEntity in the adjacent cell
-// (e.g., a "VIR/VIN LP" liquidity_pool tag drives both the address
-// title and would otherwise render as a redundant "VIR/VIN LP"
-// badge). For these types the badge displays the human category
-// label and clicking browses every address of the same type.
-//
+// Tag types whose label shows the category instead of the tag's name, which AddressEntity already shows.
+// Clicking the label lists every address of that type.
 // The submit form offers these categories in this order.
 export const CATEGORY_LABELS: Partial<Record<EntityTagType, string>> = {
   generic: 'General',
@@ -95,11 +84,6 @@ export function getTagLinkParams(
     };
   }
 
-  // Category-mode badges browse the entire tag_type. EntityTags expands
-  // a category-type tag with a name into two chips — Tag (renderMode
-  // 'name') and Label (renderMode 'category') — so only the Label chip
-  // takes this branch. The Tag chip falls through to identity routing
-  // (meta.tagUrl > specific-slug page) below.
   if (renderMode === 'category' && isCategoryTagType(data.tagType)) {
     return {
       type: 'internal',
@@ -120,10 +104,7 @@ export function getTagLinkParams(
     };
   }
 
-  // renderMode='name' branch for category-type tags (the Tag chip from
-  // expandTags' split). The Label sibling takes the _category sentinel
-  // above; this one routes to the specific slug so the user lands on
-  // "every address with THIS tag" rather than the whole category.
+  // The name chip of a category tag leads to the addresses with this tag, not to the whole category.
   if (isCategoryTagType(data.tagType)) {
     return {
       type: 'internal',

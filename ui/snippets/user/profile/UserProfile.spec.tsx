@@ -96,8 +96,7 @@ describe.each([
   [ 'UserProfileMobile', UserProfileMobile ],
 ])('%s header button without a profile or a connected wallet', (_, Component) => {
   it('opens the menu with the wallet connect instead of redirecting to external auth', () => {
-    // After a wallet disconnect the external auth redirect used to be the only
-    // thing the button did, so there was no way back to a wallet connect.
+    // Otherwise there is no way back to a wallet connect after a disconnect.
     render(<Component/>);
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 

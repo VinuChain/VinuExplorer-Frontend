@@ -22,13 +22,7 @@ const LayoutDefault = ({ children }: Props) => {
           <Layout.MainColumn>
             <HeaderAlert/>
             <HeaderDesktop/>
-            { /* The main landmark wraps the boundary rather than sitting
-              * inside it. AppErrorBoundary replaces its whole subtree when it
-              * catches, so with #main inside, a crashed page removed the
-              * target that the skip link in Container - which is outside the
-              * boundary and still rendered - points at, leaving keyboard users
-              * stranded in the nav on exactly the screen they most need to
-              * leave. This way the error screen renders inside main. */ }
+            { /* The main landmark wraps the boundary, so the skip link still has a target on the error screen. */ }
             <Layout.Content>
               <AppErrorBoundary>
                 { children }

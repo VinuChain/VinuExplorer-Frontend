@@ -1,13 +1,8 @@
 import { Box } from '@chakra-ui/react';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 
-// Shrink-to-fit text renderer for tag labels. Long tag names (e.g.
-// "VIR Ecosystem Wallet") in narrow rows would otherwise truncate
-// with an ellipsis, losing brand-identity context. Width measurement
-// lets us scale the text down via CSS transform
-// when the natural width exceeds the parent slot — preserving full
-// legibility for moderate sizes (clamped at FITTED_MIN_SCALE) before
-// falling back to ellipsis on extreme cases.
+// Shrinks a long tag name to fit its slot, so it stays readable in full.
+// Below this scale the name is cut off with an ellipsis instead.
 const FITTED_MIN_SCALE = 0.7;
 
 interface Props {
@@ -67,12 +62,7 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
     { dangerouslySetInnerHTML: { __html: html } } :
     {};
 
-  // When `text` is provided and the inner content has been clamped
-  // at FITTED_MIN_SCALE — meaning the label is being ellipsized —
-  // expose the full label via the native `title` attribute as an
-  // accessibility fallback. `EntityTagTooltip` only renders a tooltip
-  // when popover metadata is present, so without this users had no
-  // way to read the full tag name in extreme overflow cases.
+  // A cut-off name needs a title, because EntityTagTooltip only opens for tags with popover metadata.
   const fullTextTitle = !html && willOverflow && text ? text : undefined;
 
   return (

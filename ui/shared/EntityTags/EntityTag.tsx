@@ -21,13 +21,8 @@ interface Props extends HTMLChakraProps<'span'> {
   addressHash?: string;
   isLoading?: boolean;
   noLink?: boolean;
-  // 'category' (default) — for category-only tag types, render the
-  // human category label ("Liquidity Pool" / "Exchange" / ...) so the
-  // badge communicates the entity class rather than re-displaying a
-  // name that AddressEntity already shows in the adjacent cell.
-  // 'name' — always render the tag's specific name. Used by callers
-  // that have already filtered to one specific tag (e.g., the search
-  // result summary on /accounts/label/[slug]).
+  // 'category' shows "Exchange" and the like for category tags, because AddressEntity already shows the name.
+  // 'name' always shows the tag's own name.
   renderMode?: TagRenderMode;
 }
 

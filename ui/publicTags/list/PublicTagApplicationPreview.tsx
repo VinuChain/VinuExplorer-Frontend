@@ -21,10 +21,7 @@ const UPDATE_FIELD_LABELS: Array<[keyof PublicTagApplicationMeta, string]> = [
   [ 'tooltipDescription', 'Tooltip' ],
 ];
 
-// Renders the visual the submitter requested for the tag chip — same
-// bg/text color, optional logo, optional tooltip. Falls back to a
-// neutral chip when meta is missing or empty so the column never
-// renders as blank.
+// Shows the tag as the submitter asked for it, or a neutral chip when no style was given.
 const PublicTagApplicationPreview = ({ item, size = 'md' }: Props) => {
   const meta = item.meta ?? {};
   const chipFontSize = size === 'sm' ? 'xs' : 'sm';
@@ -84,9 +81,6 @@ const PublicTagApplicationPreview = ({ item, size = 'md' }: Props) => {
           borderRadius="full"
           background="white"
           flexShrink={ 0 }
-          // Hide on load error so a 404 logo doesn't render the
-          // browser's broken-image glyph next to the label. The toolkit
-          // Image component swaps in `fallback` when src fails.
           fallback={ null }
         />
       ) : null }

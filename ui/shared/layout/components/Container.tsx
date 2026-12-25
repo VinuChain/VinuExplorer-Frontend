@@ -14,14 +14,7 @@ const Container = ({ children, className }: Props) => {
       m="0 auto"
       bgColor="bg.primary"
     >
-      { /* WCAG 2.4.1 Bypass Blocks. Roughly 25 top-bar and side-nav stops come
-        * before the content on every page, and Container is the shared root of
-        * every layout, so this is the first tab stop everywhere.
-        *
-        * A plain anchor rather than toolkit's Link: next/link routes a hash
-        * through router.scrollToHash, which calls scrollIntoView and never
-        * focuses the target - the page would scroll while keyboard focus stayed
-        * in the nav, which is the opposite of the point. */ }
+      { /* Skip link (WCAG 2.4.1). A plain anchor, because next/link scrolls to the target without moving focus to it. */ }
       <chakra.a
         href="#main"
         srOnly

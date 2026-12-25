@@ -1,4 +1,4 @@
-import { Flex } from '@chakra-ui/react';
+import { chakra, Flex } from '@chakra-ui/react';
 import React from 'react';
 
 import type { VinuEpoch } from 'types/api/vinuEpochs';
@@ -17,7 +17,7 @@ interface Props {
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <Flex justifyContent="space-between" columnGap={ 3 } w="full">
-    <Skeleton loading={ false } color="text.secondary" flexShrink={ 0 }><span>{ label }</span></Skeleton>
+    <chakra.span color="text.secondary" flexShrink={ 0 }>{ label }</chakra.span>
     { children }
   </Flex>
 );

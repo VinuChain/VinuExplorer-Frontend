@@ -24,17 +24,8 @@ interface ExpandedChip {
   key: string;
 }
 
-// Category-type tags carry two pieces of identity: the SPECIFIC name
-// the submitter chose ("VIR/VIN LP") and the CATEGORY the address
-// belongs to ("Liquidity Pool"). The user-facing distinction the
-// product expresses is: Tag = the specific identity, Label = the
-// browsable category. Expand category-typed tags that have a name into
-// two chips so both appear side-by-side in the page header.
-//
-// Skip the redundant Tag chip when the submitter named the tag the
-// same as the category label itself (e.g., a project tag whose name
-// is "Project"). Rendering both chips in that case produces two
-// identical badges; the single Label chip carries the same meaning.
+// A category tag shows as two chips: its own name ("VIR/VIN LP") and its category ("Liquidity Pool").
+// One chip is enough when both would read the same.
 function expandTags(tags: Array<TEntityTag>): Array<ExpandedChip> {
   return tags.flatMap<ExpandedChip>((tag) => {
     if (isCategoryTagType(tag.tagType) && tag.name && !isNamedAsCategory(tag)) {

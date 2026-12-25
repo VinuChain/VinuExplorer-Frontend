@@ -25,16 +25,8 @@ const LayoutHome = ({ children }: Props) => {
             paddingTop={{ base: 3, lg: 6 }}
           >
             <HeaderAlert mb={ 3 }/>
-            { /* The landmark stays on the page rather than moving here.
-              * Layout.Root returns its content prop directly until mounted, so
-              * a landmark placed in this layout is absent from the
-              * server-rendered and no-JS output entirely. Home and
-              * OpSuperchainHome keep theirs, which covers that path.
-              *
-              * That leaves the error path, where the boundary replaces the
-              * children that carry it - so the error screen gets its own via
-              * the Container the boundary already accepts. Exactly one #main
-              * exists either way. */ }
+            { /* The pages carry the main landmark themselves, because this layout is not in the server-rendered HTML.
+              * The error screen replaces the page, so it needs its own. */ }
             <AppErrorBoundary Container={ ErrorMain }>
               { children }
             </AppErrorBoundary>

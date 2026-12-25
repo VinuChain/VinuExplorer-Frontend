@@ -30,7 +30,7 @@ const BlockInternalTxs = ({ query, top }: Props) => {
   return (
     <DataListDisplay
       isError={ isError }
-      itemsNum={ enrichedItems?.length }
+      itemsNum={ data?.items.length }
       emptyText="There are no internal transactions."
     >
       { content }

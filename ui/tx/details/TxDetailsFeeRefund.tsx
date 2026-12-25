@@ -30,7 +30,9 @@ const TxDetailsFeeRefund = ({ isLoading, data }: Props) => {
       >
         Feeless status
       </DetailedInfo.ItemLabel>
-      <TxFeeRefundBadge tx={ data } isLoading={ isLoading }/>
+      <DetailedInfo.ItemValue>
+        <TxFeeRefundBadge tx={ data } isLoading={ isLoading }/>
+      </DetailedInfo.ItemValue>
 
       <DetailedInfo.ItemLabel
         hint="Gas fee returned to the sender from Payback quota"

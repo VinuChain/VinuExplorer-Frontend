@@ -1,5 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import type { Chain, GetBlockReturnType } from 'viem';
 
@@ -35,6 +35,7 @@ interface Params {
 
 export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Params): BlockTxsQuery {
   const [ isRefetchEnabled, setRefetchEnabled ] = React.useState(false);
+  const queryClient = useQueryClient();
 
   const apiQuery = useQueryWithPages({
     resourceName: 'general:block_txs',
@@ -62,7 +63,7 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
 
   const rpcQuery = useQuery<RpcResponseType, unknown, BlockTransactionsResponse | null>({
     queryKey: [ 'RPC', 'block_txs', { heightOrHash } ],
-    queryFn: async() => {
+    queryFn: async({ queryKey }) => {
       if (!publicClient) {
         return null;
       }
@@ -70,7 +71,8 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
       const blockParams = heightOrHash.startsWith('0x') ?
         { blockHash: heightOrHash as `0x${ string }`, includeTransactions: true } :
         { blockNumber: BigInt(heightOrHash), includeTransactions: true };
-      return publicClient.getBlock(blockParams).catch(() => null);
+      // A failed refresh keeps the list that is already shown.
+      return publicClient.getBlock(blockParams).catch(() => queryClient.getQueryData<RpcResponseType>(queryKey) ?? null);
     },
     select: (block) => {
       if (!block) {
@@ -159,7 +161,7 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
 
   const rpcQueryWithPages: QueryWithPagesResult<'general:block_txs'> = {
     ...rpcQuery as UseQueryResult<BlockTransactionsResponse, ResourceError>,
-    pagination: emptyPagination,
+    pagination: { ...emptyPagination, resetPage: () => rpcQuery.refetch() },
     onFilterChange: () => {},
     onSortingChange: () => {},
     chainValue: undefined,

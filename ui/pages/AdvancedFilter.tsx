@@ -53,10 +53,10 @@ const AdvancedFilter = () => {
   const router = useRouter();
   const multichainContext = useMultichainContext();
 
-  const [ filters, setFilters ] = React.useState<AdvancedFilterParams>(() => {
+  const [ selectedFilters, setSelectedFilters ] = React.useState<AdvancedFilterParams>(() => {
     const age = getFilterValueFromQuery(ADVANCED_FILTER_AGES, router.query.age);
     const addressRelation = getFilterValueFromQuery(ADVANCED_FILTER_ADDRESS_RELATION, router.query.address_relation);
-    return withDefaultAddressRelation({
+    return {
       transaction_types: getFilterValuesFromQuery(ADVANCED_FILTER_TYPES, router.query.transaction_types),
       methods: getValuesArrayFromQuery(router.query.methods),
       methods_names: getValuesArrayFromQuery(router.query.methods_names),
@@ -74,8 +74,11 @@ const AdvancedFilter = () => {
       from_address_hashes_to_include: getValuesArrayFromQuery(router.query.from_address_hashes_to_include),
       to_address_hashes_to_exclude: getValuesArrayFromQuery(router.query.to_address_hashes_to_exclude),
       from_address_hashes_to_exclude: getValuesArrayFromQuery(router.query.from_address_hashes_to_exclude),
-    });
+    };
   });
+
+  // Kept out of the state and the URL, so it is worked out again whenever the addresses change.
+  const filters = React.useMemo(() => withDefaultAddressRelation(selectedFilters), [ selectedFilters ]);
 
   // The URL is the source of truth for visible columns, so Back/Forward and
   // shared links match the screen. A click shows at once (optimistic) and the
@@ -155,11 +158,10 @@ const AdvancedFilter = () => {
   }, [ data?.items, getMetadata ]);
 
   const handleFilterChange = React.useCallback(<T extends keyof AdvancedFilterParams>(field: T, val: AdvancedFilterParams[T]) => {
-    setFilters(prevState => {
-      const next = { ...prevState };
+    setSelectedFilters(prevState => {
+      const newState = { ...prevState };
 
-      next[field] = val;
-      const newState = withDefaultAddressRelation(next);
+      newState[field] = val;
       onFilterChange(newState.age ? omit(newState, [ 'age_from', 'age_to' ]) : newState);
       return newState;
     });
@@ -183,7 +185,7 @@ const AdvancedFilter = () => {
   }, [ handleFilterChange ]);
 
   const clearAllFilters = React.useCallback(() => {
-    setFilters({});
+    setSelectedFilters({});
     onFilterChange({});
   }, [ onFilterChange ]);
 

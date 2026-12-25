@@ -98,6 +98,8 @@ for (const key of [ 'Enter', 'Space' ]) {
 
     const heroSearchTrigger = page.getByRole('button', { name: 'Search' }).first();
     await expect(heroSearchTrigger).toBeVisible();
+    await expect(heroSearchTrigger).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(heroSearchTrigger).toHaveAttribute('aria-expanded', 'false');
 
     await page.keyboard.press('Tab');
     await expect(heroSearchTrigger).toBeFocused();

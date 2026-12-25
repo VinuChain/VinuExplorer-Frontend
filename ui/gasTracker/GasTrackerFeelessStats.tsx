@@ -4,7 +4,7 @@ import React from 'react';
 
 import config from 'configs/app';
 import StatsWidget from 'ui/shared/stats/StatsWidget';
-import { WEI } from 'ui/shared/value/utils';
+import { formatBnValue, WEI } from 'ui/shared/value/utils';
 
 type Props = {
   totalFeeRefunded?: string | null;
@@ -28,7 +28,6 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
   }
 
   const nativeSymbol = config.chain.currency.symbol;
-  const totalRefunded = totalFeeRefunded != null ? BigNumber(totalFeeRefunded).div(WEI).dp(2).toFormat() : '0';
   const hasRefunds = totalFeeRefunded != null && BigNumber(totalFeeRefunded).gt(0);
 
   const items: Array<StatItem> = [];
@@ -49,7 +48,11 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
     items.push({
       id: 'total-refunded',
       label: 'Total refunded',
-      value: `${ totalRefunded }${ nativeSymbol ? ` ${ nativeSymbol }` : '' }`,
+      value: formatBnValue({
+        value: BigNumber(totalFeeRefunded ?? 0).div(WEI),
+        accuracy: 2,
+        postfix: nativeSymbol ? ` ${ nativeSymbol }` : undefined,
+      }),
       hint: 'Cumulative transaction fees returned through Payback quota.',
     });
   }

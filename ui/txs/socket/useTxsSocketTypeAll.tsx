@@ -56,38 +56,46 @@ export default function useNewTxsSocketTypeAll({ type, isLoading }: Params) {
   const resourceName = RESOURCE_BY_TYPE[type];
   const isFetching = useIsFetching({ queryKey: [ resourceName ] }) > 0;
 
-  const lastNoticeAt = React.useRef(0);
-  const fetchStartedAt = React.useRef(0);
+  const announced = React.useRef(0);
+  const lastFetch = React.useRef<{ startedAt: number; announced: number }>(undefined);
 
   // Whatever refreshed the list (notice click, Refresh button, page change)
-  // has now shown the announced transactions, so the counter starts over —
-  // but only if that fetch started after the announcement. A fetch already in
-  // flight when the socket message arrived (focus refetch, pagination) cannot
-  // contain those transactions and must not clear the counter.
+  // has now shown the transactions announced before it started. Those announced
+  // while it was in flight may be missing from it, so they stay in the counter.
   React.useEffect(() => {
     if (isFetching) {
-      fetchStartedAt.current = Date.now();
+      lastFetch.current = { startedAt: Date.now(), announced: announced.current };
       return;
     }
-    if (fetchStartedAt.current >= lastNoticeAt.current) {
-      resetNum();
+
+    const fetch = lastFetch.current;
+    const hasNewData = fetch && queryClient.getQueryCache()
+      .findAll({ queryKey: [ resourceName ] })
+      .some(({ state }) => state.dataUpdatedAt >= fetch.startedAt);
+    if (hasNewData) {
+      lastFetch.current = undefined;
+      announced.current -= fetch.announced;
+      resetNum(announced.current);
     }
-  }, [ isFetching, resetNum ]);
+  }, [ isFetching, queryClient, resetNum, resourceName ]);
 
   // Prefix match on the resource name (queryKey[0]) so the currently
   // displayed list — regardless of its pagination params — is refetched.
   const refetch = React.useCallback(() => {
+    // This restarts a request that is already running, and isFetching does not change then.
+    lastFetch.current = { startedAt: Date.now(), announced: announced.current };
     queryClient.invalidateQueries({ queryKey: [ resourceName ] });
   }, [ queryClient, resourceName ]);
 
   const { topic, event } = getSocketParams(type, page);
 
   const handleNewTxMessage = React.useCallback((response: { transaction: number } | { pending_transaction: number } | unknown) => {
-    lastNoticeAt.current = Date.now();
     if (assertIsNewTxResponse(response)) {
+      announced.current += response.transaction;
       setNum(response.transaction);
     }
     if (assertIsNewPendingTxResponse(response)) {
+      announced.current += response.pending_transaction;
       setNum(response.pending_transaction);
     }
   }, [ setNum ]);

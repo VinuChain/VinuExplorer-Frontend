@@ -10,8 +10,9 @@ import { SECOND } from 'toolkit/utils/consts';
 
 const DEADLINE = 10 * SECOND;
 
-// An inventory page has at most 50 NFTs. Each starts one check at a time, once it is on screen, and only if neither the API
-// nor the file extension gives its type. So a full page needs 50 checks at once at most, and the cap has room for two of them.
+// The cap is for all visitors together. An inventory page needs 50 checks at once at most: it has up to 50 NFTs, and each starts
+// one check at a time, once it is on screen, if neither the API nor the file extension gives its type. A long list of NFT
+// collections can need more. Checks above the cap wait, and then hear that the route is busy. The page asks again later.
 const MAX_CHECKS = 100;
 const MAX_WAIT = 3 * SECOND;
 
@@ -34,7 +35,12 @@ function getMediaType(contentType: string | null) {
   }
 }
 
-async function checkMediaType(url: string, res: NextApiResponse) {
+interface Answer {
+  status: number;
+  type?: string;
+}
+
+async function checkMediaType(url: string, res: NextApiResponse): Promise<Answer> {
   const end = metrics?.apiRequestDuration.startTimer();
 
   // One deadline for the wait, the name lookups and all redirects. The check also stops when the visitor leaves.
@@ -54,11 +60,11 @@ async function checkMediaType(url: string, res: NextApiResponse) {
 
     if (response.status !== 200) {
       httpLogger.logger.debug({ message: 'Media type check failed', url, code: response.status, duration });
-      return;
+      return { status: 200 };
     }
 
     httpLogger.logger.info({ message: 'API fetch', url, code: response.status, duration });
-    return getMediaType(response.headers.get('content-type'));
+    return { status: 200, type: getMediaType(response.headers.get('content-type')) };
   } catch (error) {
     const code = (() => {
       if (error instanceof BusyError) {
@@ -74,6 +80,9 @@ async function checkMediaType(url: string, res: NextApiResponse) {
     })();
     const duration = end?.({ route: '/media-type', code });
     httpLogger.logger.debug({ message: 'Media type check failed', url, code, duration, err: error });
+
+    // "busy" says nothing about the URL, and the page can ask again
+    return { status: error instanceof BusyError ? 503 : 200 };
   } finally {
     clearTimeout(timeout);
     res.off('close', handleClose);
@@ -84,5 +93,7 @@ export default async function mediaTypeHandler(req: NextApiRequest, res: NextApi
   // the request comes from this route itself, when the URL leads back to it
   const isOwnRequest = CHECK_HEADER in req.headers;
 
-  res.status(200).json({ type: isOwnRequest ? undefined : await checkMediaType(getQueryParamString(req.query.url), res) });
+  const answer: Answer = isOwnRequest ? { status: 200 } : await checkMediaType(getQueryParamString(req.query.url), res);
+
+  res.status(answer.status).json({ type: answer.type });
 }

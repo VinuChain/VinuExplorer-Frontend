@@ -124,6 +124,8 @@ test.describe('touch', () => {
     await render(<TruncatedTextTooltipStory/>);
 
     await getText(page).tap();
+    // Chromium sometimes reports right after a tap that the mouse has left the page
+    await getText(page).dispatchEvent('mouseout', { relatedTarget: null });
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeVisible();
 

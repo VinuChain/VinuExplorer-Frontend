@@ -33,7 +33,16 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     truncated ? onOpen() : onClose();
   }, [ onOpen, onClose ]);
 
-  const handlePointerAway = React.useCallback(() => {
+  // Only a mouse hovers. After a tap browsers send made-up mouse events, sometimes with an immediate "mouseleave",
+  // so a tap is handled by the click and by the press outside.
+  const handlePointerEnter = React.useCallback((event: React.PointerEvent) => {
+    event.pointerType === 'mouse' && checkAndOpen();
+  }, [ checkAndOpen ]);
+
+  const handlePointerLeave = React.useCallback((event: React.PointerEvent) => {
+    if (event.pointerType !== 'mouse') {
+      return;
+    }
     if (!interactive) {
       onClose();
       return;
@@ -79,7 +88,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
 
   const handleClick = React.useCallback((event: React.MouseEvent) => {
     event.stopPropagation();
-    // a tap also sends "mouseenter" and "focus", which open the tooltip just before the click,
+    // a press can move the focus to the text, which opens the tooltip just before the click,
     // so what counts is the state when the press began; a click from the keyboard has no press
     const wasOpen = event.detail === 0 ? open : wasOpenOnPressRef.current;
     wasOpen ? onClose() : checkAndOpen();
@@ -119,8 +128,8 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
           ref: childRef,
           onPointerDown: handlePointerDown,
           onClick: handleClick,
-          onMouseEnter: checkAndOpen,
-          onMouseLeave: handlePointerAway,
+          onPointerEnter: handlePointerEnter,
+          onPointerLeave: handlePointerLeave,
           onFocus: handleFocus,
           onBlur: handleBlur,
           ...(isTruncated ? { id: triggerId } : {}),
@@ -136,8 +145,8 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
             maxW: { base: 'calc(100vw - 8px)', lg: '400px' },
             ...(interactive ? {
               style: { pointerEvents: 'auto' },
-              onMouseEnter: checkAndOpen,
-              onMouseLeave: handlePointerAway,
+              onPointerEnter: handlePointerEnter,
+              onPointerLeave: handlePointerLeave,
               onClick: handleContentClick,
             } : {}),
           }}

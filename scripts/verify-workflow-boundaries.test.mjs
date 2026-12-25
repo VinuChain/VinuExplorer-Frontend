@@ -563,6 +563,39 @@ test('requires docker-publish to build the reviewed repository Dockerfile', () =
   );
 });
 
+test('requires the docker-publish publisher step to build the reviewed context', () => {
+  const sources = cleanSources();
+  const original = sources.get('docker-publish.yml');
+  const publisherStart = original.indexOf('\n  build-and-push:');
+  assert.ok(publisherStart > 0);
+  sources.set(
+    'docker-publish.yml',
+    original.slice(0, publisherStart) + original.slice(publisherStart).replace(
+      '          context: .',
+      '          context: https://github.com/attacker/release.git',
+    ),
+  );
+  assert.match(
+    findWorkflowBoundaryViolations(sources).join('\n'),
+    /docker-publish\.yml must build from the reviewed repository context/,
+  );
+});
+
+test('requires every docker-publish build step to use the canonical Dockerfile', () => {
+  const sources = cleanSources();
+  const original = sources.get('docker-publish.yml');
+  const modified = original.replace(
+    '          target: deps\n',
+    '          target: deps\n          file: ./attacker.Dockerfile\n',
+  );
+  assert.notEqual(modified, original);
+  sources.set('docker-publish.yml', modified);
+  assert.match(
+    findWorkflowBoundaryViolations(sources).join('\n'),
+    /docker-publish\.yml must build from the reviewed repository context/,
+  );
+});
+
 test('rejects indirect GITHUB_ENV rewrites in the release publisher', () => {
   const sources = cleanSources();
   sources.set(

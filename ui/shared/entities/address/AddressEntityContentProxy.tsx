@@ -1,11 +1,12 @@
 import { Box, Flex } from '@chakra-ui/react';
 import React from 'react';
 
+import { toBech32Address } from 'lib/address/bech32';
 import * as EntityBase from 'ui/shared/entities/base/components';
 import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 import type { ContentProps } from './AddressEntity';
-import AddressEntity from './AddressEntity';
+import AddressEntity, { getDisplayedAddress } from './AddressEntity';
 
 interface CutNameTagProps {
   textRef: React.RefObject<HTMLElement | null>;
@@ -37,6 +38,19 @@ const AddressEntityContentProxy = (props: ContentProps) => {
   const nameTag = props.address.metadata?.tags.find(tag => tag.tagType === 'name')?.name;
 
   const implementationName = implementations.length === 1 && implementations[0].name ? implementations[0].name : undefined;
+  const text = nameTag || implementationName || props.address.name || props.altHash || props.address.hash;
+
+  // The tooltip itself would be a bad description of the link: it has copy buttons, and its addresses can be shortened.
+  const implementationTexts = implementations.map(({ name, address_hash: hash, filecoin_robust_address: robust }) => (
+    [ name, getDisplayedAddress({ hash, filecoin: { robust } }, props.altHash && toBech32Address(hash)) ].filter(Boolean).join(' ')
+  ));
+  const description = [
+    'Proxy contract',
+    props.address.name !== text && props.address.name,
+    `${ getDisplayedAddress(props.address, props.altHash) },`,
+    `implementation${ implementations.length > 1 ? 's' : '' }:`,
+    implementationTexts.join(', '),
+  ].filter(Boolean).join(' ');
 
   const content = (
     <>
@@ -78,6 +92,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
   return (
     <LinkTextTooltip
       content={ content }
+      description={ description }
       interactive
       contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '410px' } }}
       disabled={ props.noTooltip }
@@ -87,7 +102,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
         <EntityBase.Content
           { ...props }
           truncation={ nameTag || implementationName || props.address.name ? 'tail' : props.truncation }
-          text={ nameTag || implementationName || props.address.name || props.altHash || props.address.hash }
+          text={ text }
           noTooltip
         />
       </Box>

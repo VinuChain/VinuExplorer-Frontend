@@ -18,18 +18,21 @@ const isScrolling = () => Boolean(lastScroll?.eventPhase);
 
 interface LinkDescriptionProps {
   textRef: React.RefObject<HTMLElement | null>;
-  contentId: string;
+  children: string;
 }
 
-// It is rendered inside the content of the tooltip, so the link names the content only while that is in the page.
-const LinkDescription = ({ textRef, contentId }: LinkDescriptionProps) => {
-  // the cleanup of a layout effect runs before the content is removed, the one of a normal effect would run after it
+// It is rendered inside the content of the tooltip, so the link names it only while the tooltip is in the page.
+// It is hidden, so somebody who reads the tooltip itself does not get it too, but a link can still be described by it.
+const LinkDescription = ({ textRef, children }: LinkDescriptionProps) => {
+  const id = React.useId();
+
+  // the cleanup of a layout effect runs before the element is removed, the one of a normal effect would run after it
   React.useLayoutEffect(() => {
     const link = textRef.current?.closest('a');
-    return link ? describeLink(link, contentId) : undefined;
-  }, [ textRef, contentId ]);
+    return link ? describeLink(link, id) : undefined;
+  }, [ textRef, id ]);
 
-  return null;
+  return <span id={ id } hidden>{ children }</span>;
 };
 
 interface State {
@@ -45,17 +48,18 @@ const CLOSED: State = {};
 
 interface Props extends Pick<TooltipProps, 'content' | 'contentProps' | 'triggerProps' | 'interactive' | 'disabled'> {
   children: React.ReactElement;
+  // what the tooltip says and the link does not, for a screen reader
+  description: string;
   // gets the element of the text, for content that depends on it
   textRef?: React.RefObject<HTMLElement | null>;
 }
 
 // The tooltip of a text that can be inside a link: it opens on hover, and also when the link gets the keyboard focus.
-// It is for tooltips that say more than the text, so then it also describes the link to a screen reader.
-const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabled, textRef, ...rest }: Props) => {
+// It is for tooltips that say more than the text, so then the link also gets a description for a screen reader.
+const LinkTextTooltip = ({ children, content, description, contentProps, triggerProps, disabled, textRef, ...rest }: Props) => {
   const ownRef = React.useRef<HTMLElement>(null);
   const childRef = textRef ?? ownRef;
   const contentRef = React.useRef<HTMLDivElement>(null);
-  const contentId = React.useId();
   const [ { openedBy }, setState ] = React.useState(CLOSED);
 
   // The library does not say that a pointer comes while the tooltip is open. Only one that moves counts, as in the library:
@@ -134,11 +138,10 @@ const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabl
     <Tooltip
       { ...rest }
       ref={ contentRef }
-      ids={{ content: contentId }}
       content={ (
         <>
           { content }
-          { openedBy === 'focus' && <LinkDescription textRef={ childRef } contentId={ contentId }/> }
+          { openedBy === 'focus' && <LinkDescription textRef={ childRef }>{ description }</LinkDescription> }
         </>
       ) }
       contentProps={{ ...contentProps, onPointerEnter: handleContentPointerEnter, onPointerLeave: handlePointerLeave }}

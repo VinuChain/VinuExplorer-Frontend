@@ -37,7 +37,12 @@ const LinkTextTooltipStory = ({ count = 1, hasOwnDescription, textComesLater, in
           <a href="#target" onClick={ stayOnPage } aria-describedby={ hasOwnDescription ? OWN_DESCRIPTION_ID : undefined }>
             <span>icon</span>{ ' ' }
             { hasText && (
-              <LinkTextTooltip content={ `full text ${ index }` } disabled={ isDisabled } interactive={ interactive }>
+              <LinkTextTooltip
+                content={ `full text ${ index }` }
+                description={ `full text ${ index }` }
+                disabled={ isDisabled }
+                interactive={ interactive }
+              >
                 <span>text</span>
               </LinkTextTooltip>
             ) }

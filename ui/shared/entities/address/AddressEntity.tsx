@@ -26,7 +26,7 @@ import AddressIdenticon from './AddressIdenticon';
 
 type LinkProps = EntityBase.LinkBaseProps & Pick<EntityProps, 'address'>;
 
-const getDisplayedAddress = (address: AddressProp, altHash?: string) => {
+export const getDisplayedAddress = (address: AddressProp, altHash?: string) => {
   return address.filecoin?.robust ?? address.filecoin?.id ?? altHash ?? address.hash;
 };
 
@@ -229,6 +229,7 @@ const Content = chakra((props: ContentProps) => {
     return (
       <LinkTextTooltip
         content={ label }
+        description={ displayedAddress }
         contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '400px' } }}
         triggerProps={{ minW: 0 }}
         interactive={ props.tooltipInteractive }

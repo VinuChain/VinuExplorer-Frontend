@@ -2,7 +2,9 @@ import { Box } from '@chakra-ui/react';
 import type { Page } from '@playwright/test';
 import React from 'react';
 
+import { AddressHighlightProvider } from 'lib/contexts/addressHighlight';
 import * as addressMock from 'mocks/address/address';
+import * as metadataMock from 'mocks/metadata/address';
 import { test, expect } from 'playwright/lib';
 
 import AddressEntity from './AddressEntity';
@@ -15,9 +17,34 @@ const SPACE_ABOVE = 80;
 const NAME = addressMock.validator.name as string;
 const IMPLEMENTATION_NAME = addressMock.contract.implementations?.[0].name as string;
 
+const LONG_NAME = 'AnImplementationNameThatIsTooLongForItsPlace';
+const NARROW_WIDTH = '150px';
+// the element of a cut text is wider than what is visible of it, so its center can be outside
+const AT_START = { position: { x: 5, y: 5 } };
+
 const getLink = (page: Page, name: string) => page.getByRole('link', { name });
 const getNextButton = (page: Page) => page.getByRole('button', { name: 'Next' });
 const getTooltip = (page: Page) => page.getByRole('tooltip');
+
+const getCutText = (page: Page, text: string) => getLink(page, text).getByText(text, { exact: true });
+
+const isCut = (page: Page, text: string) => getCutText(page, text).evaluate(({ parentElement }) => (
+  Boolean(parentElement && parentElement.scrollWidth > parentElement.clientWidth)
+));
+
+// keeps the text of every tooltip that comes into the page, also of one that is there only for a moment; call it before the render
+const startWatchingTooltips = (page: Page) => page.evaluate(() => {
+  const tooltips: Array<string> = [];
+  Object.assign(window, { tooltips });
+
+  new MutationObserver(() => {
+    document.querySelectorAll('[role=tooltip]').forEach(({ textContent }) => tooltips.push(textContent ?? ''));
+  }).observe(document.body, { childList: true, subtree: true });
+});
+
+const getTooltipsWithoutProxy = (page: Page) => page.evaluate(() => (
+  (window as unknown as { tooltips: Array<string> }).tooltips.filter((text) => !text.includes('Proxy contract'))
+));
 
 // a new page starts with the pointer in its corner; keep it away from the content
 test.beforeEach(({ page }) => page.mouse.move(1000, 600));
@@ -158,5 +185,71 @@ test.describe('a proxy contract', () => {
     await expect(getLink(page, IMPLEMENTATION_NAME)).not.toBeFocused();
     await page.waitForTimeout(SETTLE_MS);
     await expect(getTooltip(page)).toBeVisible();
+  });
+
+  test.describe('with a cut name', () => {
+    const address = {
+      ...addressMock.contract,
+      implementations: [ { address_hash: addressMock.contract.implementations?.[0].address_hash as string, name: LONG_NAME } ],
+    };
+
+    // inside the highlight context the tooltip of a cut text is interactive too
+    test('hover shows only the tooltip of the proxy', async({ render, page }) => {
+      await startWatchingTooltips(page);
+      await render(
+        <AddressHighlightProvider>
+          <Box pt={ `${ SPACE_ABOVE }px` } w={ NARROW_WIDTH }><AddressEntity address={ address }/></Box>
+        </AddressHighlightProvider>,
+      );
+      await expect.poll(() => isCut(page, LONG_NAME)).toBe(true);
+
+      await getCutText(page, LONG_NAME).hover(AT_START);
+      await page.waitForTimeout(SETTLE_MS);
+      expect(await getTooltipsWithoutProxy(page)).toEqual([]);
+      await expect(getTooltip(page)).toContainText(`Implementation (${ LONG_NAME })`);
+    });
+
+    test('hover leaves the tooltip open that the keyboard focus has opened', async({ render, page }) => {
+      await startWatchingTooltips(page);
+      await render(
+        <AddressHighlightProvider>
+          <Box pt={ `${ SPACE_ABOVE }px` } w={ NARROW_WIDTH }><AddressEntity address={ address }/></Box>
+        </AddressHighlightProvider>,
+      );
+      await expect.poll(() => isCut(page, LONG_NAME)).toBe(true);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toContainText(`Implementation (${ LONG_NAME })`);
+      await getCutText(page, LONG_NAME).hover(AT_START);
+      await page.waitForTimeout(SETTLE_MS);
+      expect(await getTooltipsWithoutProxy(page)).toEqual([]);
+      await expect(getTooltip(page)).toBeVisible();
+    });
+
+    test('without a tooltip stays without it', async({ render, page }) => {
+      await render(<Box pt={ `${ SPACE_ABOVE }px` } w={ NARROW_WIDTH }><AddressEntity address={ address } noTooltip/></Box>);
+      await expect.poll(() => isCut(page, LONG_NAME)).toBe(true);
+
+      await getCutText(page, LONG_NAME).hover(AT_START);
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeHidden();
+
+      await page.mouse.move(1000, 600);
+      await page.keyboard.press('Tab');
+      await expect(getLink(page, LONG_NAME)).toBeFocused();
+      await page.waitForTimeout(SETTLE_MS);
+      await expect(getTooltip(page)).toBeHidden();
+    });
+
+    test('the tooltip shows all of a name tag', async({ render, page }) => {
+      const longTag = 'a name tag that is too long for its place';
+      const metadata = { reputation: 1, tags: [ { ...metadataMock.nameTag, name: longTag } ] };
+      await render(<Box pt={ `${ SPACE_ABOVE }px` } w={ NARROW_WIDTH }><AddressEntity address={{ ...addressMock.contract, metadata }}/></Box>);
+      await expect.poll(() => isCut(page, longTag)).toBe(true);
+
+      await page.keyboard.press('Tab');
+      await expect(getTooltip(page)).toContainText('Proxy contract');
+      await expect(getTooltip(page)).toContainText(longTag);
+    });
   });
 });

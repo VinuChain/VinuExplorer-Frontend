@@ -63,17 +63,22 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
   // Only a mouse opens the tooltip by hovering. A pen can hover too, but it works like a finger, by tapping.
   // Browsers also make up mouse events at the place of a pen or a finger, before the press or after the tap, so:
   // - a tap keeps a tooltip open that only a hover has opened;
-  // - a tooltip that a tap has opened stays open when the mouse leaves: the next tap or a press outside closes it;
+  // - without a tap, such a tooltip closes when the pen leaves: the made-up mouse does not always leave with it;
+  // - a tooltip that a tap has opened stays open when the mouse or the pen leaves: the next tap or a press outside closes it;
   // - a mouse that enters right after a tap does not open the tooltip again.
   const handlePointerEnter = React.useCallback((event: React.PointerEvent) => {
     const isMadeUp = event.timeStamp - lastTapTimeRef.current < MADE_UP_MOUSE_TIME;
-    if (event.pointerType === 'mouse' && !isMadeUp) {
+    const isHover = event.pointerType === 'mouse' && !isMadeUp;
+    // a pen does not open the tooltip, but it can move from the text into an interactive one
+    if (isHover || (open && event.pointerType === 'pen')) {
       checkAndOpen(open ? openedByRef.current : 'hover');
     }
   }, [ checkAndOpen, open ]);
 
   const handlePointerLeave = React.useCallback((event: React.PointerEvent) => {
-    if (event.pointerType !== 'mouse' || openedByRef.current === 'tap') {
+    const openedBy = openedByRef.current;
+    const isClosing = event.pointerType === 'mouse' ? openedBy !== 'tap' : event.pointerType === 'pen' && openedBy === 'hover';
+    if (!isClosing) {
       return;
     }
     if (!interactive) {
@@ -146,6 +151,15 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
     wasOpenOnPressRef.current = open && !(isTapRef.current && openedByRef.current === 'hover');
   }, [ childProps, open ]);
 
+  // A tap counts from the moment the pen is lifted: a pen that can't hover leaves the text before the click.
+  // It does not count from the press, because a pen that slides off the text makes no click.
+  const handlePointerUp = React.useCallback((event: React.PointerEvent<HTMLElement>) => {
+    childProps.onPointerUp?.(event);
+    if (event.pointerType !== 'mouse' && !wasOpenOnPressRef.current) {
+      openedByRef.current = 'tap';
+    }
+  }, [ childProps ]);
+
   const handleClick = React.useCallback((event: React.MouseEvent<HTMLElement>) => {
     childProps.onClick?.(event);
     event.stopPropagation();
@@ -204,6 +218,7 @@ export const TruncatedTextTooltip = React.memo(({ children, label, placement, in
         {
           ref: mergedRef,
           onPointerDown: handlePointerDown,
+          onPointerUp: handlePointerUp,
           onClick: handleClick,
           onPointerEnter: handleTextPointerEnter,
           onPointerLeave: handleTextPointerLeave,

@@ -22,12 +22,15 @@ const LinkDescription = ({ textRef, contentId }: LinkDescriptionProps) => {
 
 interface Props extends Pick<TooltipProps, 'content' | 'contentProps' | 'triggerProps' | 'interactive' | 'disabled'> {
   children: React.ReactElement;
+  // gets the element of the text, for content that depends on it
+  textRef?: React.RefObject<HTMLElement | null>;
 }
 
 // The tooltip of a text that can be inside a link: it opens on hover, and also when the link gets the keyboard focus.
 // It is for tooltips that say more than the text, so then it also describes the link to a screen reader.
-const LinkTextTooltip = ({ children, content, disabled, ...rest }: Props) => {
-  const childRef = React.useRef<HTMLElement>(null);
+const LinkTextTooltip = ({ children, content, disabled, textRef, ...rest }: Props) => {
+  const ownRef = React.useRef<HTMLElement>(null);
+  const childRef = textRef ?? ownRef;
   const contentRef = React.useRef<HTMLDivElement>(null);
   const contentId = React.useId();
   const [ openedBy, setOpenedBy ] = React.useState<'pointer' | 'focus'>();
@@ -55,7 +58,7 @@ const LinkTextTooltip = ({ children, content, disabled, ...rest }: Props) => {
         }
       },
     });
-  }, [ disabled ]);
+  }, [ childRef, disabled ]);
 
   return (
     <Tooltip

@@ -7,7 +7,26 @@ import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 import type { ContentProps } from './AddressEntity';
 import AddressEntity from './AddressEntity';
 
+interface CutNameTagProps {
+  textRef: React.RefObject<HTMLElement | null>;
+  nameTag: string;
+}
+
+// Nothing else in the tooltip shows the name tag, so it is there if the page shows only a part of it.
+// It is rendered only when the tooltip opens, so nothing is measured before.
+const CutNameTag = ({ textRef, nameTag }: CutNameTagProps) => {
+  const [ isCut, setIsCut ] = React.useState(false);
+
+  React.useLayoutEffect(() => {
+    const text = textRef.current?.firstElementChild;
+    setIsCut(Boolean(text && text.scrollWidth > text.clientWidth));
+  }, [ textRef ]);
+
+  return isCut ? <Box fontWeight={ 600 } mb={ 2 } wordBreak="break-word">{ nameTag }</Box> : null;
+};
+
 const AddressEntityContentProxy = (props: ContentProps) => {
+  const textRef = React.useRef<HTMLElement>(null);
   const implementations = props.address.implementations;
 
   if (!implementations || implementations.length === 0) {
@@ -21,6 +40,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
 
   const content = (
     <>
+      { nameTag && <CutNameTag textRef={ textRef } nameTag={ nameTag }/> }
       <Box fontWeight={ 600 }>
         Proxy contract
         { props.address.name ? ` (${ props.address.name })` : '' }
@@ -61,6 +81,7 @@ const AddressEntityContentProxy = (props: ContentProps) => {
       interactive
       contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '410px' } }}
       disabled={ props.noTooltip }
+      textRef={ textRef }
     >
       <Box display="inline-flex" w="100%" minW={ 0 }>
         <EntityBase.Content

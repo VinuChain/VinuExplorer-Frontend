@@ -1,22 +1,14 @@
-import type { IncomingMessage, Server, ServerResponse } from 'http';
-import { createServer } from 'http';
-import type { AddressInfo } from 'net';
 import type { NextApiRequest, NextApiResponse } from 'next';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { StubServer } from 'vitest/utils/stubServer';
+import { redirectTo, settle, startStubServer } from 'vitest/utils/stubServer';
 
 import fetchFactory from './fetchProxy';
 
 vi.mock('nextjs/utils/logger', () => ({
   httpLogger: Object.assign(vi.fn(), { logger: { info: vi.fn(), error: vi.fn() } }),
 }));
-
-type Stub = {
-  server: Server;
-  origin: string;
-  requests: Array<Pick<IncomingMessage, 'method' | 'url' | 'headers'>>;
-  respond: (req: IncomingMessage, res: ServerResponse) => void;
-};
 
 const VISITOR_HEADERS = {
   authorization: 'Bearer visitor',
@@ -25,39 +17,8 @@ const VISITOR_HEADERS = {
   'recaptcha-v2-response': 'visitor-recaptcha',
 };
 
-const respondOk: Stub['respond'] = (_req, res) => {
-  res.setHeader('content-type', 'application/json');
-  res.end('{"ok":true}');
-};
-
-function redirectTo(location: string, status = 302) {
-  return (_req: IncomingMessage, res: ServerResponse) => {
-    res.writeHead(status, { location });
-    res.end();
-  };
-}
-
-async function startStub(): Promise<Stub> {
-  const stub = { requests: [], respond: respondOk } as unknown as Stub;
-
-  stub.server = createServer((req, res) => {
-    stub.requests.push({ method: req.method, url: req.url, headers: req.headers });
-    stub.respond(req, res);
-  });
-  await new Promise<void>((resolve) => stub.server.listen(0, '127.0.0.1', resolve));
-  stub.origin = `http://127.0.0.1:${ (stub.server.address() as AddressInfo).port }`;
-
-  return stub;
-}
-
 function createRequest(overrides: Partial<NextApiRequest> = {}) {
   return { method: 'GET', headers: VISITOR_HEADERS, cookies: { _explorer_key: 'visitor-session' }, ...overrides } as unknown as NextApiRequest;
-}
-
-// Lets a test check which servers got a request before it checks the outcome
-async function settle(call: Promise<unknown>) {
-  const [ result ] = await Promise.allSettled([ call ]);
-  return result;
 }
 
 function rejectedWith(message: string) {
@@ -65,26 +26,20 @@ function rejectedWith(message: string) {
 }
 
 // the API the request is for, another configured API, and a host that is not in the config
-let api: Stub;
-let otherApi: Stub;
-let otherHost: Stub;
+let api: StubServer;
+let otherApi: StubServer;
+let otherHost: StubServer;
 
 beforeAll(async() => {
-  [ api, otherApi, otherHost ] = await Promise.all([ startStub(), startStub(), startStub() ]);
+  [ api, otherApi, otherHost ] = await Promise.all([ startStubServer(), startStubServer(), startStubServer() ]);
 });
 
 beforeEach(() => {
-  [ api, otherApi, otherHost ].forEach((stub) => {
-    stub.requests = [];
-    stub.respond = respondOk;
-  });
+  [ api, otherApi, otherHost ].forEach((stub) => stub.reset());
 });
 
 afterAll(async() => {
-  await Promise.all([ api, otherApi, otherHost ].map(({ server }) => {
-    server.closeAllConnections();
-    return new Promise((resolve) => server.close(resolve));
-  }));
+  await Promise.all([ api, otherApi, otherHost ].map((stub) => stub.close()));
 });
 
 describe('fetchProxy', () => {
@@ -134,7 +89,7 @@ describe('fetchProxy', () => {
   });
 
   it('follows a redirect within the same API, as sign-out needs', async() => {
-    api.respond = (req, res) => req.url === '/api/account/auth/logout' ? redirectTo('/')(req, res) : respondOk(req, res);
+    api.respond = (req, res) => req.url === '/api/account/auth/logout' ? redirectTo('/')(req, res) : res.end();
 
     const response = await fetchFactory(createRequest())(`${ api.origin }/api/account/auth/logout`);
 
@@ -152,7 +107,7 @@ describe('fetchProxy', () => {
   });
 });
 
-describe('API routes', () => {
+describe('callers', () => {
   // the app config reads the environment once, on import
   async function importHandlers() {
     vi.stubEnv('NEXT_PUBLIC_API_PROTOCOL', 'http');

@@ -6,8 +6,7 @@ import type { RequestInit, Response } from 'node-fetch';
 import nodeFetch from 'node-fetch';
 
 import { httpLogger } from 'nextjs/utils/logger';
-
-const MAX_REDIRECTS = 5;
+import sameOriginRedirects from 'nextjs/utils/sameOriginRedirects';
 
 export default function fetchFactory(
   _req: NextApiRequest | (IncomingMessage & { cookies: NextApiRequestCookies }),
@@ -56,22 +55,11 @@ export default function fetchFactory(
       return JSON.stringify(_body);
     })();
 
-    const { origin } = new URL(url);
-
     return nodeFetch(url, {
       ...init,
       headers,
       body,
-      follow: MAX_REDIRECTS,
-      // The visitor's cookies and tokens are meant for the requested API only, so a redirect may not leave its origin.
-      // node-fetch calls this function before it connects, for the first request and again for every redirect.
-      agent: (target) => {
-        if (target.origin !== origin) {
-          throw new Error(`The API at ${ origin } answered with a redirect to ${ target.origin }, which the proxy does not follow`);
-        }
-
-        return undefined;
-      },
+      ...sameOriginRedirects(url),
     });
   };
 }

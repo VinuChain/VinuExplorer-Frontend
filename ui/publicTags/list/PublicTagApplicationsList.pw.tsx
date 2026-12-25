@@ -39,12 +39,8 @@ test('four-status mixed list', async({ render, mockApiResponse }) => {
   );
 
   const component = await render(<PublicTagApplicationsList/>);
-  // 'Approved' and 'Rejected' only exist in real data rows, not placeholder skeletons
-  await expect(component.getByText('Approved').first()).toBeVisible();
-  await expect(component.getByText('Rejected').first()).toBeVisible();
-  await expect(component.getByText('Applying').first()).toBeVisible();
-  // 'Pending review' appears in both placeholders and real row; real row also exists
-  await expect(component.getByText('Pending review')).not.toHaveCount(0);
+  // the filter buttons repeat most status names, and the placeholder rows are all pending
+  await expect(component.locator('tbody tr:visible')).toContainText([ 'Pending review', 'Applying', 'Approved', 'Rejected' ]);
 });
 
 test('update and processing requests cannot be edited', async({ render, mockApiResponse }) => {
@@ -134,8 +130,7 @@ test('pagination visible when next_page_params is set', async({ render, mockApiR
 test('error state renders alert', async({ render, mockApiResponse }) => {
   await mockApiResponse(
     'admin:public_tag_applications_list',
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    {} as any,
+    {} as never,
     { ...pathParams, status: 500 },
   );
 
@@ -158,7 +153,6 @@ test('status filter — clicking Approved sends status query param', async({ ren
   );
 
   const component = await render(<PublicTagApplicationsList/>);
-  // Wait for initial data to load
   await expect(component.getByRole('button', { name: 'Approved' })).toBeVisible();
 
   const reqPromise = page.waitForRequest(
@@ -184,7 +178,6 @@ test('edit modal opens with row tag name pre-filled', async({ render, mockApiRes
 
   const component = await render(<PublicTagApplicationsList/>);
 
-  // Wait for real data, then click first Edit button
   await expect(component.getByRole('button', { name: 'Edit' }).first()).toBeVisible();
   await component.getByRole('button', { name: 'Edit' }).first().click();
 
@@ -194,55 +187,7 @@ test('edit modal opens with row tag name pre-filled', async({ render, mockApiRes
   await expect(page.locator('input[name="tag_name"]')).toHaveValue('My Custom Tag');
 });
 
-test('edit modal save sends PUT and closes dialog', async({ render, mockApiResponse, page }) => {
-  const items: Array<PublicTagApplicationRow> = [
-    { ...PUBLIC_TAG_APPLICATION_ROW, id: 1, status: 'pending', tag_name: 'Original Tag' },
-  ];
-
-  await mockApiResponse('admin:public_tag_applications_list', { items, next_page_params: null }, pathParams);
-  await mockApiResponse('admin:public_tag_application_update', { ...PUBLIC_TAG_APPLICATION_ROW, tag_name: 'Updated Tag' },
-    { pathParams: { chainId, id: '1' } });
-
-  const component = await render(<PublicTagApplicationsList/>);
-  await expect(component.getByRole('button', { name: 'Edit' }).first()).toBeVisible();
-  await component.getByRole('button', { name: 'Edit' }).first().click();
-  await expect(page.getByText('Edit tag request')).toBeVisible();
-
-  const tagInput = page.locator('input[name="tag_name"]');
-  await tagInput.fill('Updated Tag');
-
-  const putPromise = page.waitForRequest((req) => req.method() === 'PUT', { timeout: 5000 });
-  await page.getByRole('button', { name: 'Save' }).click();
-  await putPromise;
-
-  await expect(page.getByText('Edit tag request')).toBeHidden();
-});
-
-test('edit modal save error renders alert and keeps dialog open', async({ render, mockApiResponse, page }) => {
-  const items: Array<PublicTagApplicationRow> = [
-    { ...PUBLIC_TAG_APPLICATION_ROW, id: 1, status: 'pending', tag_name: 'Original Tag' },
-  ];
-
-  await mockApiResponse('admin:public_tag_applications_list', { items, next_page_params: null }, pathParams);
-  await mockApiResponse(
-    'admin:public_tag_application_update',
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    { message: 'tag_name: too long' } as any,
-    { pathParams: { chainId, id: '1' }, status: 422 },
-  );
-
-  const component = await render(<PublicTagApplicationsList/>);
-  await expect(component.getByRole('button', { name: 'Edit' }).first()).toBeVisible();
-  await component.getByRole('button', { name: 'Edit' }).first().click();
-  await expect(page.getByText('Edit tag request')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Save' }).click();
-
-  await expect(page.getByRole('alert')).toHaveText('tag_name: too long');
-  await expect(page.getByText('Edit tag request')).toBeVisible();
-});
-
-test('edit modal PUT body wraps fields in submission envelope with tagType', async({ render, mockApiResponse, page }) => {
+test('edit modal save sends the new values and closes dialog', async({ render, mockApiResponse, page }) => {
   const items: Array<PublicTagApplicationRow> = [
     { ...PUBLIC_TAG_APPLICATION_ROW, id: 1, status: 'pending', tag_name: 'Original Tag', tag_type: 'name' },
   ];
@@ -267,10 +212,35 @@ test('edit modal PUT body wraps fields in submission envelope with tagType', asy
   expect(body.submission.name).toBe('Updated Tag');
   expect(body.submission.tagType).toBe('name');
   expect('description' in body.submission).toBe(true);
+
+  await expect(page.getByText('Edit tag request')).toBeHidden();
+});
+
+test('edit modal save error renders alert and keeps dialog open', async({ render, mockApiResponse, page }) => {
+  const items: Array<PublicTagApplicationRow> = [
+    { ...PUBLIC_TAG_APPLICATION_ROW, id: 1, status: 'pending', tag_name: 'Original Tag' },
+  ];
+
+  await mockApiResponse('admin:public_tag_applications_list', { items, next_page_params: null }, pathParams);
+  await mockApiResponse(
+    'admin:public_tag_application_update',
+    { message: 'tag_name: too long' } as never,
+    { pathParams: { chainId, id: '1' }, status: 422 },
+  );
+
+  const component = await render(<PublicTagApplicationsList/>);
+  await expect(component.getByRole('button', { name: 'Edit' }).first()).toBeVisible();
+  await component.getByRole('button', { name: 'Edit' }).first().click();
+  await expect(page.getByText('Edit tag request')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByRole('alert')).toHaveText('tag_name: too long');
+  await expect(page.getByText('Edit tag request')).toBeVisible();
 });
 
 test('clearing filter back to All fires request without status param', async({ render, mockApiResponse, page }) => {
-  await mockApiResponse(
+  const listUrl = await mockApiResponse(
     'admin:public_tag_applications_list',
     generateListStub<'admin:public_tag_applications_list'>(PUBLIC_TAG_APPLICATION_ROW, 2, { next_page_params: null }),
     pathParams,
@@ -285,9 +255,8 @@ test('clearing filter back to All fires request without status param', async({ r
   await expect(component.getByRole('button', { name: 'Approved' })).toBeVisible();
   await component.getByRole('button', { name: 'Approved' }).click();
 
-  // Now click All to clear the filter
   const noStatusReqPromise = page.waitForRequest(
-    (req) => !req.url().includes('status='),
+    (req) => req.url() === listUrl,
     { timeout: 5000 },
   );
   await component.getByRole('button', { name: 'All' }).click();

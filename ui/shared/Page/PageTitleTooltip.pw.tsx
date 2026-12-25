@@ -44,7 +44,7 @@ test('a title that fits when the pointer enters it does not open its tooltip onc
 
   await heading.hover({ position: { x: 5, y: 5 } });
   await page.setViewportSize({ width: 200, height: 300 });
-  // the title is measured again 1 s after the resize; if it is truncated, the tooltip is enabled and marks it as its trigger
+  // the title is measured again after the resize; if it is truncated, the tooltip is enabled and marks it as its trigger
   await expect(heading).toHaveAttribute('data-part', 'trigger');
   await page.waitForTimeout(600);
   await expect(page.getByRole('tooltip')).toBeHidden();

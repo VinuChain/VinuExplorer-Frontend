@@ -1,5 +1,4 @@
 import { Flex, chakra } from '@chakra-ui/react';
-import { debounce } from 'es-toolkit';
 import React from 'react';
 
 import useIsMobile from 'lib/hooks/useIsMobile';
@@ -27,6 +26,7 @@ const PageTitle = ({ title, contentAfter, withTextAd, className, isLoading = fal
   const isMobile = useIsMobile();
   const [ isTextTruncated, setIsTextTruncated ] = React.useState(false);
 
+  const containerRef = React.useRef<HTMLDivElement>(null);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const textRef = React.useRef<HTMLSpanElement>(null);
 
@@ -37,27 +37,26 @@ const PageTitle = ({ title, contentAfter, withTextAd, className, isLoading = fal
 
     const headingRect = headingRef.current.getBoundingClientRect();
     const textRect = textRef.current.getBoundingClientRect();
-    if ((TEXT_MAX_LINES + 1) * headingRect.height <= textRect.height) {
-      setIsTextTruncated(true);
-    } else {
-      setIsTextTruncated(false);
-    }
+    // the last line of the text counts with the height of its glyphs, which in some fonts is less than the height of the line,
+    // so half a line more than allowed already means that the text is cut
+    setIsTextTruncated(textRect.height > (TEXT_MAX_LINES + 0.5) * headingRect.height);
   }, []);
 
+  // The container is as wide as the text until there is no more space, so its size changes whenever the text starts or stops fitting:
+  // because of a new title, a web font that arrives late, the window or the content next to the title.
+  // The heading itself is created again when the tooltip is enabled for the first time, so it can't be observed.
   React.useEffect(() => {
-    if (!isLoading) {
-      updatedTruncateState();
+    if (isLoading || !containerRef.current) {
+      return;
     }
-  }, [ isLoading, updatedTruncateState ]);
 
-  React.useEffect(() => {
-    const handleResize = debounce(updatedTruncateState, 1000);
-    window.addEventListener('resize', handleResize);
+    const resizeObserver = new ResizeObserver(updatedTruncateState);
+    resizeObserver.observe(containerRef.current);
 
     return function cleanup() {
-      window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
     };
-  }, [ updatedTruncateState ]);
+  }, [ isLoading, updatedTruncateState ]);
 
   const handleTooltipOpenChange = React.useCallback((details: { open: boolean }) => {
     if (details.open) {
@@ -79,6 +78,7 @@ const PageTitle = ({ title, contentAfter, withTextAd, className, isLoading = fal
         <Flex h={{ base: 'auto', lg: isLoading ? 10 : 'auto' }} maxW="100%" alignItems="center">
           { beforeTitle }
           <Skeleton
+            ref={ containerRef }
             loading={ isLoading }
             overflow="hidden"
           >

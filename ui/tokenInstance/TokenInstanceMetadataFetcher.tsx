@@ -1,20 +1,20 @@
 import { Spinner, Center } from '@chakra-ui/react';
 import { useQueryClient } from '@tanstack/react-query';
+import { delay, isEqual } from 'es-toolkit';
 import React from 'react';
 
-import type { SocketMessage } from 'lib/socket/types';
 import type { TokenInstance } from 'types/api/token';
 
 import config from 'configs/app';
 import useApiFetch from 'lib/api/useApiFetch';
 import { getResourceKey } from 'lib/api/useApiQuery';
 import getErrorMessage from 'lib/errors/getErrorMessage';
-import useSocketChannel from 'lib/socket/useSocketChannel';
-import useSocketMessage from 'lib/socket/useSocketMessage';
+import getErrorObjPayload from 'lib/errors/getErrorObjPayload';
+import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
 import { Alert } from 'toolkit/chakra/alert';
 import { DialogBody, DialogContent, DialogHeader, DialogRoot } from 'toolkit/chakra/dialog';
 import { toaster } from 'toolkit/chakra/toaster';
-import { MINUTE, SECOND } from 'toolkit/utils/consts';
+import { SECOND } from 'toolkit/utils/consts';
 import ReCaptcha from 'ui/shared/reCaptcha/ReCaptcha';
 import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 
@@ -27,40 +27,82 @@ interface Props {
   id: string;
 }
 
+// The backend loads the metadata in the background and does not say when it is done, so the page asks for the NFT again
+const PAUSES = [ 2, 4, 8, 12, 16, 20 ].map((seconds) => seconds * SECOND);
+
+function hasChanged(before: TokenInstance | undefined, after: TokenInstance) {
+  const fields = [ 'image_url', 'animation_url', 'media_url', 'media_type', 'thumbnails', 'metadata' ] as const;
+  return fields.some((field) => !isEqual(before?.[field], after[field]));
+}
+
+function getRefusalMessage(error: unknown) {
+  return getErrorObjPayload<{ message?: string }>(error)?.message || getErrorMessage(error) || 'Unable to initialize metadata update';
+}
+
 const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
-  const timeoutId = React.useRef<number>(undefined);
+  const abortController = React.useRef<AbortController>(undefined);
 
   const { status, setStatus } = useMetadataUpdateContext() || {};
   const apiFetch = useApiFetch();
   const queryClient = useQueryClient();
   const recaptcha = useReCaptcha();
 
-  const handleRefreshError = React.useCallback(() => {
-    setStatus?.('ERROR');
-    toaster.update(TOAST_ID, {
-      title: 'Error',
-      description: 'The refreshing process has failed. Please try again.',
-      type: 'error',
-      duration: 5 * SECOND,
-    });
-  }, [ setStatus ]);
-
-  const apiFetchFactory = React.useCallback(async(recaptchaToken?: string) => {
-    return apiFetch<'general:token_instance_refresh_metadata', unknown, unknown>('general:token_instance_refresh_metadata', {
-      pathParams: { hash, id },
-      fetchParams: {
-        method: 'PATCH',
-        body: { recaptcha_response: recaptchaToken },
-        headers: {
-          ...(recaptchaToken && { 'recaptcha-v2-response': recaptchaToken }),
+  const requestRefresh = React.useCallback(async(signal: AbortSignal, recaptchaToken?: string) => {
+    try {
+      return await apiFetch<'general:token_instance_refresh_metadata', unknown, unknown>('general:token_instance_refresh_metadata', {
+        pathParams: { hash, id },
+        fetchParams: {
+          method: 'PATCH',
+          signal,
+          body: { recaptcha_response: recaptchaToken },
+          headers: {
+            ...(recaptchaToken && { 'recaptcha-v2-response': recaptchaToken }),
+          },
         },
-      },
-    });
+      });
+    } catch (error) {
+      // Every 429 answer opens the captcha. After a solved one it is the rate limit, and another captcha would not help.
+      if (recaptchaToken && getErrorObjStatusCode(error) === 429) {
+        throw new Error(getRefusalMessage(error));
+      }
+      throw error;
+    }
+  }, [ apiFetch, hash, id ]);
+
+  const waitForChange = React.useCallback(async(signal: AbortSignal, before: TokenInstance | undefined) => {
+    for (const pause of PAUSES) {
+      await delay(pause, { signal });
+
+      try {
+        const instance = await apiFetch<'general:token_instance', TokenInstance, unknown>('general:token_instance', {
+          pathParams: { hash, id },
+          fetchParams: { signal },
+        }) as TokenInstance;
+
+        if (hasChanged(before, instance)) {
+          return instance;
+        }
+      } catch (error) {
+        // One failed request says nothing about the refresh, so the next one follows
+        if (signal.aborted) {
+          throw error;
+        }
+      }
+    }
   }, [ apiFetch, hash, id ]);
 
   const initializeUpdate = React.useCallback(async() => {
+    abortController.current?.abort();
+    abortController.current = new AbortController();
+    const { signal } = abortController.current;
+
+    const queryKey = getResourceKey('general:token_instance', { pathParams: { hash, id } });
+    const before = queryClient.getQueryData<TokenInstance>(queryKey);
+
     try {
-      await recaptcha.fetchProtectedResource(apiFetchFactory);
+      await recaptcha.fetchProtectedResource((token) => requestRefresh(signal, token));
+      signal.throwIfAborted();
+
       setStatus?.('WAITING_FOR_RESPONSE');
       toaster.loading({
         id: TOAST_ID,
@@ -68,74 +110,47 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
         description: 'Refetching metadata request sent',
         duration: Infinity,
       });
-      timeoutId.current = window.setTimeout(handleRefreshError, 2 * MINUTE);
+
+      const instance = await waitForChange(signal, before);
+      signal.throwIfAborted();
+
+      if (instance) {
+        queryClient.setQueryData(queryKey, instance);
+        toaster.update(TOAST_ID, {
+          title: 'Success!',
+          description: 'Metadata has been refreshed',
+          type: 'success',
+          duration: 5 * SECOND,
+        });
+        setStatus?.('SUCCESS');
+      } else {
+        toaster.update(TOAST_ID, {
+          title: 'Refresh requested',
+          description: 'Nothing new has arrived yet. The metadata may be unchanged, or the refresh may need more time.',
+          type: 'info',
+          duration: 10 * SECOND,
+        });
+        setStatus?.('INITIAL');
+      }
     } catch (error) {
+      if (signal.aborted) {
+        return;
+      }
+
       toaster.error({
         id: TOAST_ID,
         title: 'Error',
-        description: getErrorMessage(error) || 'Unable to initialize metadata update',
+        description: getRefusalMessage(error),
       });
       setStatus?.('ERROR');
     }
-
-  }, [ apiFetchFactory, handleRefreshError, recaptcha, setStatus ]);
+  }, [ hash, id, queryClient, recaptcha, requestRefresh, setStatus, waitForChange ]);
 
   const handleModalClose = React.useCallback(({ open }: { open: boolean }) => {
     if (!open) {
       setStatus?.('INITIAL');
     }
   }, [ setStatus ]);
-
-  const handleSocketMessage: SocketMessage.TokenInstanceMetadataFetched['handler'] = React.useCallback((payload) => {
-    if (String(payload.token_id) !== id) {
-      return;
-    }
-
-    const queryKey = getResourceKey('general:token_instance', { queryParams: { hash, id } });
-    queryClient.setQueryData(queryKey, (prevData: TokenInstance | undefined): TokenInstance | undefined => {
-      if (!prevData) {
-        return;
-      }
-
-      const castToString = (value: unknown) => typeof value === 'string' ? value : undefined;
-
-      return {
-        ...prevData,
-        external_app_url: castToString(payload.fetched_metadata?.external_url) ?? null,
-        animation_url: castToString(payload.fetched_metadata?.animation_url) ?? null,
-        image_url: castToString(
-          payload.fetched_metadata?.image ||
-            payload.fetched_metadata?.image_url ||
-            payload.fetched_metadata?.animation_url,
-        ) ?? null,
-        metadata: payload.fetched_metadata,
-      };
-    });
-
-    toaster.update(TOAST_ID, {
-      title: 'Success!',
-      description: 'Metadata has been refreshed',
-      type: 'success',
-      duration: 5 * SECOND,
-    });
-
-    setStatus?.('SUCCESS');
-
-    window.clearTimeout(timeoutId.current);
-  }, [ hash, id, queryClient, setStatus ]);
-
-  const channel = useSocketChannel({
-    topic: `token_instances:${ hash.toLowerCase() }`,
-    onSocketClose: handleRefreshError,
-    onSocketError: handleRefreshError,
-    isDisabled: status !== 'WAITING_FOR_RESPONSE',
-  });
-
-  useSocketMessage({
-    channel,
-    event: 'fetched_token_instance_metadata',
-    handler: handleSocketMessage,
-  });
 
   React.useEffect(() => {
     if (status !== 'MODAL_OPENED') {
@@ -146,13 +161,14 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
     return () => window.clearTimeout(timeoutId);
   }, [ status, initializeUpdate ]);
 
+  // Leaving the page or opening another NFT ends the refresh
   React.useEffect(() => {
     return () => {
-      timeoutId.current && window.clearTimeout(timeoutId.current);
+      abortController.current?.abort();
       toaster.remove(TOAST_ID);
+      setStatus?.('INITIAL');
     };
-    // run only on mount/unmount
-  }, []);
+  }, [ hash, id, setStatus ]);
 
   if (status !== 'MODAL_OPENED') {
     return null;

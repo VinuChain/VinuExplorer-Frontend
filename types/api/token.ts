@@ -117,11 +117,6 @@ export interface TokenInstance {
   thumbnails: ({ original: string } & Partial<Record<Exclude<ThumbnailSize, 'original'>, string>>) | null;
 }
 
-export interface TokenInstanceMetadataSocketMessage {
-  token_id: number;
-  fetched_metadata: TokenInstance['metadata'];
-}
-
 export interface TokenInstanceTransfersCount {
   transfers_count: number;
 }

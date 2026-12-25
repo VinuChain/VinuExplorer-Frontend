@@ -76,22 +76,18 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
     });
   }, [ apiFetch ]);
 
-  const profileFetch = React.useCallback((name: string) => {
-    return apiFetch<'general:user_info', UserInfo, { errors: UserInfoErrors }>('general:user_info', {
-      fetchParams: {
-        method: 'PUT',
-        body: { name },
-      },
-    }) as Promise<UserInfo>;
-  }, [ apiFetch ]);
+  const hasDirtyName = Boolean(formApi.formState.dirtyFields.name);
+  const hasDirtyEmail = canLinkEmail && Boolean(formApi.formState.dirtyFields.email);
 
   const onFormSubmit: SubmitHandler<FormFields> = React.useCallback(async(formData) => {
-    const shouldUpdateProfile = Boolean(formApi.formState.dirtyFields.name);
-    const shouldSendOtp = canLinkEmail && Boolean(formApi.formState.dirtyFields.email);
-
     try {
-      if (shouldUpdateProfile) {
-        const updatedProfile = await profileFetch(formData.name);
+      if (hasDirtyName) {
+        const updatedProfile = await apiFetch<'general:user_info', UserInfo>('general:user_info', {
+          fetchParams: {
+            method: 'PUT',
+            body: { name: formData.name },
+          },
+        }) as UserInfo;
         queryClient.setQueryData([ resourceKey('general:user_info') ], updatedProfile);
         // The email step below can still fail, and a retry must not save the same name again.
         formApi.resetField('name', { defaultValue: getProfileFormValues(updatedProfile).name });
@@ -101,7 +97,7 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
         });
       }
 
-      if (shouldSendOtp) {
+      if (hasDirtyEmail) {
         await recaptcha.fetchProtectedResource(authFetchFactory(formData.email));
         mixpanel.logEvent(mixpanel.EventTypes.ACCOUNT_LINK_INFO, {
           Source: 'Profile',
@@ -125,11 +121,9 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
         description: apiError?.message || getErrorMessage(error) || 'Something went wrong',
       });
     }
-  }, [ authFetchFactory, authModal, formApi, canLinkEmail, profileFetch, queryClient, recaptcha ]);
+  }, [ apiFetch, authFetchFactory, authModal, formApi, hasDirtyEmail, hasDirtyName, queryClient, recaptcha ]);
 
-  const hasDirtyName = Boolean(formApi.formState.dirtyFields.name);
-  const hasDirtyEmail = Boolean(formApi.formState.dirtyFields.email);
-  const hasSaveableChanges = hasDirtyName || (canLinkEmail && hasDirtyEmail);
+  const hasSaveableChanges = hasDirtyName || hasDirtyEmail;
   const shouldShowSaveButton = canLinkEmail || hasSaveableChanges;
 
   return (

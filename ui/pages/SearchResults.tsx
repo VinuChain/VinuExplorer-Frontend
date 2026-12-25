@@ -329,9 +329,9 @@ const SearchResultsPageContent = () => {
     return (
       <>
         <Box hideFrom="lg">
-          { sortedDisplayedItems.map((row, index) => (
+          { sortedDisplayedItems.map((row) => (
             <SearchResultListItem
-              key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank + '_' + index }
+              key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank }
               data={ row.item }
               rank={ row.rank }
               searchTerm={ debouncedSearchTerm }
@@ -389,9 +389,9 @@ const SearchResultsPageContent = () => {
               </TableRow>
             </TableHeaderSticky>
             <TableBody>
-              { sortedDisplayedItems.map((row, index) => (
+              { sortedDisplayedItems.map((row) => (
                 <SearchResultTableItem
-                  key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank + '_' + index }
+                  key={ (isLoading ? 'placeholder_' : 'actual_') + row.rank }
                   data={ row.item }
                   rank={ row.rank }
                   searchTerm={ debouncedSearchTerm }

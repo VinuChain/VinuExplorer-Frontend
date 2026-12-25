@@ -61,7 +61,7 @@ const LabelCard = ({ category, isLoading }: LabelCardProps) => {
     >
       <Flex direction="column" rowGap={ 3 }>
         <Flex alignItems="center" columnGap={ 2 } flexWrap="wrap">
-          <EntityTag data={ tagData } isLoading={ isLoading } noLink renderMode="name"/>
+          <EntityTag data={ tagData } isLoading={ isLoading } noLink/>
         </Flex>
         <Skeleton loading={ isLoading } display="inline-block">
           <Text color="text.secondary" textStyle="sm">

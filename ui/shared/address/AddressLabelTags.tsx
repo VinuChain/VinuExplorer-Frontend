@@ -43,11 +43,10 @@ const AddressLabelTags = ({ addresses, isLoading, ...rest }: Props) => {
 
   return (
     <Flex columnGap={ 1 } rowGap={ 1 } flexWrap="wrap" alignItems="center" { ...rest }>
-      { tags.map(({ tag, addressHash }, index) => (
+      { tags.map(({ tag, addressHash }) => (
         <EntityTag
-          key={ `${ addressHash }-${ tag.slug }-${ index }` }
+          key={ `${ addressHash }-${ tag.slug }` }
           data={ tag }
-          addressHash={ addressHash }
           isLoading={ isLoading }
         />
       )) }

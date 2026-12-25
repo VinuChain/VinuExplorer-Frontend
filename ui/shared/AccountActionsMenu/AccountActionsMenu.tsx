@@ -19,6 +19,9 @@ import PublicTagMenuItem from './items/PublicTagMenuItem';
 import RevokeApprovalsMenuItem from './items/RevokeApprovalsMenuItem';
 import TokenInfoMenuItem from './items/TokenInfoMenuItem';
 
+const revokeConfig = getFeaturePayload(config.features.marketplace)?.essentialDapps?.revoke;
+const isRevokeEnabledForCurrentChain = Boolean(config.chain.id && revokeConfig?.chains.includes(config.chain.id));
+
 interface Props {
   isLoading?: boolean;
   className?: string;
@@ -33,8 +36,6 @@ const AccountActionsMenu = ({ isLoading, className, showUpdateMetadataItem }: Pr
   const isTokenPage = router.pathname === '/token/[hash]';
   const isTokenInstancePage = router.pathname === '/token/[hash]/instance/[id]';
   const isTxPage = router.pathname === '/tx/[hash]';
-  const revokeConfig = getFeaturePayload(config.features.marketplace)?.essentialDapps?.revoke;
-  const isRevokeEnabledForCurrentChain = Boolean(config.chain.id && revokeConfig?.chains.includes(config.chain.id));
 
   const handleButtonClick = React.useCallback(() => {
     mixpanel.logEvent(mixpanel.EventTypes.PAGE_WIDGET, { Type: 'Address actions (more button)' });

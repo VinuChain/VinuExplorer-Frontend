@@ -42,17 +42,14 @@ const TokenLabelSearchTableItem = ({ item, index, isLoading }: Props) => {
         />
       </TableCell>
       <TableCell py={ 3 }>
-        <Flex alignItems="center" columnGap={ 2 } minW={ 0 }>
-          <TokenEntity
-            token={ item }
-            isLoading={ isLoading }
-            jointSymbol
-            noCopy
-            w="auto"
-            textStyle="sm"
-            fontWeight={ 700 }
-          />
-        </Flex>
+        <TokenEntity
+          token={ item }
+          isLoading={ isLoading }
+          jointSymbol
+          noCopy
+          textStyle="sm"
+          fontWeight={ 700 }
+        />
       </TableCell>
       <TableCell py={ 3 }>
         <Flex gap={ 1 } flexWrap="wrap">

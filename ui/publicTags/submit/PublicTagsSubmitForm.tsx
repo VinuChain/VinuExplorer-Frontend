@@ -49,10 +49,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
   const apiFetch = useApiFetch();
   const recaptcha = useReCaptcha();
   const updateMode = isUpdateMode(router.query);
-  const updateTarget = getUpdateTarget(router.query);
-  const updateTargetAddress = updateTarget?.address;
-  const updateTargetDisplayName = updateTarget?.displayName;
-  const updateTargetLabel = updateTarget?.label;
+  const updateTarget = React.useMemo(() => getUpdateTarget(router.query), [ router.query ]);
 
   const formApi = useForm<FormFields>({
     mode: 'onBlur',
@@ -61,17 +58,6 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
 
   const ownership = formApi.watch('ownership');
   const showAddressSource = ownership === 'not_owner';
-
-  // React Hook Form retains values for unmounted fields by default
-  // (shouldUnregister=false). Without this, a user who selects
-  // "not owner", types into addressSource, then switches back to
-  // "owner" would silently submit the hidden value as moderator
-  // metadata even though the UI implies it has been excluded.
-  React.useEffect(() => {
-    if (!showAddressSource) {
-      formApi.unregister('addressSource');
-    }
-  }, [ showAddressSource, formApi ]);
 
   React.useEffect(() => {
     if (
@@ -83,15 +69,15 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
     ) {
       router.replace({
         pathname: '/public-tags/submit',
-        query: updateTargetAddress && updateTargetDisplayName && updateTargetLabel ? {
+        query: updateTarget ? {
           submissionType: 'update',
-          address: updateTargetAddress,
-          tagLabel: updateTargetLabel,
-          tagName: updateTargetDisplayName,
+          address: updateTarget.address,
+          tagLabel: updateTarget.label,
+          tagName: updateTarget.displayName,
         } : undefined,
       }, undefined, { shallow: true });
     }
-  }, [ router, updateTargetAddress, updateTargetDisplayName, updateTargetLabel ]);
+  }, [ router, updateTarget ]);
 
   const onFormSubmit: SubmitHandler<FormFields> = React.useCallback(async(data) => {
     formApi.clearErrors('root');
@@ -218,6 +204,8 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
                       name="addressSource"
                       placeholder="Where did you discover this address? (optional — paste a link or describe)"
                       rules={{ maxLength: 500 }}
+                      // Drops the value when the field is hidden, so it is not submitted.
+                      controllerProps={{ shouldUnregister: true }}
                     />
                   </GridItem>
                   { !isMobile && <div/> }

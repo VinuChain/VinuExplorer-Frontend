@@ -30,7 +30,7 @@ const SocketNewItemsNotice = chakra(({ children, className, url, num, showErrorA
     onLinkClick ? onLinkClick() : window.location.reload();
   }, [ onLinkClick ]);
 
-  const renderAction = React.useCallback((content: React.ReactNode) => {
+  const renderAction = (content: React.ReactNode) => {
     if (url) {
       return <Link href={ url }>{ content }</Link>;
     }
@@ -58,7 +58,7 @@ const SocketNewItemsNotice = chakra(({ children, className, url, num, showErrorA
         { content }
       </LinkButton>
     );
-  }, [ handleLinkClick, url ]);
+  };
 
   const alertContent = (() => {
     if (showErrorAlert) {

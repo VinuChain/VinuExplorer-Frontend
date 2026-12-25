@@ -78,7 +78,6 @@ const AssetFilter = ({ value = [], handleFilterChange }: Props) => {
 
   const tokens = tokensQuery.data?.items ?? [];
   const visibleTokens = includeUnverified ? tokens : tokens.filter(isVerifiedAsset);
-  const hasHiddenUnverifiedResults = !includeUnverified && tokens.length > visibleTokens.length;
 
   const onTokenClick = React.useCallback((token: TokenInfo) => () => {
     setCurrentValue(prev => prev.findIndex(i => i.token.address_hash === token.address_hash) > -1 ? prev : [ { token, mode: 'include' }, ...prev ]);
@@ -183,7 +182,7 @@ const AssetFilter = ({ value = [], handleFilterChange }: Props) => {
         </>
       ) }
       { searchTerm && tokensQuery.data && !visibleTokens.length && (
-        <Text mt={ 3 }>{ hasHiddenUnverifiedResults ? 'No verified tokens found' : 'No tokens found' }</Text>
+        <Text mt={ 3 }>{ tokens.length ? 'No verified tokens found' : 'No tokens found' }</Text>
       ) }
       { searchTerm && tokensQuery.data && Boolean(visibleTokens.length) && (
         <Flex display="flex" flexDir="column" rowGap={ 3 } maxH="250px" overflowY="auto" overflowX="hidden" mt={ 3 } ml="-4px">

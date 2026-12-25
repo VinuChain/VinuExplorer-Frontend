@@ -22,7 +22,6 @@ export type TokenLabelSearchRow = {
 
 interface Props {
   items: Array<TokenLabelSearchRow>;
-  top: number;
   sortValue?: string;
   onSortToggle?: (field: TokenLabelSearchSortField) => void;
   isLoading?: boolean;
@@ -44,10 +43,10 @@ const HeaderCell = ({ sortField, sortValue, onSortToggle, ...rest }: HeaderCellP
   return <TableColumnHeaderSortable sortField={ sortField } sortValue={ sortValue } onSortToggle={ onSortToggle } { ...rest }/>;
 };
 
-const TokenLabelSearchTable = ({ items, top, sortValue, onSortToggle, isLoading }: Props) => {
+const TokenLabelSearchTable = ({ items, sortValue, onSortToggle, isLoading }: Props) => {
   return (
     <TableRoot minW="1200px">
-      <TableHeaderSticky top={ top }>
+      <TableHeaderSticky>
         <TableRow>
           <HeaderCell width="56px" py={ 3 } sortField="rank" sortValue={ sortValue } onSortToggle={ onSortToggle }>
             #

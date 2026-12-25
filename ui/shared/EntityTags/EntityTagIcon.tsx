@@ -22,42 +22,31 @@ const EntityTagIcon = ({ data, ignoreColor }: Props) => {
   }
 
   const iconColor = data.meta?.textColor && !ignoreColor ? data.meta.textColor : 'icon.secondary';
-  const nameIconFallback = <IconSvg name="publictags_slim" boxSize={ 3 } color={ iconColor }/>;
-  const hashFallback = <chakra.span color={ iconColor }>#</chakra.span>;
-  const hasHashFallback = isCategoryTagType(data.tagType);
+
+  const defaultIcon = (() => {
+    if (data.tagType === 'name') {
+      return <IconSvg name="publictags_slim" boxSize={ 3 } color={ iconColor }/>;
+    }
+
+    if (isCategoryTagType(data.tagType)) {
+      return <chakra.span color={ iconColor }>#</chakra.span>;
+    }
+
+    return null;
+  })();
 
   if (data.meta?.tagIcon) {
-    const fallback = (() => {
-      if (data.tagType === 'name') {
-        return nameIconFallback;
-      }
-
-      if (hasHashFallback) {
-        return hashFallback;
-      }
-
-      return undefined;
-    })();
-
     return (
       <Image
         boxSize={ 3 }
         src={ data.meta.tagIcon }
         alt={ `${ data.name } icon` }
-        fallback={ fallback }
+        fallback={ defaultIcon ?? undefined }
       />
     );
   }
 
-  if (data.tagType === 'name') {
-    return nameIconFallback;
-  }
-
-  if (hasHashFallback) {
-    return hashFallback;
-  }
-
-  return null;
+  return defaultIcon;
 };
 
 export default React.memo(EntityTagIcon);

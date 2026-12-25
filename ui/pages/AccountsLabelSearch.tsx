@@ -249,10 +249,6 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     field: 'rank',
     direction: 'asc',
   });
-  const tokenLabelStub = React.useMemo(
-    () => getTokenLabelStub(tagType, tagName, slug),
-    [ slug, tagName, tagType ],
-  );
   // Not a copy of the current query: its page and cursor belong to the token list.
   const accountsHref = route({
     pathname: '/accounts/label/[slug]',
@@ -267,7 +263,7 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     },
     options: {
       placeholderData: generateListStub<'general:tokens_metadata_search'>(
-        tokenLabelStub,
+        getTokenLabelStub(tagType, tagName, slug),
         50,
         {
           next_page_params: null,
@@ -299,7 +295,6 @@ const AccountsLabelTokenSearch = ({ slug, tagType, tagName, isCategoryBrowse }: 
     <>
       <Box hideBelow="lg" overflowX="auto" maxW="100%">
         <TokenLabelSearchTable
-          top={ 0 }
           items={ sortedTokenRows }
           sortValue={ sortValue }
           onSortToggle={ isClientSortable ? handleSortToggle : undefined }

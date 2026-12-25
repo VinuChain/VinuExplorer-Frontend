@@ -48,6 +48,9 @@ test('name tag reserves its constrained width for the update action', async({ re
   const wrapper = component.getByTestId('entity-tag-with-update');
   const bounds = await wrapper.boundingBox();
   expect(bounds?.width).toBeLessThanOrEqual(120);
+  const tagLink = await component.getByRole('link', { name: 'A very long public name tag that must shrink', exact: true }).boundingBox();
+  const updateLink = await component.getByTestId('public-tag-update-link').boundingBox();
+  expect((tagLink?.x ?? 0) + (tagLink?.width ?? 0)).toBeLessThanOrEqual(updateLink?.x ?? 0);
   await expect(component.getByTestId('public-tag-update-link')).toBeVisible();
 });
 

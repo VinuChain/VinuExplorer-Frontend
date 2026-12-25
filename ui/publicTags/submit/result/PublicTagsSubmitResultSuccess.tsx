@@ -45,6 +45,7 @@ const PublicTagsSubmitResultSuccess = ({ data }: Props) => {
                   ordinal: 0,
                 }}
                 noLink
+                renderMode="name"
               />
             )) }
         </Flex>

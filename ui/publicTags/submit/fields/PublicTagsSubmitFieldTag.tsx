@@ -119,6 +119,7 @@ const PublicTagsSubmitFieldTag = ({ index, isDisabled, errors, onAddClick, onRem
         { !isMobile && (
           <Flex flexDir="column" alignItems="flex-start" mt={ 4 } rowGap={ 2 }>
             <EntityTag
+              maxW="100%"
               data={{
                 name: field.name || 'Tag name',
                 tagType: field.type[0],
@@ -133,6 +134,7 @@ const PublicTagsSubmitFieldTag = ({ index, isDisabled, errors, onAddClick, onRem
                 ordinal: 0,
               }}
               noLink
+              renderMode="name"
             />
             <chakra.span color="text.secondary" fontSize="sm">
               { tagTypes?.find(({ type }) => type === field.type[0])?.description }

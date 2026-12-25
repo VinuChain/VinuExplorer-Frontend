@@ -53,12 +53,6 @@ const SocketNewItemsNotice = chakra(({ children, className, url, num, showErrorA
         textAlign="inherit"
         verticalAlign="baseline"
         _hover={{ color: 'link.primary.hover', textDecoration: 'none' }}
-        _focusVisible={{
-          outlineColor: 'focus',
-          outlineOffset: '2px',
-          outlineStyle: 'solid',
-          outlineWidth: '2px',
-        }}
         onClick={ handleLinkClick }
       >
         { content }

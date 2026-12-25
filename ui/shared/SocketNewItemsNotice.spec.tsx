@@ -28,7 +28,6 @@ vi.mock('@chakra-ui/react', () => {
       p,
       textAlign,
       verticalAlign,
-      _focusVisible,
       _hover,
       ...props
     }: Record<string, unknown>) => React.createElement(Component, props);

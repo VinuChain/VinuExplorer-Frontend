@@ -144,9 +144,9 @@ describe('headPublicUrl()', () => {
       expect(result).toMatchObject({ status: 'rejected', reason: { code: 'ECONNREFUSED' } });
     });
 
-    it('leaves out the IPv6 addresses of a host that has an IPv4 one', async() => {
+    it('does not look for IPv6 addresses when the host has an IPv4 one', async() => {
       mockDns([ ALLOWED ]);
-      vi.spyOn(resolverMethods, 'resolve6').mockResolvedValue([ '::1' ] as never);
+      const resolve6 = vi.spyOn(resolverMethods, 'resolve6').mockResolvedValue([ '::1' ] as never);
 
       // nothing listens on this port of either address
       const url = `http://media.example:${ refused.port }/`;
@@ -156,6 +156,7 @@ describe('headPublicUrl()', () => {
         status: 'rejected',
         reason: { message: expect.stringContaining(`connect ECONNREFUSED ${ ALLOWED }:${ refused.port }`) },
       });
+      expect(resolve6).not.toHaveBeenCalled();
     });
 
     it('uses the IPv6 addresses of a host that has no allowed IPv4 one', async() => {
@@ -167,6 +168,16 @@ describe('headPublicUrl()', () => {
 
       expect(refused.requests).toHaveLength(0);
       expect(result).toMatchObject({ status: 'rejected', reason: { message: expect.stringMatching(/connect E\w+ ::1/) } });
+    });
+
+    it('tries at most 4 addresses of a host', async() => {
+      // nothing listens on this port of the first four
+      mockDns([ '127.0.0.11', '127.0.0.12', '127.0.0.13', '127.0.0.14', REFUSED ]);
+
+      const result = await settle(head(`http://media.example:${ refused.port }/`, { ...checks, isAllowedAddress: () => true }));
+
+      expect(refused.requests).toHaveLength(0);
+      expect(result).toMatchObject({ status: 'rejected', reason: { code: 'ECONNREFUSED' } });
     });
 
     it('fails when the host does not exist', async() => {
@@ -194,6 +205,7 @@ describe('headPublicUrl()', () => {
       expect(result).toMatchObject({ status: 'rejected', reason: { name: 'AbortError' } });
       expect(lookups).toHaveLength(1);
       expect(await lookups[0]).toMatchObject({ status: 'rejected', reason: { code: 'ECANCELLED' } });
+      expect(resolverMethods.resolve6).not.toHaveBeenCalled();
       nameServer.close();
     });
 

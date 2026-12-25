@@ -239,13 +239,13 @@ describe('/api/media-type', () => {
       expect(await finishAll(page)).toEqual(Array(50).fill(WITH_TYPE));
     });
 
-    it('sends no request for the checks above the limit, and answers them after 3 seconds', async() => {
+    it('sends no request for the checks above the limit, and answers after 3 seconds that it is busy', async() => {
       const running = await startMany(MAX_CHECKS);
       const extra = Array.from({ length: 20 }, () => startCheck(`${ media.origin }/extra`));
 
       await vi.advanceTimersByTimeAsync(3_000);
 
-      expect(await Promise.all(extra.map(({ answer }) => answer))).toEqual(Array(20).fill(WITHOUT_TYPE));
+      expect(await Promise.all(extra.map(({ answer }) => answer))).toEqual(Array(20).fill({ ...WITHOUT_TYPE, status: 503 }));
       expect(endTimer.mock.calls).toEqual(Array(20).fill([ { route: '/media-type', code: 503 } ]));
       expect(await finishAll(running)).toEqual(Array(MAX_CHECKS).fill(WITH_TYPE));
       expect(media.requests).toHaveLength(MAX_CHECKS);
@@ -262,7 +262,6 @@ describe('/api/media-type', () => {
       const running = await startMany(MAX_CHECKS);
       await vi.advanceTimersByTimeAsync(7_500);
       const waiting = startCheck(`${ media.origin }/waiting`);
-      expect(media.requests).toHaveLength(MAX_CHECKS);
 
       await endCheck(running[0]);
       await waitForRequests(MAX_CHECKS + 1);

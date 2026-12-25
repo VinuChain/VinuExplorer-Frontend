@@ -80,6 +80,37 @@ test.describe('mouse and keyboard', () => {
   });
 });
 
+test.describe('narrow screen', () => {
+  test.use({ viewport: { width: 300, height: 600 } });
+
+  // the first link of the card is its image
+  const focusId = async(page: Page) => {
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+  };
+
+  test('the focus ring of a short ID is complete +@dark-mode', async({ render, page }) => {
+    const component = await render(<TokenInventoryItemStory id={ SHORT_ID }/>);
+
+    await focusId(page);
+    await expect(getLink(page, SHORT_ID)).toBeFocused();
+    await expect(component).toHaveScreenshot();
+  });
+
+  test('a long ID is cut to one line inside the card', async({ render, page }) => {
+    await render(<TokenInventoryItemStory id={ LONG_ID }/>);
+
+    const box = await getLink(page, LONG_ID).evaluate((node) => {
+      const { height, right } = node.getBoundingClientRect();
+      return { lines: height / parseFloat(getComputedStyle(node).lineHeight), right, isCut: node.scrollWidth > node.clientWidth };
+    });
+    expect(box.lines).toBeCloseTo(1, 1);
+    expect(box.isCut).toBe(true);
+    // the border and the padding of the card
+    expect(box.right).toBeLessThanOrEqual(300 - 11);
+  });
+});
+
 test.describe('touch', () => {
   test.use({ viewport: { width: 300, height: 600 }, hasTouch: true });
 

@@ -1,0 +1,197 @@
+import { Box } from '@chakra-ui/react';
+import type { Page } from '@playwright/test';
+import React from 'react';
+
+import { addLateFont, FALLBACK_FONT, LATE_FONT } from 'playwright/helpers/lateFont';
+import { test, expect } from 'playwright/lib';
+
+import HashStringShortenDynamic from './HashStringShortenDynamic';
+
+const HASH = '0x376db52955d5bce114d0ccea2dcf22289b4eae1b86bcae5a59bb5fdbfef48899';
+const SHORTENED = /^0x[0-9a-f]+\.\.\.8899$/;
+
+// longer than the delay of a tooltip or of a new measurement
+const SETTLE_MS = 600;
+
+const ROWS_NUM = 200;
+// the box, the whole hash, and 6 steps to find the longest text that fits
+const MAX_READS_PER_ROUND = 8;
+
+const getHashes = (page: Page) => page.getByText(/^0x/);
+const getLength = async(page: Page) => ((await getHashes(page).textContent()) ?? '').length;
+
+const isInsideBox = (page: Page) => getHashes(page).evaluate((node) => (
+  node.getBoundingClientRect().right <= Number(node.parentElement?.getBoundingClientRect().right)
+));
+
+const getHashElement = (width: number, { key, weight = 500 }: { key?: number; weight?: number } = {}) => (
+  <Box key={ key } w={ `${ width }px` } fontSize="16px" fontWeight={ weight } css={{ fontFamily: LATE_FONT }} overflow="hidden" whiteSpace="nowrap">
+    <HashStringShortenDynamic hash={ HASH }/>
+  </Box>
+);
+
+// in the font that shows the text until the web font arrives
+const getFullWidth = (page: Page) => page.evaluate(({ text, font }) => {
+  const element = document.createElement('span');
+  element.style.font = `500 16px ${ font }`;
+  element.textContent = text;
+  document.body.appendChild(element);
+  const { width } = element.getBoundingClientRect();
+  element.remove();
+  return width;
+}, { text: HASH, font: FALLBACK_FONT });
+
+interface Counts {
+  // how often the page starts to listen for fonts, and how often it asks for one
+  listeners: number;
+  requests: number;
+  // the layout reads of the hashes and their boxes
+  reads: number;
+}
+
+// call it before the render
+const startCounting = (page: Page) => page.evaluate(() => {
+  const counts: Counts = { listeners: 0, requests: 0, reads: 0 };
+  Object.assign(window, { hashCounts: counts });
+
+  const addEventListener = document.fonts.addEventListener;
+  document.fonts.addEventListener = function(this: FontFaceSet, ...args: Parameters<typeof addEventListener>) {
+    counts.listeners++;
+    return addEventListener.apply(this, args);
+  };
+
+  const load = document.fonts.load;
+  document.fonts.load = function(this: FontFaceSet, ...args: Parameters<typeof load>) {
+    counts.requests++;
+    return load.apply(this, args);
+  };
+
+  const getBoundingClientRect = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function() {
+    counts.reads += this.textContent?.startsWith('0x') ? 1 : 0;
+    return getBoundingClientRect.call(this);
+  };
+});
+
+const getCounts = (page: Page) => page.evaluate(() => ({ ...(window as unknown as { hashCounts: Counts }).hashCounts }));
+
+test('a hash is cut to the width of its box when its font was there first', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await sendFont();
+  await render(getHashElement(200));
+
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+test('a hash is cut again when its font arrives late', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await render(getHashElement(200));
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  const length = await getLength(page);
+
+  await sendFont();
+  await expect.poll(() => getLength(page)).toBeLessThan(length);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+// the weights of the hashes in the app; a browser asks for the file of a weight only when it lays out a text that has it
+[ 400, 500, 600, 700 ].forEach((weight) => {
+  test(`a hash is cut again if it is the first text of its font with the weight ${ weight }`, async({ render, page }) => {
+    // another weight of the same font is there already
+    const sendOtherWeight = await addLateFont(page, { weight: weight === 500 ? 600 : 500 });
+    await sendOtherWeight();
+    const sendFont = await addLateFont(page, { weight });
+    const getStatus = () => page.evaluate((value) => ({
+      page: document.fonts.status,
+      font: [ ...document.fonts ].find((face) => face.family === 'LateFont' && face.weight === value)?.status,
+    }), String(weight));
+    await expect.poll(getStatus).toEqual({ page: 'loaded', font: 'unloaded' });
+
+    await render(getHashElement(200, { weight }));
+    await expect(getHashes(page)).toHaveText(SHORTENED);
+    expect(await getStatus()).toEqual({ page: 'loading', font: 'loading' });
+    const length = await getLength(page);
+
+    await sendFont();
+    await expect.poll(() => getLength(page)).toBeLessThan(length);
+    expect(await isInsideBox(page)).toBe(true);
+  });
+});
+
+test('a hash that stops fitting when its font arrives is cut and gets a tooltip', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await render(getHashElement(Math.ceil(await getFullWidth(page)) + 4));
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getHashes(page)).toHaveText(HASH);
+
+  await sendFont();
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+
+  await getHashes(page).hover();
+  await expect(page.getByRole('tooltip')).toHaveText(HASH);
+});
+
+const getManyHashes = () => <div>{ Array.from({ length: ROWS_NUM }, (_, index) => getHashElement(200, { key: index })) }</div>;
+
+const waitForHashes = async(page: Page) => {
+  await expect(getHashes(page)).toHaveCount(ROWS_NUM);
+  await expect(getHashes(page).last()).toHaveText(SHORTENED);
+  await page.waitForTimeout(SETTLE_MS);
+};
+
+test('many hashes share one listener for a late font, and each is measured once more', async({ render, page }, testInfo) => {
+  const sendFont = await addLateFont(page);
+  const sendOtherFont = await addLateFont(page, { family: 'OtherFont' });
+  await startCounting(page);
+
+  await render(getManyHashes());
+  await waitForHashes(page);
+  const first = await getCounts(page);
+
+  await sendFont();
+  await page.waitForTimeout(SETTLE_MS);
+  const afterFont = await getCounts(page);
+
+  // a font that none of the hashes has
+  await sendOtherFont();
+  await page.waitForTimeout(SETTLE_MS);
+  const afterOtherFont = await getCounts(page);
+
+  await testInfo.attach('counts', { body: JSON.stringify({ first, afterFont, afterOtherFont }), contentType: 'application/json' });
+
+  expect(first.listeners).toBe(1);
+  expect(first.requests).toBe(0);
+  expect(first.reads).toBeGreaterThan(0);
+  expect(first.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);
+  expect(afterFont.reads).toBeGreaterThan(first.reads);
+  expect(afterFont.reads - first.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);
+  expect(afterOtherFont.reads).toBe(afterFont.reads);
+});
+
+test('hashes are measured only once when their font is there already', async({ render, page }, testInfo) => {
+  const sendFont = await addLateFont(page);
+  const sendOtherFont = await addLateFont(page, { family: 'OtherFont' });
+  await sendFont();
+  // the fonts of the page itself are there too, as on a second visit; only the other font is not
+  await page.evaluate(() => Promise.all([ ...document.fonts ].filter(({ family }) => family !== 'OtherFont').map((face) => face.load())));
+  await startCounting(page);
+
+  await render(getManyHashes());
+  await waitForHashes(page);
+  const first = await getCounts(page);
+
+  await sendOtherFont();
+  await page.waitForTimeout(SETTLE_MS);
+  const afterOtherFont = await getCounts(page);
+
+  await testInfo.attach('counts', { body: JSON.stringify({ first, afterOtherFont }), contentType: 'application/json' });
+
+  expect(first.listeners).toBe(0);
+  expect(first.requests).toBe(0);
+  expect(first.reads).toBeGreaterThan(0);
+  expect(first.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);
+  expect(afterOtherFont.reads).toBe(first.reads);
+});

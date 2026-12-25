@@ -1,15 +1,10 @@
 import type { Page } from '@playwright/test';
-import { readFileSync } from 'fs';
 import React from 'react';
 
+import { addLateFont, FALLBACK_FONT, LATE_FONT } from 'playwright/helpers/lateFont';
 import { test, expect } from 'playwright/lib';
 
 import PageTitleTruncationStory from './PageTitleTruncationStory';
-
-// Liberation Sans, which replaces Arial on Linux, has the same widths, so the lines break at the same place everywhere.
-// Its glyphs are lower than a line of the title, the ones of Poppins are higher.
-const FALLBACK_FONT = 'Arial, sans-serif';
-const LATE_FONT = `LateFont, ${ FALLBACK_FONT }`;
 
 const LONG_TITLE = 'A very long page title that does not fit on one line of a narrow screen';
 const SHORT_TITLE = 'Short title';
@@ -18,35 +13,6 @@ const ALMOST_FITTING_TITLE = 'A title that fits until a web font loads';
 
 // longer than any open or close delay
 const SETTLE_MS = 600;
-
-// a web font that arrives when the test calls the returned function;
-// it is the Poppins that all tests use, but as a file, because the style sheet of the tests has it built in
-const addLateFont = async(page: Page) => {
-  const face = readFileSync('./playwright/fonts.css', 'utf8')
-    .split('@font-face')
-    .find((text) => [ 'Poppins', 'font-weight: 500', 'U+0000-00FF' ].every((part) => text.includes(part)));
-  const body = Buffer.from(face?.match(/base64,([^)]+)/)?.[1] ?? '', 'base64');
-
-  let send: () => void;
-  const isSent = new Promise<void>((resolve) => {
-    send = resolve;
-  });
-
-  await page.route('**/late-font.woff2', async(route) => {
-    await isSent;
-    await route.fulfill({ contentType: 'font/woff2', body });
-  });
-  await page.addStyleTag({
-    content: '@font-face { font-family: LateFont; font-weight: 500; font-display: swap; src: url("/late-font.woff2") format("woff2"); }',
-  });
-
-  return async() => {
-    send();
-    await page.evaluate(async() => {
-      await document.fonts.load('500 18px LateFont');
-    });
-  };
-};
 
 // the heading is always one line high, the text inside has its full height
 const getLineCount = (page: Page) => page.getByRole('heading').evaluate((node) => {

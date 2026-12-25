@@ -191,8 +191,9 @@ describe('useNftMediaInfo()', () => {
 
   it('still gives the type to the second component after the first one is gone', async() => {
     let finish: (response: Response) => void = () => {};
-    fetchStub.mockImplementation(() => new Promise((resolve) => {
+    fetchStub.mockImplementation((url, init) => new Promise((resolve, reject) => {
       finish = resolve;
+      answerNever(url, init).catch(reject);
     }));
     const first = mount();
     const second = mount();

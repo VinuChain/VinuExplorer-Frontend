@@ -88,8 +88,9 @@ test('flatten source code method +@dark-mode +@mobile', async({ render, page }) 
   await page.getByText(/add contract libraries/i).click();
   await page.locator('button[aria-label="Add item"]').click();
   // the new library row scrolls into view smoothly, so the field under a parked pointer depends on
-  // how far the page has scrolled when the screenshot is taken; move the pointer off the form
-  await page.mouse.move(1190, 5);
+  // how far the page has scrolled when the screenshot is taken; move the pointer out of the page
+  // (a point outside the viewport works for every project, whatever its size)
+  await page.mouse.move(-1, -1);
 
   await expect(component).toHaveScreenshot({ timeout: 10_000 });
 });

@@ -23,9 +23,10 @@ const LinkDescription = ({ textRef, contentId }: LinkDescriptionProps) => {
 interface State {
   // what holds the tooltip open; nothing if it is closed
   openedBy?: 'pointer' | 'focus';
+  // "here" means that the pointer would hold the tooltip open without the focus too.
   // The library asks to close every tooltip a moment after the pointer has left, and does not ask again until the pointer is back.
   // "leaving" means that it is going to ask, "left" that it has asked.
-  pointer?: 'leaving' | 'left';
+  pointer?: 'here' | 'leaving' | 'left';
 }
 
 const CLOSED: State = {};
@@ -45,19 +46,25 @@ const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabl
   const contentId = React.useId();
   const [ { openedBy }, setState ] = React.useState(CLOSED);
 
-  const handlePointerLeave = React.useCallback(() => {
-    setState((state) => state.openedBy && !state.pointer ? { ...state, pointer: 'leaving' } : state);
+  // The library does not say that a pointer comes while the tooltip is open. Only one that moves counts, as in the library:
+  // when the page scrolls to the link, the text can also come to a mouse that nobody uses.
+  const handlePointerMove = React.useCallback(() => {
+    setState((state) => state.openedBy === 'focus' && !state.pointer ? { ...state, pointer: 'here' } : state);
   }, []);
 
-  // the library does not say that the pointer is back if it comes to the content
+  const handlePointerLeave = React.useCallback(() => {
+    setState((state) => state.openedBy && state.pointer !== 'left' ? { ...state, pointer: 'leaving' } : state);
+  }, []);
+
+  // the library does not say either that the pointer comes to the content
   const handleContentPointerEnter = React.useCallback(() => {
-    setState((state) => state.pointer ? { openedBy: state.openedBy } : state);
+    setState((state) => state.openedBy ? { ...state, pointer: 'here' } : state);
   }, []);
 
   const handleOpenChange = React.useCallback(({ open }: { open: boolean }) => {
     setState((state) => {
       if (open) {
-        return { openedBy: state.openedBy ?? 'pointer' };
+        return { openedBy: state.openedBy ?? 'pointer', pointer: 'here' };
       }
       // the tooltip stays open for the focus, even if the focus has come after the pointer has left
       return state.openedBy === 'focus' && state.pointer === 'leaving' ? { openedBy: 'focus', pointer: 'left' } : CLOSED;
@@ -93,9 +100,15 @@ const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabl
         return true;
       },
       close: () => {
-        // a press inside an interactive tooltip takes the focus from the link, and then only the pointer keeps the tooltip open
-        const nextState: State = contentRef.current?.matches(':hover') ? { openedBy: 'pointer' } : CLOSED;
-        setState((state) => state.openedBy === 'focus' ? nextState : state);
+        // a press inside an interactive tooltip takes the focus from the link; the finger that made it can have left already
+        const isPressInside = contentRef.current?.matches(':hover');
+        setState((state) => {
+          if (state.openedBy !== 'focus') {
+            return state;
+          }
+          // without the focus, only the pointer keeps the tooltip open
+          return isPressInside || state.pointer === 'here' ? { openedBy: 'pointer', pointer: 'here' } : CLOSED;
+        });
       },
     });
   }, [ childRef, disabled ]);
@@ -112,7 +125,7 @@ const LinkTextTooltip = ({ children, content, contentProps, triggerProps, disabl
         </>
       ) }
       contentProps={{ ...contentProps, onPointerEnter: handleContentPointerEnter, onPointerLeave: handlePointerLeave }}
-      triggerProps={{ ...triggerProps, onPointerLeave: handlePointerLeave }}
+      triggerProps={{ ...triggerProps, onPointerMove: handlePointerMove, onPointerLeave: handlePointerLeave }}
       disabled={ disabled }
       open={ openedBy !== undefined }
       onOpenChange={ handleOpenChange }

@@ -14,7 +14,7 @@ interface Props {
 
 const BlockInternalTxs = ({ query, top }: Props) => {
   const { data, isPlaceholderData, isError } = query;
-  const enrichedItems = useInternalTransactionsMetadata(data?.items);
+  const enrichedItems = useInternalTransactionsMetadata(data?.items, isPlaceholderData);
 
   const content = enrichedItems ? (
     <>

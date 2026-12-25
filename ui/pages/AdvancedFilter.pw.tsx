@@ -14,7 +14,7 @@ const metadataAddresses = Array.from(new Set(
     .flatMap((item) => [ item.from?.hash, item.to?.hash, item.created_contract?.hash ])
     .filter((hash): hash is string => Boolean(hash))
     .map((hash) => hash.toLowerCase()),
-));
+)).sort();
 
 const metadataResponse: AddressMetadataInfo = {
   addresses: {

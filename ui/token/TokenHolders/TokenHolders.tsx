@@ -55,7 +55,7 @@ const TokenHolders = ({ holdersQuery, token, pageSize, shouldRender = true, tabs
     () => (items ?? []).map((i) => i.address.hash),
     [ items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !holdersQuery.isPlaceholderData);
 
   const enrichedItems = useMemo(() => {
     if (!items) return items;

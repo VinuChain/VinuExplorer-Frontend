@@ -25,7 +25,7 @@ const AddressInternalTxs = ({ shouldRender = true, isQueryEnabled = true }: Prop
   const { data, isPlaceholderData, isError, pagination } = query;
 
   const items = data?.items;
-  const enrichedItems = useInternalTransactionsMetadata(items);
+  const enrichedItems = useInternalTransactionsMetadata(items, isPlaceholderData);
 
   if (!isMounted || !shouldRender) {
     return null;

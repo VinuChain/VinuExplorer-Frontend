@@ -4,14 +4,14 @@ import type { InternalTransaction } from 'types/api/internalTransaction';
 
 import useAddressesMetadata from './useAddressesMetadata';
 
-export default function useInternalTransactionsMetadata(items: Array<InternalTransaction> | undefined) {
+export default function useInternalTransactionsMetadata(items: Array<InternalTransaction> | undefined, isPlaceholderData: boolean) {
   const hashesForMetadata = useMemo(
     () => (items ?? [])
       .flatMap((item) => [ item.from?.hash, item.to?.hash, item.created_contract?.hash ])
       .filter((hash): hash is string => Boolean(hash)),
     [ items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
 
   return useMemo(() => {
     if (!items) {

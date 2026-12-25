@@ -136,7 +136,7 @@ const AdvancedFilter = () => {
       .filter((hash): hash is string => Boolean(hash)),
     [ data?.items ],
   );
-  const { getMetadata } = useAddressesMetadata(hashesForMetadata);
+  const { getMetadata } = useAddressesMetadata(hashesForMetadata, !isPlaceholderData);
 
   const enrichedItems: Array<AdvancedFilterResponseItem> | undefined = React.useMemo(() => {
     if (!data?.items) {

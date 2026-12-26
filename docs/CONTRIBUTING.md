@@ -205,3 +205,5 @@ We have 3 pre-configured projects. You can run your test with the desired projec
 There are some predefined tasks for all commands described above. You can see the full list by pressing <kbd>cmd + shift + P</kbd> and using command `Task: Run task`
 
 And you may find the Dev Container setup useful too.
+
+<!-- SPDX-License-Identifier: LicenseRef-Blockscout -->

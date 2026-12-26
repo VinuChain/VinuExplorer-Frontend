@@ -68,17 +68,25 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
   }, [ hash, tailLength ]);
 
   useEffect(() => {
-    calculateString();
-    // the web font can arrive later, and the hash is wider or narrower in it
-    return onFontsLoad(calculateString);
-  }, [ calculateString ]);
+    const measure = () => {
+      calculateString();
+      // the web font can arrive later, and the hash is wider or narrower in it
+      return onFontsLoad(calculateString);
+    };
 
-  useEffect(() => {
-    const resizeHandler = debounce(calculateString, 100);
+    let cancel = measure();
+
+    // in a window of another width the hash can also have another font weight, with a font file of its own
+    const resizeHandler = debounce(() => {
+      cancel();
+      cancel = measure();
+    }, 100);
 
     window.addEventListener('resize', resizeHandler);
     return function cleanup() {
       window.removeEventListener('resize', resizeHandler);
+      resizeHandler.cancel();
+      cancel();
     };
   }, [ calculateString ]);
 

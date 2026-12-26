@@ -25,16 +25,16 @@ vi.mock('@chakra-ui/react', () => ({
   chakra: { form: ({ children, onSubmit }: React.ComponentProps<'form'>) => <form onSubmit={ onSubmit }>{ children }</form> },
 }));
 vi.mock('toolkit/chakra/button', () => ({
-  [String('Button')]: ({ children }: { children?: React.ReactNode }) => <button type="submit">{ children }</button>,
+  Button: ({ children }: { children?: React.ReactNode }) => <button type="submit">{ children }</button>,
 }));
-vi.mock('toolkit/chakra/heading', () => ({ [String('Heading')]: () => null }));
+vi.mock('toolkit/chakra/heading', () => ({ Heading: () => null }));
 vi.mock('toolkit/chakra/toaster', () => ({ toaster: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('toolkit/components/forms/fields/FormFieldText', async() => {
   const { useFormContext } = await import('react-hook-form');
   const Field = ({ name, required }: { name: string; required?: boolean }) => (
     <input aria-label={ name } { ...useFormContext().register(name, { required }) }/>
   );
-  return { [String('FormFieldText')]: Field };
+  return { FormFieldText: Field };
 });
 vi.mock('ui/shared/IconSvg', () => ({ 'default': () => null }));
 vi.mock('toolkit/components/forms/fields/FormFieldEmail', async() => {
@@ -42,7 +42,7 @@ vi.mock('toolkit/components/forms/fields/FormFieldEmail', async() => {
   const Field = ({ readOnly, required }: { readOnly?: boolean; required?: boolean }) => (
     <input aria-label="email" readOnly={ readOnly } { ...useFormContext().register('email', { required }) }/>
   );
-  return { [String('FormFieldEmail')]: Field };
+  return { FormFieldEmail: Field };
 });
 vi.mock('toolkit/hooks/useDisclosure', async() => {
   const { useState } = await import('react');

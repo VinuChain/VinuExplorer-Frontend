@@ -13,9 +13,9 @@ const { mockUseApiQuery } = vi.hoisted(() => ({ mockUseApiQuery: vi.fn() }));
 vi.mock('lib/api/useApiQuery', () => ({ 'default': mockUseApiQuery }));
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Box')]: Block, [String('Flex')]: Block, [String('Grid')]: Block, [String('Text')]: Block };
+  return { Box: Block, Flex: Block, Grid: Block, Text: Block };
 });
-vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => <div data-testid="skeleton"/> }));
+vi.mock('toolkit/chakra/skeleton', () => ({ Skeleton: () => <div data-testid="skeleton"/> }));
 vi.mock('ui/shared/stats/StatsWidget', () => ({ 'default': () => null }));
 vi.mock('ui/shared/DataFetchAlert', () => ({ 'default': () => <div role="alert"/> }));
 

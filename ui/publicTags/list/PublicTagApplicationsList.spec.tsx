@@ -22,22 +22,22 @@ vi.mock('lib/api/useApiFetch', () => ({ 'default': () => apiFetch }));
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children, role }: { children?: React.ReactNode; role?: string }) => <div role={ role }>{ children }</div>;
   return {
-    [String('Box')]: Block, [String('Text')]: Block, [String('VStack')]: Block, [String('HStack')]: Block,
+    Box: Block, Text: Block, VStack: Block, HStack: Block,
     chakra: Object.assign((component: unknown) => component, { span: Block }),
   };
 });
 vi.mock('toolkit/chakra/button', () => ({
-  [String('Button')]: ({ children }: { children?: React.ReactNode }) => <button type="submit">{ children }</button>,
+  Button: ({ children }: { children?: React.ReactNode }) => <button type="submit">{ children }</button>,
 }));
 vi.mock('toolkit/chakra/dialog', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   return Object.fromEntries([ 'Body', 'CloseTrigger', 'Content', 'Footer', 'Header', 'Root' ].map((name) => [ `Dialog${ name }`, Block ]));
 });
 vi.mock('toolkit/chakra/skeleton', () => ({
-  [String('Skeleton')]: ({ children, loading }: { children?: React.ReactNode; loading?: boolean }) => <div>{ loading ? null : children }</div>,
+  Skeleton: ({ children, loading }: { children?: React.ReactNode; loading?: boolean }) => <div>{ loading ? null : children }</div>,
 }));
-vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ [String('FormFieldText')]: () => null }));
-vi.mock('ui/shared/ActionBar', () => ({ [String('ACTION_BAR_HEIGHT_DESKTOP')]: 0 }));
+vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ FormFieldText: () => null }));
+vi.mock('ui/shared/ActionBar', () => ({ ACTION_BAR_HEIGHT_DESKTOP: 0 }));
 vi.mock('ui/shared/DataFetchAlert', () => ({ 'default': () => null }));
 vi.mock('ui/shared/EmptySearchResult', () => ({ 'default': ({ text }: { text: string }) => <div>{ text }</div> }));
 vi.mock('ui/shared/pagination/useQueryWithPages', () => ({
@@ -50,7 +50,7 @@ vi.mock('ui/shared/entities/address/AddressEntity', () => ({ 'default': () => nu
 vi.mock('ui/shared/time/TimeWithTooltip', () => ({ 'default': () => null }));
 vi.mock('ui/shared/ListItemMobile/ListItemMobileGrid', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { 'default': { [String('Container')]: Block, [String('Label')]: Block, [String('Value')]: Block } };
+  return { 'default': { Container: Block, Label: Block, Value: Block } };
 });
 vi.mock('./PublicTagApplicationPreview', () => ({ 'default': ({ item }: { item: { tag_name: string } }) => <div>{ item.tag_name }</div> }));
 vi.mock('./PublicTagApplicationStatusBadge', () => ({ 'default': ({ status }: { status: string }) => <div>{ status }</div> }));

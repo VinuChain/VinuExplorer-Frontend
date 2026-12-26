@@ -13,21 +13,21 @@ import PublicTagsSubmitResultWithErrors from './result/PublicTagsSubmitResultWit
 const Block = vi.hoisted(() => ({ children }: { children?: React.ReactNode }) => children);
 
 vi.mock('@chakra-ui/react', () => ({
-  [String('Box')]: Block, [String('Flex')]: Block, [String('Grid')]: Block, [String('GridItem')]: Block, chakra: { span: Block },
+  Box: Block, Flex: Block, Grid: Block, GridItem: Block, chakra: { span: Block },
 }));
 vi.mock('lib/contexts/multichain', () => ({ useMultichainContext: () => null }));
 vi.mock('lib/hooks/useIsMobile', () => ({ 'default': () => false }));
 vi.mock('lib/mixpanel/index', () => ({}));
-vi.mock('toolkit/chakra/button', () => ({ [String('Button')]: () => null }));
-vi.mock('toolkit/chakra/link', () => ({ [String('Link')]: Block, [String('LinkExternalIcon')]: () => null }));
-vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: Block }));
-vi.mock('toolkit/chakra/tag', () => ({ [String('Tag')]: Block }));
-vi.mock('toolkit/chakra/tooltip', () => ({ [String('Tooltip')]: Block }));
+vi.mock('toolkit/chakra/button', () => ({ Button: () => null }));
+vi.mock('toolkit/chakra/link', () => ({ Link: Block, LinkExternalIcon: () => null }));
+vi.mock('toolkit/chakra/skeleton', () => ({ Skeleton: Block }));
+vi.mock('toolkit/chakra/tag', () => ({ Tag: Block }));
+vi.mock('toolkit/chakra/tooltip', () => ({ Tooltip: Block }));
 vi.mock('toolkit/components/buttons/AddButton', () => ({ 'default': () => null }));
 vi.mock('toolkit/components/buttons/RemoveButton', () => ({ 'default': () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldColor', () => ({ [String('FormFieldColor')]: () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ [String('FormFieldText')]: () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldUrl', () => ({ [String('FormFieldUrl')]: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldColor', () => ({ FormFieldColor: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ FormFieldText: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldUrl', () => ({ FormFieldUrl: () => null }));
 vi.mock('ui/publicTags/list/PublicTagApplicationPreview', () => ({ 'default': () => null }));
 vi.mock('ui/shared/entities/address/AddressEntity', () => ({ 'default': () => null }));
 vi.mock('ui/shared/EntityTags/EntityTagIcon', () => ({ 'default': () => null }));

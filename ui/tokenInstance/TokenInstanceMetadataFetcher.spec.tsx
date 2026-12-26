@@ -18,8 +18,8 @@ const { solveCaptcha, toaster } = vi.hoisted(() => ({
   toaster: { loading: vi.fn(), update: vi.fn(), error: vi.fn(), remove: vi.fn() },
 }));
 
-vi.mock('@chakra-ui/react', () => ({ [String('Spinner')]: () => null, [String('Center')]: () => null }));
-vi.mock('toolkit/chakra/alert', () => ({ [String('Alert')]: () => null }));
+vi.mock('@chakra-ui/react', () => ({ Spinner: () => null, Center: () => null }));
+vi.mock('toolkit/chakra/alert', () => ({ Alert: () => null }));
 vi.mock('toolkit/chakra/dialog', () => {
   const Children = ({ children }: { children: React.ReactNode }) => <div>{ children }</div>;
   const DialogRoot = ({ children, onOpenChange }: { children: React.ReactNode; onOpenChange: (details: { open: boolean }) => void }) => {

@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import TxsHeaderMobile from './TxsHeaderMobile';
 
 vi.mock('@chakra-ui/react', () => ({
-  [String('HStack')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  HStack: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
   chakra: (Component: React.ComponentType<Record<string, unknown>>) => Component,
   createListCollection: ({ items }: { items: Array<unknown> }) => ({ items }),
 }));

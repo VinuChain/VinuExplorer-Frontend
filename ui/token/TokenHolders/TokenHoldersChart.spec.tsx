@@ -16,17 +16,17 @@ vi.mock('lib/api/useApiQuery', () => ({
 }));
 
 vi.mock('@chakra-ui/react', () => ({
-  [String('Box')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
-  [String('Flex')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
-  [String('Text')]: ({ children }: { children?: React.ReactNode }) => <p>{ children }</p>,
+  Box: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
+  Flex: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
+  Text: ({ children }: { children?: React.ReactNode }) => <p>{ children }</p>,
 }));
 
 vi.mock('toolkit/chakra/button', () => ({
-  [String('Button')]: ({ children }: { children?: React.ReactNode }) => <button>{ children }</button>,
+  Button: ({ children }: { children?: React.ReactNode }) => <button>{ children }</button>,
 }));
 
 vi.mock('toolkit/chakra/skeleton', () => ({
-  [String('Skeleton')]: ({ loading }: { loading?: boolean }) => <div data-testid="skeleton" data-loading={ loading }/>,
+  Skeleton: ({ loading }: { loading?: boolean }) => <div data-testid="skeleton" data-loading={ loading }/>,
 }));
 
 vi.mock('ui/shared/DataFetchAlert', () => ({

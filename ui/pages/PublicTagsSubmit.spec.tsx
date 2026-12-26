@@ -45,15 +45,15 @@ vi.mock('ui/snippets/auth/useProfileQuery', () => ({ 'default': () => ({ data: {
 vi.mock('ui/snippets/auth/useRedirectForInvalidAuthToken', () => ({ 'default': () => undefined }));
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Box')]: Block, [String('Flex')]: Block, [String('Grid')]: Block, [String('GridItem')]: Block };
+  return { Box: Block, Flex: Block, Grid: Block, GridItem: Block };
 });
-vi.mock('toolkit/chakra/alert', () => ({ [String('Alert')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
-vi.mock('toolkit/chakra/heading', () => ({ [String('Heading')]: () => null }));
+vi.mock('toolkit/chakra/alert', () => ({ Alert: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
+vi.mock('toolkit/chakra/heading', () => ({ Heading: () => null }));
 vi.mock('toolkit/chakra/button', () => ({
-  [String('Button')]: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => <button onClick={ onClick }>{ children }</button>,
+  Button: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => <button onClick={ onClick }>{ children }</button>,
 }));
 vi.mock('toolkit/chakra/link', () => ({
-  [String('Link')]: ({ children, href }: { children?: React.ReactNode; href: string }) => {
+  Link: ({ children, href }: { children?: React.ReactNode; href: string }) => {
     const handleClick = React.useCallback(() => {
       const query: Query = {};
       new URL(href, 'http://localhost').searchParams.forEach((value, key) => {
@@ -64,7 +64,7 @@ vi.mock('toolkit/chakra/link', () => ({
     return <span onClick={ handleClick }>{ children }</span>;
   },
 }));
-vi.mock('toolkit/components/loaders/ContentLoader', () => ({ [String('ContentLoader')]: () => null }));
+vi.mock('toolkit/components/loaders/ContentLoader', () => ({ ContentLoader: () => null }));
 vi.mock('toolkit/components/RoutedTabs/RoutedTabs', () => ({
   'default': ({ tabs }: { tabs: Array<{ id: string; component: React.ReactNode }> }) =>
     <div>{ tabs.find(({ id }) => id === (fakeRouter.query.tab ?? 'submit-tag'))?.component }</div>,

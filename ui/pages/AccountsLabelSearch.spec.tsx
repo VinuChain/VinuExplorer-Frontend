@@ -23,13 +23,13 @@ vi.mock('lib/address/useAddressesMetadata', () => ({ 'default': () => ({ getMeta
 
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Box')]: Block, [String('Flex')]: Block, chakra: { span: Block, p: Block } };
+  return { Box: Block, Flex: Block, chakra: { span: Block, p: Block } };
 });
 vi.mock('toolkit/chakra/link', () => ({
-  [String('Link')]: ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={ href }>{ children }</a>,
+  Link: ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={ href }>{ children }</a>,
 }));
-vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => null }));
-vi.mock('ui/shared/ActionBar', () => ({ [String('ACTION_BAR_HEIGHT_DESKTOP')]: 0 }));
+vi.mock('toolkit/chakra/skeleton', () => ({ Skeleton: () => null }));
+vi.mock('ui/shared/ActionBar', () => ({ ACTION_BAR_HEIGHT_DESKTOP: 0 }));
 vi.mock('ui/shared/EntityTags/EntityTag', () => ({ 'default': () => null }));
 vi.mock('ui/shared/StickyPaginationWithText', () => ({ 'default': () => null }));
 vi.mock('ui/shared/Page/PageTitle', () => ({ 'default': ({ secondRow }: { secondRow?: React.ReactNode }) => <div>{ secondRow }</div> }));

@@ -20,7 +20,7 @@ const {
 }));
 
 vi.mock('@chakra-ui/react', () => ({
-  [String('Flex')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  Flex: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
 }));
 
 vi.mock('next/router', () => ({

@@ -7,11 +7,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import TokenSocialLinks from './TokenSocialLinks';
 
-vi.mock('@chakra-ui/react', () => ({ [String('Flex')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
+vi.mock('@chakra-ui/react', () => ({ Flex: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('toolkit/chakra/link', () => ({
-  [String('Link')]: ({ href, 'aria-label': label }: { href?: string; 'aria-label'?: string }) => <a href={ href } aria-label={ label }/>,
+  Link: ({ href, 'aria-label': label }: { href?: string; 'aria-label'?: string }) => <a href={ href } aria-label={ label }/>,
 }));
-vi.mock('toolkit/chakra/tooltip', () => ({ [String('Tooltip')]: ({ children }: { children?: React.ReactNode }) => children }));
+vi.mock('toolkit/chakra/tooltip', () => ({ Tooltip: ({ children }: { children?: React.ReactNode }) => children }));
 vi.mock('ui/shared/IconSvg', () => ({ 'default': () => null }));
 
 describe('TokenSocialLinks', () => {

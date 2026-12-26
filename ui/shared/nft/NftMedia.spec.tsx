@@ -14,12 +14,12 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from 'vitest/lib'
 import NftMedia from './NftMedia';
 
 vi.mock('@chakra-ui/react', () => ({
-  [String('AspectRatio')]: ({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) => <div ref={ ref }>{ children }</div>,
-  [String('Box')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  AspectRatio: ({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) => <div ref={ ref }>{ children }</div>,
+  Box: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
   chakra: { video: ({ ref }: { ref: React.Ref<HTMLVideoElement> }) => <video ref={ ref } data-testid="video"/> },
 }));
 
-vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => <div data-testid="loading"/> }));
+vi.mock('toolkit/chakra/skeleton', () => ({ Skeleton: () => <div data-testid="loading"/> }));
 vi.mock('toolkit/hooks/useDisclosure', () => ({ useDisclosure: () => ({ open: false }) }));
 vi.mock('./NftFallback', () => ({ 'default': () => <div data-testid="placeholder"/> }));
 vi.mock('./NftHtml', () => ({ 'default': () => null }));

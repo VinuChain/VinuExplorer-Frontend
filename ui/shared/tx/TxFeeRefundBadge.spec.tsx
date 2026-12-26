@@ -8,13 +8,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import TxFeeRefundBadge from './TxFeeRefundBadge';
 
 vi.mock('toolkit/chakra/badge', () => ({
-  [String('Badge')]: ({ children, colorPalette, startElement }: { children: React.ReactNode; colorPalette?: string; startElement?: React.ReactNode }) => (
+  Badge: ({ children, colorPalette, startElement }: { children: React.ReactNode; colorPalette?: string; startElement?: React.ReactNode }) => (
     <span data-color-palette={ colorPalette }>{ startElement }{ children }</span>
   ),
 }));
 
 vi.mock('toolkit/chakra/tooltip', () => ({
-  [String('Tooltip')]: ({ children }: { children: React.ReactNode }) => children,
+  Tooltip: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock('ui/shared/IconSvg', () => ({

@@ -10,13 +10,13 @@ import PublicTagApplicationPreview from './PublicTagApplicationPreview';
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   const Anchor = ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={ href }>{ children }</a>;
-  return { chakra: { span: Block, a: Anchor }, [String('HStack')]: Block, [String('VStack')]: Block };
+  return { chakra: { span: Block, a: Anchor }, HStack: Block, VStack: Block };
 });
-vi.mock('toolkit/chakra/image', () => ({ [String('Image')]: () => null }));
+vi.mock('toolkit/chakra/image', () => ({ Image: () => null }));
 vi.mock('toolkit/chakra/link', () => ({
-  [String('Link')]: ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={ href }>{ children }</a>,
+  Link: ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={ href }>{ children }</a>,
 }));
-vi.mock('toolkit/chakra/tooltip', () => ({ [String('Tooltip')]: ({ children }: { children?: React.ReactNode }) => children }));
+vi.mock('toolkit/chakra/tooltip', () => ({ Tooltip: ({ children }: { children?: React.ReactNode }) => children }));
 
 const renderPreview = (tagUrl: string) =>
   render(<PublicTagApplicationPreview item={{ tag_name: 'Tag', meta: { tagUrl }, submission_type: 'create' }}/>);

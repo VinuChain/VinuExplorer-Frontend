@@ -34,7 +34,7 @@ vi.mock('@chakra-ui/react', () => {
   };
 
   return {
-    [String('Text')]: ({ children }: { children: React.ReactNode }) => <span>{ children }</span>,
+    Text: ({ children }: { children: React.ReactNode }) => <span>{ children }</span>,
     chakra,
   };
 });
@@ -51,11 +51,11 @@ vi.mock('configs/app', () => ({
 }));
 
 vi.mock('toolkit/chakra/alert', () => ({
-  [String('Alert')]: ({ children }: { children: React.ReactNode }) => <div role="alert">{ children }</div>,
+  Alert: ({ children }: { children: React.ReactNode }) => <div role="alert">{ children }</div>,
 }));
 
 vi.mock('toolkit/chakra/link', () => ({
-  [String('Link')]: ({
+  Link: ({
     children,
     href,
   }: {
@@ -65,12 +65,12 @@ vi.mock('toolkit/chakra/link', () => ({
 }));
 
 vi.mock('toolkit/chakra/skeleton', () => ({
-  [String('Skeleton')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
+  Skeleton: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
 }));
 
 vi.mock('toolkit/chakra/table', () => ({
-  [String('TableCell')]: ({ children }: { children: React.ReactNode }) => <td>{ children }</td>,
-  [String('TableRow')]: ({ children }: { children: React.ReactNode }) => <tr>{ children }</tr>,
+  TableCell: ({ children }: { children: React.ReactNode }) => <td>{ children }</td>,
+  TableRow: ({ children }: { children: React.ReactNode }) => <tr>{ children }</tr>,
 }));
 
 describe('SocketNewItemsNotice', () => {

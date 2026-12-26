@@ -11,21 +11,21 @@ import TokenHoldersTableItem from './TokenHoldersTableItem';
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   return {
-    [String('Box')]: Block,
-    [String('Grid')]: Block,
-    [String('GridItem')]: Block,
+    Box: Block,
+    Grid: Block,
+    GridItem: Block,
     chakra: Object.assign((component: unknown) => component, { span: Block }),
   };
 });
 vi.mock('toolkit/chakra/skeleton', () => ({
-  [String('Skeleton')]: ({ children, loading }: { children?: React.ReactNode; loading?: boolean }) => <div>{ loading ? null : children }</div>,
+  Skeleton: ({ children, loading }: { children?: React.ReactNode; loading?: boolean }) => <div>{ loading ? null : children }</div>,
 }));
-vi.mock('toolkit/chakra/tooltip', () => ({ [String('Tooltip')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
+vi.mock('toolkit/chakra/tooltip', () => ({ Tooltip: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('toolkit/chakra/table', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('TableCell')]: Block, [String('TableRow')]: Block };
+  return { TableCell: Block, TableRow: Block };
 });
-vi.mock('toolkit/components/truncation/TruncatedText', () => ({ [String('TruncatedText')]: () => null }));
+vi.mock('toolkit/components/truncation/TruncatedText', () => ({ TruncatedText: () => null }));
 vi.mock('ui/shared/entities/address/AddressEntity', () => ({ 'default': () => null }));
 vi.mock('ui/shared/EntityTags/EntityTag', () => ({ 'default': () => null }));
 vi.mock('ui/shared/Utilization/Utilization', () => ({ 'default': () => null }));

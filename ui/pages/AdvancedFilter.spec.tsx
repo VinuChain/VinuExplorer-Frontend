@@ -49,11 +49,11 @@ vi.mock('ui/advancedFilter/ColumnsButton', () => ({ 'default': () => null }));
 vi.mock('ui/advancedFilter/ItemByColumn', () => ({ 'default': () => null }));
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Box')]: Block, [String('Text')]: Block, [String('Flex')]: Block, [String('HStack')]: Block, chakra: { span: Block } };
+  return { Box: Block, Text: Block, Flex: Block, HStack: Block, chakra: { span: Block } };
 });
-vi.mock('lib/contexts/addressHighlight', () => ({ [String('AddressHighlightProvider')]: ({ children }: { children?: React.ReactNode }) => children }));
-vi.mock('toolkit/chakra/link', () => ({ [String('Link')]: () => null }));
-vi.mock('toolkit/chakra/tag', () => ({ [String('Tag')]: () => null }));
+vi.mock('lib/contexts/addressHighlight', () => ({ AddressHighlightProvider: ({ children }: { children?: React.ReactNode }) => children }));
+vi.mock('toolkit/chakra/link', () => ({ Link: () => null }));
+vi.mock('toolkit/chakra/tag', () => ({ Tag: () => null }));
 vi.mock('toolkit/chakra/table', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   return Object.fromEntries([ 'Body', 'Cell', 'ColumnHeader', 'HeaderSticky', 'Root', 'Row' ].map((name) => [ `Table${ name }`, Block ]));

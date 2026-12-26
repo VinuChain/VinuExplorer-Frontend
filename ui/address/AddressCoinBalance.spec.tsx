@@ -30,8 +30,8 @@ vi.mock('./coinBalance/AddressCoinBalanceFilter', async(importOriginal) => ({
   'default': filter,
 }));
 vi.mock('@chakra-ui/react', () => ({ createListCollection: vi.fn() }));
-vi.mock('toolkit/chakra/select', () => ({ [String('Select')]: () => null }));
-vi.mock('ui/shared/entities/token/TokenEntity', () => ({ [String('Icon')]: () => null }));
+vi.mock('toolkit/chakra/select', () => ({ Select: () => null }));
+vi.mock('ui/shared/entities/token/TokenEntity', () => ({ Icon: () => null }));
 vi.mock('ui/shared/NativeTokenIcon', () => ({ 'default': () => null }));
 
 const HELD = { address_hash: '0xAbC', symbol: 'HELD', decimals: '6' };

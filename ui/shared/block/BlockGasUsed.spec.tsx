@@ -16,7 +16,7 @@ vi.mock('configs/app', () => ({
 }));
 
 vi.mock('toolkit/chakra/tooltip', () => ({
-  [String('Tooltip')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  Tooltip: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
 }));
 
 vi.mock('../TextSeparator', () => ({ 'default': () => null }));

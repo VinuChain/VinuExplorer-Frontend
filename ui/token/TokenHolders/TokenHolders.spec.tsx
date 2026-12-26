@@ -11,10 +11,10 @@ const { list, table, mockUseIsMobile } = vi.hoisted(() => ({ list: vi.fn(), tabl
 
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Box')]: Block, [String('Flex')]: Block };
+  return { Box: Block, Flex: Block };
 });
 vi.mock('toolkit/chakra/button', () => ({
-  [String('Button')]: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => <button onClick={ onClick }>{ children }</button>,
+  Button: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => <button onClick={ onClick }>{ children }</button>,
 }));
 vi.mock('lib/address/useAddressesMetadata', () => ({ 'default': () => ({ getMetadata: () => undefined }) }));
 vi.mock('lib/hooks/useIsMobile', () => ({ 'default': mockUseIsMobile }));
@@ -26,7 +26,7 @@ vi.mock('ui/shared/DataListDisplay', () => ({
   'default': ({ actionBar, children }: { actionBar?: React.ReactNode; children?: React.ReactNode }) => <div>{ actionBar }{ children }</div>,
 }));
 vi.mock('ui/shared/pagination/Pagination', () => ({ 'default': () => null }));
-vi.mock('./TokenHoldersChart', () => ({ 'default': () => <span>chart</span>, [String('DEFAULT_CHART_PERIOD')]: '30d' }));
+vi.mock('./TokenHoldersChart', () => ({ 'default': () => <span>chart</span>, DEFAULT_CHART_PERIOD: '30d' }));
 vi.mock('./TokenHoldersConcentration', () => ({ 'default': () => <span>concentration</span> }));
 vi.mock('./TokenHoldersDistribution', () => ({ 'default': () => <span>distribution</span> }));
 vi.mock('./TokenHoldersSummaryLine', () => ({ 'default': () => <span>summary</span> }));

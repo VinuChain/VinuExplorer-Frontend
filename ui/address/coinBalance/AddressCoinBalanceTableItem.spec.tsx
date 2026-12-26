@@ -13,14 +13,14 @@ const { balance, delta } = vi.hoisted(() => ({ balance: vi.fn(), delta: vi.fn() 
 
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Flex')]: Block, [String('Stat')]: { Root: Block, ValueText: Block, UpIndicator: Block, DownIndicator: Block } };
+  return { Flex: Block, Stat: { Root: Block, ValueText: Block, UpIndicator: Block, DownIndicator: Block } };
 });
 vi.mock('toolkit/chakra/skeleton', () => ({
-  [String('Skeleton')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
+  Skeleton: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
 }));
 vi.mock('toolkit/chakra/table', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('TableCell')]: Block, [String('TableRow')]: Block };
+  return { TableCell: Block, TableRow: Block };
 });
 vi.mock('ui/shared/ListItemMobile/ListItemMobile', () => ({ 'default': ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('ui/shared/entities/block/BlockEntity', () => ({ 'default': () => null }));

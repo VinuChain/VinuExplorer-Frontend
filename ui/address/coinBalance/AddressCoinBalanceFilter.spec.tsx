@@ -10,8 +10,8 @@ import AddressCoinBalanceFilter from './AddressCoinBalanceFilter';
 const { select } = vi.hoisted(() => ({ select: vi.fn() }));
 
 vi.mock('@chakra-ui/react', () => ({ createListCollection: (collection: unknown) => collection }));
-vi.mock('toolkit/chakra/select', () => ({ [String('Select')]: select }));
-vi.mock('ui/shared/entities/token/TokenEntity', () => ({ [String('Icon')]: () => null }));
+vi.mock('toolkit/chakra/select', () => ({ Select: select }));
+vi.mock('ui/shared/entities/token/TokenEntity', () => ({ Icon: () => null }));
 vi.mock('ui/shared/NativeTokenIcon', () => ({ 'default': () => null }));
 
 const HELD = { address_hash: '0xAbC', symbol: 'HELD' };

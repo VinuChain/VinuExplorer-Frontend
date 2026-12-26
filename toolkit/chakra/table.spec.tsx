@@ -12,9 +12,9 @@ vi.mock('@chakra-ui/react', () => {
   const ColumnHeader = ({ children, 'aria-sort': ariaSort }: React.ThHTMLAttributes<HTMLTableCellElement>) =>
     <div role="columnheader" aria-sort={ ariaSort }>{ children }</div>;
   return {
-    [String('Table')]: { Root: Block, Body: Block, Header: Block, Row: Block, Cell: Block, ColumnHeader },
-    [String('Link')]: ({ children }: { children?: React.ReactNode }) => children,
-    [String('Icon')]: () => null,
+    Table: { Root: Block, Body: Block, Header: Block, Row: Block, Cell: Block, ColumnHeader },
+    Link: ({ children }: { children?: React.ReactNode }) => children,
+    Icon: () => null,
   };
 });
 vi.mock('icons/arrows/east.svg', () => ({ 'default': () => null }));

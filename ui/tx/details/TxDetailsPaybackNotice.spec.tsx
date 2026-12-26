@@ -17,12 +17,12 @@ vi.mock('configs/app', () => ({
 }));
 
 vi.mock('toolkit/chakra/alert', () => ({
-  [String('Alert')]: ({ children, status }: { children: React.ReactNode; status?: string }) => <div role="alert" data-status={ status }>{ children }</div>,
+  Alert: ({ children, status }: { children: React.ReactNode; status?: string }) => <div role="alert" data-status={ status }>{ children }</div>,
 }));
 
 vi.mock('ui/shared/DetailedInfo/DetailedInfo', () => ({
-  [String('ItemLabel')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
-  [String('ItemValue')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  ItemLabel: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  ItemValue: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
 }));
 
 const KNOWN_BUG_CONTRACT = '0xdea4687fdba2528d1b30222e199c90b63af8c850';

@@ -10,8 +10,8 @@ import { expect, it, vi } from 'vitest';
 import TxDetailsFeeRefund from './TxDetailsFeeRefund';
 
 vi.mock('ui/shared/DetailedInfo/DetailedInfo', () => ({
-  [String('ItemLabel')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
-  [String('ItemValue')]: ({ children }: { children?: React.ReactNode }) => <div data-testid="value">{ children }</div>,
+  ItemLabel: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
+  ItemValue: ({ children }: { children?: React.ReactNode }) => <div data-testid="value">{ children }</div>,
 }));
 vi.mock('ui/shared/DetailedInfo/DetailedInfoNativeCoinValue', () => ({ 'default': () => null }));
 vi.mock('ui/shared/tx/TxFeeRefundBadge', () => ({ 'default': () => <span>Gas-Free</span> }));

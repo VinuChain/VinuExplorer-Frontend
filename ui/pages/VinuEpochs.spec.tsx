@@ -10,10 +10,10 @@ import VinuEpochs from './VinuEpochs';
 
 const { mockUseQueryWithPages } = vi.hoisted(() => ({ mockUseQueryWithPages: vi.fn() }));
 
-vi.mock('@chakra-ui/react', () => ({ [String('Box')]: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
+vi.mock('@chakra-ui/react', () => ({ Box: ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('ui/shared/ActionBar', () => ({
   'default': ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>,
-  [String('ACTION_BAR_HEIGHT_DESKTOP')]: 68,
+  ACTION_BAR_HEIGHT_DESKTOP: 68,
 }));
 vi.mock('ui/shared/DataListDisplay', () => ({ 'default': ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('ui/shared/Page/PageTitle', () => ({ 'default': () => null }));

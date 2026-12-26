@@ -8,11 +8,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Icon } from './TokenEntity';
 
 vi.mock('ui/shared/entities/base/components', () => ({
-  [String('Container')]: () => null,
-  [String('Link')]: () => null,
-  [String('Content')]: () => null,
-  [String('Copy')]: () => null,
-  [String('Icon')]: ({ src, alt, onError }: { src?: string; alt?: string; onError?: () => void }) => (
+  Container: () => null,
+  Link: () => null,
+  Content: () => null,
+  Copy: () => null,
+  Icon: ({ src, alt, onError }: { src?: string; alt?: string; onError?: () => void }) => (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={ src } alt={ alt } onError={ onError }/>
   ),

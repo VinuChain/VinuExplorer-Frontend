@@ -10,7 +10,7 @@ import FittedTagName from './FittedTagName';
 vi.mock('@chakra-ui/react', async() => {
   const { createElement, forwardRef } = await import('react');
   return {
-    [String('Box')]: forwardRef<HTMLSpanElement, { children?: React.ReactNode; title?: string }>(
+    Box: forwardRef<HTMLSpanElement, { children?: React.ReactNode; title?: string }>(
       ({ children, title }, ref) => createElement('span', { ref, title }, children),
     ),
   };

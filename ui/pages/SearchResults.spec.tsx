@@ -16,21 +16,21 @@ vi.mock('lib/contexts/settings', () => ({ useSettingsContext: () => undefined })
 
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
-  return { [String('Box')]: Block, chakra: { span: Block } };
+  return { Box: Block, chakra: { span: Block } };
 });
 vi.mock('toolkit/chakra/table', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   return {
-    [String('TableBody')]: Block,
-    [String('TableHeaderSticky')]: Block,
-    [String('TableRoot')]: Block,
-    [String('TableRow')]: Block,
-    [String('TableColumnHeader')]: Block,
-    [String('TableColumnHeaderSortable')]: header,
+    TableBody: Block,
+    TableHeaderSticky: Block,
+    TableRoot: Block,
+    TableRow: Block,
+    TableColumnHeader: Block,
+    TableColumnHeaderSortable: header,
   };
 });
-vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => null }));
-vi.mock('toolkit/components/loaders/ContentLoader', () => ({ [String('ContentLoader')]: () => null }));
+vi.mock('toolkit/chakra/skeleton', () => ({ Skeleton: () => null }));
+vi.mock('toolkit/components/loaders/ContentLoader', () => ({ ContentLoader: () => null }));
 vi.mock('ui/shared/layout/components', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   return Object.fromEntries([ 'Container', 'TopRow', 'MainArea', 'SideBar', 'MainColumn', 'Content', 'Footer' ].map((name) => [ name, Block ]));
@@ -38,7 +38,7 @@ vi.mock('ui/shared/layout/components', () => {
 vi.mock('ui/searchResults/SearchResultTableItem', () => ({ 'default': row }));
 vi.mock('ui/searchResults/SearchResultListItem', () => ({ 'default': () => null }));
 vi.mock('ui/searchResults/SearchResultsInput', () => ({ 'default': () => null }));
-vi.mock('ui/shared/ActionBar', () => ({ 'default': () => null, [String('ACTION_BAR_HEIGHT_DESKTOP')]: 0 }));
+vi.mock('ui/shared/ActionBar', () => ({ 'default': () => null, ACTION_BAR_HEIGHT_DESKTOP: 0 }));
 vi.mock('ui/shared/AppError/AppErrorBoundary', () => ({ 'default': ({ children }: { children?: React.ReactNode }) => <div>{ children }</div> }));
 vi.mock('ui/shared/DataFetchAlert', () => ({ 'default': () => null }));
 vi.mock('ui/shared/Page/PageTitle', () => ({ 'default': () => null }));

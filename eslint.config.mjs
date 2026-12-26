@@ -267,6 +267,8 @@ export default tseslint.config(
     plugins: { vitest: vitestPlugin },
     rules: {
       ...vitestPlugin.configs.recommended.rules,
+      // Mocks must use the names of the real exports, such as `Box` or `ACTION_BAR_HEIGHT_DESKTOP`.
+      '@typescript-eslint/naming-convention': 'off',
     },
     settings: {
       vitest: {

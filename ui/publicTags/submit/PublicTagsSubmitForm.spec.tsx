@@ -21,18 +21,18 @@ vi.mock('./utils', () => ({
 vi.mock('@chakra-ui/react', () => {
   const Block = ({ children }: { children?: React.ReactNode }) => <div>{ children }</div>;
   return {
-    [String('Box')]: Block, [String('Grid')]: Block, [String('GridItem')]: Block, [String('Text')]: Block,
+    Box: Block, Grid: Block, GridItem: Block, Text: Block,
     chakra: { form: ({ children, onSubmit }: React.ComponentProps<'form'>) => <form onSubmit={ onSubmit }>{ children }</form>, div: Block, span: Block },
   };
 });
-vi.mock('toolkit/chakra/alert', () => ({ [String('Alert')]: ({ children }: { children?: React.ReactNode }) => <div role="alert">{ children }</div> }));
-vi.mock('toolkit/chakra/button', () => ({ [String('Button')]: ({ children }: { children?: React.ReactNode }) => <button type="submit">{ children }</button> }));
-vi.mock('toolkit/chakra/heading', () => ({ [String('Heading')]: () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldEmail', () => ({ [String('FormFieldEmail')]: () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldRadio', () => ({ [String('FormFieldRadio')]: () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ [String('FormFieldText')]: () => null }));
-vi.mock('toolkit/components/forms/fields/FormFieldUrl', () => ({ [String('FormFieldUrl')]: () => null }));
-vi.mock('toolkit/components/Hint/Hint', () => ({ [String('Hint')]: () => null }));
+vi.mock('toolkit/chakra/alert', () => ({ Alert: ({ children }: { children?: React.ReactNode }) => <div role="alert">{ children }</div> }));
+vi.mock('toolkit/chakra/button', () => ({ Button: ({ children }: { children?: React.ReactNode }) => <button type="submit">{ children }</button> }));
+vi.mock('toolkit/chakra/heading', () => ({ Heading: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldEmail', () => ({ FormFieldEmail: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldRadio', () => ({ FormFieldRadio: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ FormFieldText: () => null }));
+vi.mock('toolkit/components/forms/fields/FormFieldUrl', () => ({ FormFieldUrl: () => null }));
+vi.mock('toolkit/components/Hint/Hint', () => ({ Hint: () => null }));
 vi.mock('./fields/PublicTagsSubmitFieldAddresses', () => ({ 'default': () => null }));
 vi.mock('./fields/PublicTagsSubmitFieldTags', () => ({ 'default': () => null }));
 vi.mock('./fields/PublicTagsUpdateFields', () => ({ 'default': () => null }));

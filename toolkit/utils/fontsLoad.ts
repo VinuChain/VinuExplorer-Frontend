@@ -4,19 +4,18 @@
 const callbacks = new Set<() => void>();
 let isWaiting = false;
 
-// WebKit, the engine of Safari, says "error" while it still loads a font that replaces the fallback font later, so only "unloaded" is certain
-const getStartedFonts = () => [ ...document.fonts ].filter(({ status }) => status !== 'unloaded');
+// WebKit, the engine of Safari, says "error" while it still loads a font that replaces the fallback font later
+const isLoading = ({ status }: FontFace) => status !== 'unloaded' && status !== 'loaded';
 
 // WebKit doesn't send the events of `document.fonts`, but the promise of each font works in all browsers
 const waitForFonts = async() => {
-  let count = 0;
-  let fonts = getStartedFonts();
+  const waited = new Set<FontFace>();
+  const getNextFonts = () => [ ...document.fonts ].filter((font) => isLoading(font) && !waited.has(font));
 
   // more fonts can start to load in the meantime
-  while (fonts.length > count) {
-    count = fonts.length;
+  for (let fonts = getNextFonts(); fonts.length > 0; fonts = getNextFonts()) {
+    fonts.forEach((font) => waited.add(font));
     await Promise.allSettled(fonts.map(({ loaded }) => loaded));
-    fonts = getStartedFonts();
   }
 };
 

@@ -44,17 +44,19 @@ class Font {
 
 let font: Font;
 let otherFont: Font;
+let pageFont: Font;
 
 beforeEach(() => {
   font = new Font();
   otherFont = new Font();
+  pageFont = new Font();
   Object.defineProperty(document, 'fonts', {
     configurable: true,
     value: {
       get status() {
         return font.isLoading || otherFont.isLoading ? 'loading' : 'loaded';
       },
-      [Symbol.iterator]: () => [ font, otherFont ][Symbol.iterator](),
+      [Symbol.iterator]: () => [ pageFont, font, otherFont ][Symbol.iterator](),
     },
   });
 });
@@ -112,6 +114,21 @@ describe('onFontsLoad', () => {
     font.start();
     onFontsLoad(callback);
 
+    otherFont.start();
+    await font.arrive();
+    expect(callback).not.toHaveBeenCalled();
+
+    await otherFont.arrive();
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits also for that font when the browser drops another one, as WebKit does', async() => {
+    const callback = vi.fn();
+    pageFont.status = 'loaded';
+    font.start();
+    onFontsLoad(callback);
+
+    pageFont.status = 'unloaded';
     otherFont.start();
     await font.arrive();
     expect(callback).not.toHaveBeenCalled();

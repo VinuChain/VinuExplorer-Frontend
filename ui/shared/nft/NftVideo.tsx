@@ -19,7 +19,8 @@ const POSTER_ALLOWED_TYPES = [ 'image' as const ];
 const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'original', onError, onClick, ...rest }: Props) => {
   const ref = React.useRef<HTMLVideoElement>(null);
 
-  const mediaInfoQuery = useNftMediaInfo({ data: instance, size, field: 'image_url', isEnabled: true, allowedTypes: POSTER_ALLOWED_TYPES });
+  // Only a video that waits for the pointer uses the poster
+  const mediaInfoQuery = useNftMediaInfo({ data: instance, size, field: 'image_url', isEnabled: !autoPlay, allowedTypes: POSTER_ALLOWED_TYPES });
   const loadImageViaIpfs = useLoadImageViaIpfs();
 
   const handleMouseEnter = React.useCallback(() => {
@@ -53,18 +54,21 @@ const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'o
     }
   }, [ loadViaHttp, onError, transport ]);
 
-  const loadPosterViaHttp = React.useCallback(async(src: string) => {
-    if (!ref.current || !ref.current.poster) {
+  const loadPosterViaHttp = React.useCallback((src: string) => {
+    if (!ref.current) {
       return;
     }
 
     const poster = new Image();
-    poster.src = src;
     // we want to call onLoad right after the poster is loaded
     // otherwise, the skeleton will be shown underneath the element until the video is loaded
     onLoad && (poster.onload = onLoad);
-
+    poster.src = src;
     ref.current.poster = poster.src;
+
+    return () => {
+      poster.onload = null;
+    };
   }, [ onLoad ]);
 
   const loadPosterViaIpfs = React.useCallback((url: string) => {
@@ -90,8 +94,7 @@ const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'o
           loadPosterViaIpfs(mediaInfo.src);
           break;
         case 'http':
-          loadPosterViaHttp(mediaInfo.src);
-          break;
+          return loadPosterViaHttp(mediaInfo.src);
       }
     }
 

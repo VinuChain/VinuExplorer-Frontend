@@ -4,111 +4,167 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { onFontsLoad } from './fontsLoad';
 
-// jsdom has no web fonts, so the test says when the browser would be done with them
-class Fonts extends EventTarget {
-  status = 'loading';
+// long enough for everything that the arrival of a font starts
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+// jsdom has no web fonts, so the test says when the browser starts to load one and when it is done
+class Font {
+  status = 'unloaded';
+  isLoading = false;
+  getPromise = vi.fn();
+  private finish: (error?: Error) => void = () => {};
+  private promise = new Promise<void>((resolve, reject) => {
+    this.finish = (error) => error ? reject(error) : resolve();
+  });
+
+  get loaded() {
+    this.getPromise();
+    return this.promise;
+  }
+
+  start(status = 'loading') {
+    this.status = status;
+    this.isLoading = true;
+  }
+
+  async arrive() {
+    this.status = 'loaded';
+    this.isLoading = false;
+    this.finish();
+    await settle();
+  }
+
+  async fail() {
+    this.status = 'error';
+    this.isLoading = false;
+    this.finish(new Error('no such font'));
+    await settle();
+  }
 }
 
-let fonts: Fonts;
-
-const finishLoading = () => {
-  fonts.status = 'loaded';
-  fonts.dispatchEvent(new Event('loadingdone'));
-};
-
-const startLoading = () => {
-  fonts.status = 'loading';
-};
+let font: Font;
+let otherFont: Font;
 
 beforeEach(() => {
-  fonts = new Fonts();
-  Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+  font = new Font();
+  otherFont = new Font();
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: {
+      get status() {
+        return font.isLoading || otherFont.isLoading ? 'loading' : 'loaded';
+      },
+      [Symbol.iterator]: () => [ font, otherFont ][Symbol.iterator](),
+    },
+  });
 });
 
-afterEach(() => {
-  // whatever a test leaves behind is called and gone
-  finishLoading();
+afterEach(async() => {
+  // so that nothing waits for the fonts of an old test
+  await font.arrive();
+  await otherFont.arrive();
   Reflect.deleteProperty(document, 'fonts');
 });
 
 describe('onFontsLoad', () => {
-  it('calls back when the fonts have arrived, and only once', () => {
+  it('calls back when the font has arrived, and only once', async() => {
     const callback = vi.fn();
+    font.start();
     onFontsLoad(callback);
+    await settle();
     expect(callback).not.toHaveBeenCalled();
 
-    finishLoading();
+    await font.arrive();
     expect(callback).toHaveBeenCalledTimes(1);
 
-    startLoading();
-    finishLoading();
-    expect(callback).toHaveBeenCalledTimes(1);
-  });
-
-  it('never calls back if no font was loading', () => {
-    finishLoading();
-    const add = vi.spyOn(fonts, 'addEventListener');
-    const callback = vi.fn();
-    onFontsLoad(callback);
-    expect(add).not.toHaveBeenCalled();
-
-    startLoading();
-    finishLoading();
-    expect(callback).not.toHaveBeenCalled();
-  });
-
-  it('waits for the next event if other fonts have started to load', () => {
-    const callback = vi.fn();
-    onFontsLoad(callback);
-
-    fonts.dispatchEvent(new Event('loadingdone'));
-    expect(callback).not.toHaveBeenCalled();
-
-    finishLoading();
+    // another text waits for another font
+    const otherCallback = vi.fn();
+    otherFont.start();
+    onFontsLoad(otherCallback);
+    await otherFont.arrive();
+    expect(otherCallback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it('does not call back after it was cancelled', () => {
+  it('never calls back if no font was loading', async() => {
+    const callback = vi.fn();
+    onFontsLoad(callback);
+
+    font.start();
+    await font.arrive();
+    expect(callback).not.toHaveBeenCalled();
+    expect(font.getPromise).not.toHaveBeenCalled();
+  });
+
+  it('waits for a font that has the status of an error while it loads, as in WebKit', async() => {
+    const callback = vi.fn();
+    font.start('error');
+    onFontsLoad(callback);
+    await settle();
+    expect(callback).not.toHaveBeenCalled();
+
+    await font.arrive();
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits also for a font that starts to load in the meantime', async() => {
+    const callback = vi.fn();
+    font.start();
+    onFontsLoad(callback);
+
+    otherFont.start();
+    await font.arrive();
+    expect(callback).not.toHaveBeenCalled();
+
+    await otherFont.arrive();
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls back when a font cannot be loaded', async() => {
+    const callback = vi.fn();
+    font.start();
+    onFontsLoad(callback);
+
+    await font.fail();
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call back after it was cancelled', async() => {
     const cancelled = vi.fn();
     const callback = vi.fn();
+    font.start();
     onFontsLoad(cancelled)();
     onFontsLoad(callback);
 
-    finishLoading();
+    await font.arrive();
     expect(cancelled).not.toHaveBeenCalled();
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it('calls back again if it is asked again while it calls back', () => {
+  it('calls back again if it is asked again while it calls back', async() => {
     const second = vi.fn();
+    font.start();
     onFontsLoad(() => {
-      startLoading();
+      otherFont.start();
       onFontsLoad(second);
     });
 
-    finishLoading();
+    await font.arrive();
     expect(second).not.toHaveBeenCalled();
 
-    finishLoading();
+    await otherFont.arrive();
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it('has one listener for all callbacks, and none without them', () => {
-    const add = vi.spyOn(fonts, 'addEventListener');
-    const remove = vi.spyOn(fonts, 'removeEventListener');
+  it('waits only once for all callbacks', async() => {
+    const callbacks = [ vi.fn(), vi.fn(), vi.fn() ];
+    font.start();
+    callbacks.forEach((callback) => onFontsLoad(callback));
+    expect(font.getPromise).toHaveBeenCalledTimes(1);
 
-    const cancel = [ vi.fn(), vi.fn(), vi.fn() ].map(onFontsLoad);
-    expect(add).toHaveBeenCalledTimes(1);
-
-    cancel.forEach((fn) => fn());
-    expect(remove).toHaveBeenCalledTimes(1);
-
-    startLoading();
-    onFontsLoad(vi.fn());
-    expect(add).toHaveBeenCalledTimes(2);
-
-    finishLoading();
-    expect(remove).toHaveBeenCalledTimes(2);
+    await font.arrive();
+    callbacks.forEach((callback) => expect(callback).toHaveBeenCalledTimes(1));
+    expect(font.getPromise).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing in a browser that cannot tell', () => {

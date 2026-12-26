@@ -42,8 +42,8 @@ const getFullWidth = (page: Page) => page.evaluate(({ text, font }) => {
 }, { text: HASH, font: FALLBACK_FONT });
 
 interface Counts {
-  // how often the page starts to listen for fonts, and how often it asks for one
-  listeners: number;
+  // how often the page waits for a font, and how often it asks for one
+  waits: number;
   requests: number;
   // the layout reads of the hashes and their boxes
   reads: number;
@@ -51,17 +51,22 @@ interface Counts {
 
 // call it before the render
 const startCounting = (page: Page) => page.evaluate(() => {
-  const counts: Counts = { listeners: 0, requests: 0, reads: 0 };
+  const counts: Counts = { waits: 0, requests: 0, reads: 0 };
   Object.assign(window, { hashCounts: counts });
 
-  const addEventListener = document.fonts.addEventListener;
-  document.fonts.addEventListener = function(this: FontFaceSet, ...args: Parameters<typeof addEventListener>) {
-    counts.listeners++;
-    return addEventListener.apply(this, args);
-  };
+  const getLoaded = Object.getOwnPropertyDescriptor(FontFace.prototype, 'loaded')?.get;
+  Object.defineProperty(FontFace.prototype, 'loaded', {
+    configurable: true,
+    get(this: FontFace) {
+      counts.waits++;
+      return getLoaded?.call(this);
+    },
+  });
 
-  const load = document.fonts.load;
-  document.fonts.load = function(this: FontFaceSet, ...args: Parameters<typeof load>) {
+  // WebKit can forget what is set on `document.fonts` itself
+  const fontsPrototype = Object.getPrototypeOf(document.fonts) as FontFaceSet;
+  const load = fontsPrototype.load;
+  fontsPrototype.load = function(this: FontFaceSet, ...args: Parameters<typeof load>) {
     counts.requests++;
     return load.apply(this, args);
   };
@@ -84,7 +89,7 @@ test('a hash is cut to the width of its box when its font was there first', asyn
   expect(await isInsideBox(page)).toBe(true);
 });
 
-test('a hash is cut again when its font arrives late', async({ render, page }) => {
+test('a hash is cut again when its font arrives late +@mobile', async({ render, page }) => {
   const sendFont = await addLateFont(page);
   await render(getHashElement(200));
   await expect(getHashes(page)).toHaveText(SHORTENED);
@@ -98,7 +103,7 @@ test('a hash is cut again when its font arrives late', async({ render, page }) =
 
 // the weights of the hashes in the app; a browser asks for the file of a weight only when it lays out a text that has it
 [ 400, 500, 600, 700 ].forEach((weight) => {
-  test(`a hash is cut again if it is the first text of its font with the weight ${ weight }`, async({ render, page }) => {
+  test(`a hash is cut again if it is the first text of its font with the weight ${ weight } +@mobile`, async({ render, page }) => {
     // another weight of the same font is there already
     const sendOtherWeight = await addLateFont(page, { weight: weight === 500 ? 600 : 500 });
     await sendOtherWeight();
@@ -111,7 +116,8 @@ test('a hash is cut again when its font arrives late', async({ render, page }) =
 
     await render(getHashElement(200, { weight }));
     await expect(getHashes(page)).toHaveText(SHORTENED);
-    expect(await getStatus()).toEqual({ page: 'loading', font: 'loading' });
+    // WebKit doesn't say "loading" here
+    expect(await getStatus()).toEqual({ page: 'loading', font: expect.not.stringMatching('unloaded') });
     const length = await getLength(page);
 
     await sendFont();
@@ -142,7 +148,7 @@ const waitForHashes = async(page: Page) => {
   await page.waitForTimeout(SETTLE_MS);
 };
 
-test('many hashes share one listener for a late font, and each is measured once more', async({ render, page }, testInfo) => {
+test('many hashes wait together for a late font, and each is measured once more +@mobile', async({ render, page }, testInfo) => {
   const sendFont = await addLateFont(page);
   const sendOtherFont = await addLateFont(page, { family: 'OtherFont' });
   await startCounting(page);
@@ -162,7 +168,9 @@ test('many hashes share one listener for a late font, and each is measured once 
 
   await testInfo.attach('counts', { body: JSON.stringify({ first, afterFont, afterOtherFont }), contentType: 'application/json' });
 
-  expect(first.listeners).toBe(1);
+  // once for each font that is loading, not for each hash
+  expect(first.waits).toBeGreaterThan(0);
+  expect(first.waits).toBeLessThan(ROWS_NUM / 10);
   expect(first.requests).toBe(0);
   expect(first.reads).toBeGreaterThan(0);
   expect(first.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);
@@ -171,7 +179,7 @@ test('many hashes share one listener for a late font, and each is measured once 
   expect(afterOtherFont.reads).toBe(afterFont.reads);
 });
 
-test('hashes are measured only once when their font is there already', async({ render, page }, testInfo) => {
+test('hashes are measured only once when their font is there already +@mobile', async({ render, page }, testInfo) => {
   const sendFont = await addLateFont(page);
   const sendOtherFont = await addLateFont(page, { family: 'OtherFont' });
   await sendFont();
@@ -189,7 +197,7 @@ test('hashes are measured only once when their font is there already', async({ r
 
   await testInfo.attach('counts', { body: JSON.stringify({ first, afterOtherFont }), contentType: 'application/json' });
 
-  expect(first.listeners).toBe(0);
+  expect(first.waits).toBe(0);
   expect(first.requests).toBe(0);
   expect(first.reads).toBeGreaterThan(0);
   expect(first.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);

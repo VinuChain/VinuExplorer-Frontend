@@ -12,32 +12,24 @@ import type { BoxProps } from '@chakra-ui/react';
 import { chakra } from '@chakra-ui/react';
 import { debounce } from 'es-toolkit';
 import React, { useCallback, useEffect, useRef } from 'react';
-import type { FontFace } from 'use-font-face-observer';
-import useFontFaceObserver from 'use-font-face-observer';
 
-import { Tooltip } from 'toolkit/chakra/tooltip';
-import { BODY_TYPEFACE, HEADING_TYPEFACE } from 'toolkit/theme/foundations/typography';
+import { onFontsLoad } from 'toolkit/utils/fontsLoad';
+import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 const TAIL_LENGTH = 4;
 const HEAD_MIN_LENGTH = 4;
 
 interface Props extends BoxProps {
   hash: string;
-  fontWeight?: string | number;
   noTooltip?: boolean;
   tooltipInteractive?: boolean;
   tailLength?: number;
   as?: React.ElementType;
 }
 
-const HashStringShortenDynamic = ({ hash, fontWeight = '400', noTooltip, tailLength = TAIL_LENGTH, as = 'span', tooltipInteractive, ...props }: Props) => {
+const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, as = 'span', tooltipInteractive, ...props }: Props) => {
   const elementRef = useRef<HTMLSpanElement>(null);
   const [ displayedString, setDisplayedString ] = React.useState(hash ?? '');
-
-  const isFontFaceLoaded = useFontFaceObserver([
-    { family: BODY_TYPEFACE, weight: String(fontWeight) as FontFace['weight'] },
-    { family: HEADING_TYPEFACE, weight: String(fontWeight) as FontFace['weight'] },
-  ]);
 
   const calculateString = useCallback(() => {
     const parent = elementRef?.current?.parentNode as HTMLElement;
@@ -75,12 +67,11 @@ const HashStringShortenDynamic = ({ hash, fontWeight = '400', noTooltip, tailLen
     parent.removeChild(shadowEl);
   }, [ hash, tailLength ]);
 
-  // we want to do recalculation when isFontFaceLoaded flag is changed
-  // but we don't want to create more resize event listeners
-  // that's why there are separate useEffect hooks
   useEffect(() => {
     calculateString();
-  }, [ calculateString, isFontFaceLoaded ]);
+    // the web font can arrive later, and the hash is wider or narrower in it
+    return onFontsLoad(calculateString);
+  }, [ calculateString ]);
 
   useEffect(() => {
     const resizeHandler = debounce(calculateString, 100);
@@ -100,13 +91,15 @@ const HashStringShortenDynamic = ({ hash, fontWeight = '400', noTooltip, tailLen
 
   if (isTruncated && !noTooltip) {
     return (
-      <Tooltip
+      <LinkTextTooltip
         content={ hash }
+        description={ hash }
         contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '400px' } }}
         interactive={ tooltipInteractive }
+        textRef={ elementRef }
       >
         { content }
-      </Tooltip>
+      </LinkTextTooltip>
     );
   }
 

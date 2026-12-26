@@ -1,3 +1,4 @@
+import type { BoxProps } from '@chakra-ui/react';
 import { Box } from '@chakra-ui/react';
 import type { Page } from '@playwright/test';
 import React from 'react';
@@ -20,11 +21,11 @@ const MAX_READS_PER_ROUND = 8;
 const getHashes = (page: Page) => page.getByText(/^0x/);
 const getLength = async(page: Page) => ((await getHashes(page).textContent()) ?? '').length;
 
-const isInsideBox = (page: Page) => getHashes(page).evaluate((node) => (
+const isInsideBox = (page: Page) => getHashes(page).evaluateAll((nodes) => nodes.every((node) => (
   node.getBoundingClientRect().right <= Number(node.parentElement?.getBoundingClientRect().right)
-));
+)));
 
-const getHashElement = (width: number, { key, weight = 500 }: { key?: number; weight?: number } = {}) => (
+const getHashElement = (width: number, { key, weight = 500 }: { key?: number; weight?: BoxProps['fontWeight'] } = {}) => (
   <Box key={ key } w={ `${ width }px` } fontSize="16px" fontWeight={ weight } css={{ fontFamily: LATE_FONT }} overflow="hidden" whiteSpace="nowrap">
     <HashStringShortenDynamic hash={ HASH }/>
   </Box>
@@ -140,10 +141,10 @@ test('a hash that stops fitting when its font arrives is cut and gets a tooltip'
   await expect(page.getByRole('tooltip')).toHaveText(HASH);
 });
 
-const getManyHashes = () => <div>{ Array.from({ length: ROWS_NUM }, (_, index) => getHashElement(200, { key: index })) }</div>;
+const getManyHashes = (rowsNum = ROWS_NUM) => <div>{ Array.from({ length: rowsNum }, (_, index) => getHashElement(200, { key: index })) }</div>;
 
-const waitForHashes = async(page: Page) => {
-  await expect(getHashes(page)).toHaveCount(ROWS_NUM);
+const waitForHashes = async(page: Page, rowsNum = ROWS_NUM) => {
+  await expect(getHashes(page)).toHaveCount(rowsNum);
   await expect(getHashes(page).last()).toHaveText(SHORTENED);
   await page.waitForTimeout(SETTLE_MS);
 };
@@ -177,6 +178,86 @@ test('many hashes wait together for a late font, and each is measured once more 
   expect(afterFont.reads).toBeGreaterThan(first.reads);
   expect(afterFont.reads - first.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);
   expect(afterOtherFont.reads).toBe(afterFont.reads);
+});
+
+// the page has no other web font that is loading, so there is one wait, however many hashes there are
+[ 1, 50, 200 ].forEach((rowsNum) => {
+  test(`the page waits only once for the font of ${ rowsNum } hashes +@mobile`, async({ render, page }) => {
+    const sendFont = await addLateFont(page);
+    await startCounting(page);
+
+    await render(getManyHashes(rowsNum));
+    await waitForHashes(page, rowsNum);
+    expect((await getCounts(page)).waits).toBe(1);
+
+    await sendFont();
+    await page.waitForTimeout(SETTLE_MS);
+    expect((await getCounts(page)).waits).toBe(1);
+  });
+});
+
+test('a hash still fits when its font cannot be loaded +@mobile', async({ render, page }) => {
+  const errors: Array<Error> = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const sendFont = await addLateFont(page);
+  await render(getHashElement(200));
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  const length = await getLength(page);
+
+  await sendFont(false);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await getLength(page)).toBe(length);
+  expect(await isInsideBox(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('a hash is cut again for a font that starts to load while the page waits for another one +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  const sendBoldFont = await addLateFont(page, { weight: 700 });
+  const component = await render(<div>{ getHashElement(200, { key: 0 }) }</div>);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+
+  await component.update(<div>{ getHashElement(200, { key: 0 }) }{ getHashElement(200, { key: 1, weight: 700 }) }</div>);
+  await expect(getHashes(page)).toHaveText([ SHORTENED, SHORTENED ]);
+
+  await sendFont();
+  await page.waitForTimeout(SETTLE_MS);
+  await sendBoldFont();
+  await expect.poll(() => isInsideBox(page)).toBe(true);
+  await expect(getHashes(page)).toHaveText([ SHORTENED, SHORTENED ]);
+});
+
+test('a hash is cut again when a narrower window gives it a font weight that arrives late', async({ render, page }) => {
+  const sendWideFont = await addLateFont(page, { weight: 700 });
+  await sendWideFont();
+  const sendNarrowFont = await addLateFont(page, { weight: 500 });
+  await render(getHashElement(200, { weight: { base: 500, lg: 700 } }));
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+
+  await page.setViewportSize({ width: 600, height: 700 });
+  await page.waitForTimeout(SETTLE_MS);
+  const length = await getLength(page);
+
+  await sendNarrowFont();
+  await expect.poll(() => getLength(page)).toBeLessThan(length);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+test('hashes that leave the page before their font arrives are not measured again +@mobile', async({ render, page }) => {
+  const errors: Array<Error> = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const sendFont = await addLateFont(page);
+  await startCounting(page);
+  const component = await render(getManyHashes());
+  await waitForHashes(page);
+  const { reads } = await getCounts(page);
+
+  await component.unmount();
+  await sendFont();
+  await page.waitForTimeout(SETTLE_MS);
+  expect((await getCounts(page)).reads).toBe(reads);
+  expect(errors).toEqual([]);
 });
 
 test('hashes are measured only once when their font is there already +@mobile', async({ render, page }, testInfo) => {

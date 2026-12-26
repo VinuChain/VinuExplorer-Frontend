@@ -11,7 +11,7 @@ interface Options {
   weight?: number;
 }
 
-// a web font that arrives when the test calls the returned function; each weight is a font file of its own;
+// a web font that arrives, or fails to, when the test calls the returned function; each weight is a font file of its own;
 // it is the Poppins that all tests use, but as a file, because the style sheet of the tests has it built in
 export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500 }: Options = {}) => {
   const face = readFileSync('./playwright/fonts.css', 'utf8')
@@ -19,24 +19,24 @@ export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500
     .find((text) => [ 'Poppins', 'font-weight: 500', 'U+0000-00FF' ].every((part) => text.includes(part)));
   const body = Buffer.from(face?.match(/base64,([^)]+)/)?.[1] ?? '', 'base64');
 
-  let send: () => void;
-  const isSent = new Promise<void>((resolve) => {
+  let send: (isFound: boolean) => void;
+  const isSent = new Promise<boolean>((resolve) => {
     send = resolve;
   });
 
   const url = `/${ family }-${ weight }.woff2`;
   await page.route(`**${ url }`, async(route) => {
-    await isSent;
-    await route.fulfill({ contentType: 'font/woff2', body });
+    await (await isSent ? route.fulfill({ contentType: 'font/woff2', body }) : route.abort());
   });
   await page.addStyleTag({
     content: `@font-face { font-family: ${ family }; font-weight: ${ weight }; font-display: swap; src: url("${ url }") format("woff2"); }`,
   });
 
-  return async() => {
-    send();
+  return async(isFound = true) => {
+    send(isFound);
     await page.evaluate(async(font) => {
-      await document.fonts.load(font);
+      // it says that a font has failed with an error
+      await document.fonts.load(font).catch(() => {});
     }, `${ weight } 18px ${ family }`);
   };
 };

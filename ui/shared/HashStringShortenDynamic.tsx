@@ -50,22 +50,16 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
       return;
     }
 
-    const parentWidth = await getWidth(parent);
-    if (parent !== elementRef.current?.parentElement) {
-      return;
-    }
-    // A hidden section can open without a resize. Keep the full hash and still wait for any loading font.
-    if (!parentWidth) {
-      return hash;
-    }
-
-    let text = hash;
+    // A flex item can shrink to the last shortened text. Give it the full hash before measuring it again.
     const shadowEl = document.createElement('span');
     shadowEl.style.opacity = '0';
-    parent.appendChild(shadowEl);
     shadowEl.textContent = hash;
+    parent.appendChild(shadowEl);
 
-    if (await getWidth(shadowEl) > parentWidth) {
+    const parentWidth = await getWidth(parent);
+    // A hidden section can open without a resize. Keep the full hash and still wait for any loading font.
+    let text = hash;
+    if (parentWidth && await getWidth(shadowEl) > parentWidth) {
       const tail = hash.slice(-tailLength);
       let leftI = HEAD_MIN_LENGTH;
       let rightI = hash.length - tailLength;

@@ -103,6 +103,24 @@ test('a hash is cut again when its font arrives late +@mobile', async({ render, 
   expect(await isInsideBox(page)).toBe(true);
 });
 
+test('a shortened hash uses the whole flex row when a narrower font arrives +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page, { size: 65 });
+  // Like a token in mobile search, the box shrinks to the text it shows.
+  const address = '0xC35Cc7223B0175245E9964f2E3119c261E8e21F9';
+  await render(
+    <Box display="flex" w="310px" fontSize="14px" fontWeight={ 500 } css={{ fontFamily: LATE_FONT }}>
+      <Box overflow="hidden" whiteSpace="nowrap">
+        <HashStringShortenDynamic hash={ address } noTooltip/>
+      </Box>
+    </Box>,
+  );
+  await expect(getHashes(page)).toHaveText(/^0x.+\.\.\.21F9$/);
+
+  await sendFont();
+  await expect(getHashes(page)).toHaveText(address);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
 test('a hash shown without a resize fits when its font arrives +@mobile', async({ render, page }) => {
   const sendFont = await addLateFont(page);
   // Another part of the page starts loading the font while the section is hidden.

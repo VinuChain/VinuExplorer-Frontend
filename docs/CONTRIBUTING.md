@@ -166,7 +166,7 @@ We have 3 pre-configured projects. You can run your test with the desired projec
 3. Make sure that all code checks and tests are successfully passed
 4. Add description to your Pull Request and link an existing issue(s) that it is fixing
 5. Request review from one or all core team members: @tom2drum, @isstuev. Our core team is committed to reviewing patches in a timely manner.
-6. After code review is done, we merge pull requests by squashing all commits and editing the commit message if necessary using the GitHub user interface.
+6. After code review is done, we usually merge pull requests by squashing all commits and editing the commit message if necessary using the GitHub user interface.
 
 *Note*, if you Pull Request contains any changes that are not backwards compatible with the previous versions of the app, please specify them in PR description and add label ["breaking changes"](https://github.com/blockscout/frontend/labels/breaking%20changes) to it.
 

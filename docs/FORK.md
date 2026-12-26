@@ -159,9 +159,9 @@ provenance; it does not grant deployment authority.
 The fork branched just before upstream v2.6.0 and drifts over time. Import upstream
 code only up to the licence ceiling, `v2.7.1` (§9); use later upstream work
 only as a source of ideas to rebuild clean-room, never as code. Triage upstream
-**once a quarter**: refresh the held-commit list (§9) and note any upstream fixes
-worth rebuilding. Known conflict hotspots
-when merging upstream: `lib/api/buildUrl.ts` / `lib/api/useApiFetch.tsx` (proxy
+**once a quarter**: refresh the held-commit list (§9), add our new commits to the
+[provenance log](UPSTREAM-PROVENANCE.md) and note any upstream fixes worth rebuilding.
+Known conflict hotspots when merging upstream: `lib/api/buildUrl.ts` / `lib/api/useApiFetch.tsx` (proxy
 rework), `toolkit/hooks/*` (resize-semantics change), `ui/snippets/topBar/TopBarStats.tsx`,
 `ui/pages/SearchResults.tsx`, the Dockerfile COPY list vs any upstream restructure,
 and the committed Playwright screenshots (need regeneration). Do **not** attempt a
@@ -206,8 +206,8 @@ first release under it and v2.7.1 as the last GPL release.
 - **Provenance.** A cherry-pick, squash or rewrite of upstream code gets a new SHA
   and can carry any date, so the guard below cannot see it. Audit fork commits
   separately, by comparing `git patch-id --stable`, blob ids and added lines with
-  upstream commits past the ceiling, and by reading. The record will be kept in
-  `docs/UPSTREAM-PROVENANCE.md`.
+  upstream commits past the ceiling, and by reading. The record is in
+  [`UPSTREAM-PROVENANCE.md`](UPSTREAM-PROVENANCE.md).
 
 ### Licence guard
 
@@ -273,8 +273,8 @@ the PR's own copy of `.github/workflows/licence-guard.yml`,
 change to the guard itself. GitHub doesn't run the workflow at all when the pull
 request's head commit, or the pushed commit, has a skip instruction such as
 `[skip ci]` in its message. The run on `main` is no backstop for a pull request:
-those are squash-merged, so `main` shows no upstream SHA afterwards. The guard
-therefore protects `main` only as a required status check, where a skipped or failed
+those are usually squash-merged, and then `main` shows no upstream SHA afterwards.
+The guard therefore protects `main` only as a required status check, where a skipped or failed
 run blocks the merge.
 
 Run the guard locally after the same fetch. Repeat the fetch each time: the guard

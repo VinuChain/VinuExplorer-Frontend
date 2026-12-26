@@ -123,7 +123,7 @@ Every feature or bugfix should be accompanied by tests, either unit tests or com
 
 If your changes are only related to the logic of the app and not to its visual presentation, then try to write unit tests using [Vitest](https://vitest.dev/) framework and [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/). In general these tests are "cheaper" and faster than Playwright ones. Use them for testing your utilities and React hooks, as well as the whole components logic. 
 
-Place your test suites in `.spec.ts` or `.spec.tsx` files. You can find or add some mocks or other helpful utilities for these tests purposes in the `/vitest` folder. 
+Place your test suites in `.spec.ts` or `.spec.tsx` files. Keep tests outside `/pages` because Next.js treats files with configured page extensions there as routes. Put API route tests in `/nextjs/api`. Shared mocks and test utilities live in `/vitest`.
 
 *Note*, that we are using custom renderer and wrapper in all tests for React components, so please do not import package `@testing-library/react` directly in your test suites, instead use imports from `vitest/lib` utility.
 

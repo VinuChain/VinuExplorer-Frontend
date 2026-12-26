@@ -50,7 +50,7 @@ async function loadHandler(enabled: boolean) {
   registryMetrics.mockReset();
   process.env.PROMETHEUS_METRICS_ENABLED = enabled ? 'true' : 'false';
 
-  const metricsModule = await import('./metrics');
+  const metricsModule = await import('pages/api/metrics');
   return metricsModule.default;
 }
 

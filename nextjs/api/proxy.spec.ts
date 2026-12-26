@@ -1,8 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 
+import handler, { getAllowedOrigins } from 'pages/api/proxy';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import handler, { getAllowedOrigins } from './proxy';
 
 const upstreamFetch = vi.hoisted(() => vi.fn());
 

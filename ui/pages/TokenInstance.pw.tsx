@@ -4,7 +4,6 @@ import config from 'configs/app';
 import * as addressMock from 'mocks/address/address';
 import * as tokenMock from 'mocks/tokens/tokenInfo';
 import * as tokenInstanceMock from 'mocks/tokens/tokenInstance';
-import * as socketServer from 'playwright/fixtures/socketServer';
 import { test, expect } from 'playwright/lib';
 import * as pwConfig from 'playwright/utils/config';
 
@@ -28,7 +27,10 @@ test.beforeEach(async({ mockApiResponse, mockAssetResponse, mockTextAd }) => {
   await mockAssetResponse(tokenInstanceMock.base.image_url as string, './playwright/mocks/image_md.jpg');
 });
 
-test('metadata update', async({ render, page, createSocket, mockApiResponse, mockAssetResponse }) => {
+test('metadata update', async({ render, page, mockApiResponse, mockAssetResponse }) => {
+  // the page waits 2 seconds before it asks for the new metadata
+  test.slow();
+
   const hooksConfig = {
     router: {
       query: { hash, id, tab: 'metadata' },
@@ -47,11 +49,11 @@ test('metadata update', async({ render, page, createSocket, mockApiResponse, moc
     name: 'Carmelo Anthony',
     description: 'Updated description',
   };
+  const instanceApiUrl = await mockApiResponse('general:token_instance', tokenInstanceMock.unique, { pathParams: { hash, id } });
   await mockApiResponse('general:token_instance_refresh_metadata', {} as never, { pathParams: { hash, id } });
   await mockAssetResponse(newMetadata.image_url, './playwright/mocks/image_long.jpg');
 
-  const component = await render(<TokenInstance/>, { hooksConfig }, { withSocket: true });
-  const socket = await createSocket();
+  const component = await render(<TokenInstance/>, { hooksConfig });
 
   // take a screenshot of initial state
   await expect(component).toHaveScreenshot({
@@ -59,12 +61,32 @@ test('metadata update', async({ render, page, createSocket, mockApiResponse, moc
     maskColor: pwConfig.maskColor,
   });
 
+  // from now on, the API waits with its answer until the test lets it go
+  let sendNewMetadata = () => {};
+  const isReady = new Promise<void>((resolve) => {
+    sendNewMetadata = resolve;
+  });
+  await page.route(instanceApiUrl, async(route) => {
+    await isReady;
+    await route.fulfill({
+      status: 200,
+      json: {
+        ...tokenInstanceMock.unique,
+        external_app_url: newMetadata.external_url,
+        image_url: newMetadata.image_url,
+        animation_url: newMetadata.animation_url,
+        metadata: newMetadata,
+      },
+    });
+  });
+
   // open the menu, click the button and submit form
+  const instanceRequest = page.waitForRequest(instanceApiUrl);
   await page.getByLabel('Address menu').click();
   await page.getByRole('menuitem', { name: 'Refresh metadata' }).click();
 
-  // join socket channel
-  const channel = await socketServer.joinChannel(socket, `token_instances:${ hash.toLowerCase() }`);
+  // the refresh was accepted, and the page asks for the new metadata
+  await instanceRequest;
 
   // check that button is disabled
   await page.getByLabel('Address menu').click();
@@ -77,18 +99,8 @@ test('metadata update', async({ render, page, createSocket, mockApiResponse, moc
     maskColor: pwConfig.maskColor,
   });
 
-  // send message in socket but with wrong token id
-  socketServer.sendMessage(socket, channel, 'fetched_token_instance_metadata', {
-    token_id: Number(id) + 1,
-    fetched_metadata: newMetadata,
-  });
-  await expect(page.getByText(newMetadata.description)).toBeHidden();
-
-  // send message in socket with correct token id
-  socketServer.sendMessage(socket, channel, 'fetched_token_instance_metadata', {
-    token_id: Number(id),
-    fetched_metadata: newMetadata,
-  });
+  sendNewMetadata();
+  await expect(page.getByText(newMetadata.description).first()).toBeVisible();
 
   // take a screenshot of updated state
   await expect(component).toHaveScreenshot({
@@ -105,7 +117,7 @@ test('metadata update failed', async({ render, page }) => {
     },
   };
 
-  const component = await render(<TokenInstance/>, { hooksConfig }, { withSocket: true });
+  const component = await render(<TokenInstance/>, { hooksConfig });
 
   // open the menu, click the button and submit form
   await page.getByLabel('Address menu').click();

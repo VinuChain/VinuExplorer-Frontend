@@ -9,11 +9,13 @@ export const LATE_FONT = `LateFont, ${ FALLBACK_FONT }`;
 interface Options {
   family?: string;
   weight?: number;
+  // in percent; for two weights of different widths, because both are the same font
+  size?: number;
 }
 
 // a web font that arrives, or fails to, when the test calls the returned function; each weight is a font file of its own;
 // it is the Poppins that all tests use, but as a file, because the style sheet of the tests has it built in
-export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500 }: Options = {}) => {
+export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500, size = 100 }: Options = {}) => {
   const face = readFileSync('./playwright/fonts.css', 'utf8')
     .split('@font-face')
     .find((text) => [ 'Poppins', 'font-weight: 500', 'U+0000-00FF' ].every((part) => text.includes(part)));
@@ -29,7 +31,13 @@ export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500
     await (await isSent ? route.fulfill({ contentType: 'font/woff2', body }) : route.abort());
   });
   await page.addStyleTag({
-    content: `@font-face { font-family: ${ family }; font-weight: ${ weight }; font-display: swap; src: url("${ url }") format("woff2"); }`,
+    content: `@font-face {
+      font-family: ${ family };
+      font-weight: ${ weight };
+      font-display: swap;
+      size-adjust: ${ size }%;
+      src: url("${ url }") format("woff2");
+    }`,
   });
 
   return async(isFound = true) => {

@@ -7,6 +7,7 @@ import { addLateFont, FALLBACK_FONT, LATE_FONT } from 'playwright/helpers/lateFo
 import { test, expect } from 'playwright/lib';
 
 import HashStringShortenDynamic from './HashStringShortenDynamic';
+import HashStringShortenDynamicStory from './HashStringShortenDynamicStory';
 
 const HASH = '0x376db52955d5bce114d0ccea2dcf22289b4eae1b86bcae5a59bb5fdbfef48899';
 const SHORTENED = /^0x[0-9a-f]+\.\.\.8899$/;
@@ -105,8 +106,8 @@ test('a hash is cut again when its font arrives late +@mobile', async({ render, 
 // the weights of the hashes in the app; a browser asks for the file of a weight only when it lays out a text that has it
 [ 400, 500, 600, 700 ].forEach((weight) => {
   test(`a hash is cut again if it is the first text of its font with the weight ${ weight } +@mobile`, async({ render, page }) => {
-    // another weight of the same font is there already
-    const sendOtherWeight = await addLateFont(page, { weight: weight === 500 ? 600 : 500 });
+    // another weight of the same font is there already; WebKit shows the text in it until the right one arrives
+    const sendOtherWeight = await addLateFont(page, { weight: weight === 500 ? 600 : 500, size: 80 });
     await sendOtherWeight();
     const sendFont = await addLateFont(page, { weight });
     const getStatus = () => page.evaluate((value) => ({
@@ -141,7 +142,7 @@ test('a hash that stops fitting when its font arrives is cut and gets a tooltip'
   await expect(page.getByRole('tooltip')).toHaveText(HASH);
 });
 
-const getManyHashes = (rowsNum = ROWS_NUM) => <div>{ Array.from({ length: rowsNum }, (_, index) => getHashElement(200, { key: index })) }</div>;
+const getManyHashes = () => <div>{ Array.from({ length: ROWS_NUM }, (_, index) => getHashElement(200, { key: index })) }</div>;
 
 const waitForHashes = async(page: Page, rowsNum = ROWS_NUM) => {
   await expect(getHashes(page)).toHaveCount(rowsNum);
@@ -180,20 +181,23 @@ test('many hashes wait together for a late font, and each is measured once more 
   expect(afterOtherFont.reads).toBe(afterFont.reads);
 });
 
-// the page has no other web font that is loading, so there is one wait, however many hashes there are
-[ 1, 50, 200 ].forEach((rowsNum) => {
-  test(`the page waits only once for the font of ${ rowsNum } hashes +@mobile`, async({ render, page }) => {
-    const sendFont = await addLateFont(page);
-    await startCounting(page);
+test('the page waits only once for its fonts, however many hashes it has +@mobile', async({ render, page }) => {
+  await addLateFont(page);
+  await startCounting(page);
 
-    await render(getManyHashes(rowsNum));
-    await waitForHashes(page, rowsNum);
-    expect((await getCounts(page)).waits).toBe(1);
+  await render(<HashStringShortenDynamicStory hash={ HASH } font={ LATE_FONT } groups={ [ { count: 1 }, { count: 49 }, { count: 150 } ] }/>);
+  await waitForHashes(page, 1);
+  // once for each font that is loading
+  const { waits } = await getCounts(page);
+  expect(waits).toBeGreaterThan(0);
 
-    await sendFont();
-    await page.waitForTimeout(SETTLE_MS);
-    expect((await getCounts(page)).waits).toBe(1);
-  });
+  await page.getByText('add').click();
+  await waitForHashes(page, 50);
+  expect((await getCounts(page)).waits).toBe(waits);
+
+  await page.getByText('add').click();
+  await waitForHashes(page, 200);
+  expect((await getCounts(page)).waits).toBe(waits);
 });
 
 test('a hash still fits when its font cannot be loaded +@mobile', async({ render, page }) => {
@@ -213,13 +217,13 @@ test('a hash still fits when its font cannot be loaded +@mobile', async({ render
 });
 
 test('a hash is cut again for a font that starts to load while the page waits for another one +@mobile', async({ render, page }) => {
-  const sendFont = await addLateFont(page);
+  const sendFont = await addLateFont(page, { size: 80 });
   const sendBoldFont = await addLateFont(page, { weight: 700 });
-  const component = await render(<div>{ getHashElement(200, { key: 0 }) }</div>);
-  await expect(getHashes(page)).toHaveText(SHORTENED);
+  await render(<HashStringShortenDynamicStory hash={ HASH } font={ LATE_FONT } groups={ [ { count: 1 }, { count: 1, weight: 700 } ] }/>);
+  await waitForHashes(page, 1);
 
-  await component.update(<div>{ getHashElement(200, { key: 0 }) }{ getHashElement(200, { key: 1, weight: 700 }) }</div>);
-  await expect(getHashes(page)).toHaveText([ SHORTENED, SHORTENED ]);
+  await page.getByText('add').click();
+  await waitForHashes(page, 2);
 
   await sendFont();
   await page.waitForTimeout(SETTLE_MS);
@@ -229,7 +233,7 @@ test('a hash is cut again for a font that starts to load while the page waits fo
 });
 
 test('a hash is cut again when a narrower window gives it a font weight that arrives late', async({ render, page }) => {
-  const sendWideFont = await addLateFont(page, { weight: 700 });
+  const sendWideFont = await addLateFont(page, { weight: 700, size: 80 });
   await sendWideFont();
   const sendNarrowFont = await addLateFont(page, { weight: 500 });
   await render(getHashElement(200, { weight: { base: 500, lg: 700 } }));

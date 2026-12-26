@@ -91,6 +91,8 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
 
   const handleMediaLoadError = React.useCallback(() => {
     if (mediaInfoQuery.data) {
+      // A poster may already have hidden the skeleton before the video failed.
+      setIsMediaLoading(true);
       if (mediaInfoIndex < mediaInfoQuery.data.length - 1) {
         setMediaInfoIndex(mediaInfoIndex + 1);
         return;

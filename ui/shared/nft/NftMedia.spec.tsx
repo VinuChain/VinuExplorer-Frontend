@@ -9,13 +9,14 @@ import type { TokenInstance } from 'types/api/token';
 import useQueryClientConfig from 'lib/api/useQueryClientConfig';
 import { MetadataUpdateContext } from 'ui/tokenInstance/contexts/metadataUpdate';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, renderHook, screen } from 'vitest/lib';
+import { act, cleanup, fireEvent, render, renderHook, screen } from 'vitest/lib';
 
 import NftMedia from './NftMedia';
 
 vi.mock('@chakra-ui/react', () => ({
   [String('AspectRatio')]: ({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) => <div ref={ ref }>{ children }</div>,
   [String('Box')]: ({ children }: { children: React.ReactNode }) => <div>{ children }</div>,
+  chakra: { video: ({ ref }: { ref: React.Ref<HTMLVideoElement> }) => <video ref={ ref } data-testid="video"/> },
 }));
 
 vi.mock('toolkit/chakra/skeleton', () => ({ [String('Skeleton')]: () => <div data-testid="loading"/> }));
@@ -33,16 +34,6 @@ vi.mock('./NftImage', () => {
   return { 'default': NftImage };
 });
 vi.mock('./NftMediaFullscreenModal', () => ({ 'default': () => null }));
-vi.mock('./NftVideo', () => {
-  // The real one loads the video again when one of these changes
-  const NftVideo = ({ src, onLoad, onError }: { src: string; onLoad: () => void; onError: () => void }) => {
-    React.useEffect(() => {
-      startVideo(src);
-    }, [ src, onLoad, onError ]);
-    return <div data-testid="video">{ src }</div>;
-  };
-  return { 'default': NftVideo };
-});
 
 // without a file extension, so the page has to ask the server for the type
 const ANIMATION = 'https://media.example/ipfs/animation';
@@ -65,7 +56,6 @@ const NO_TYPE = { status: 200, body: '{}' };
 const WITH_TYPE = { status: 200, body: '{"type":"image"}' };
 
 const loadImage = vi.fn<(src: string) => boolean>();
-const startVideo = vi.fn<(src: string) => void>();
 const fetchStub = vi.fn<(url: string) => Promise<Response>>();
 
 // The server takes a second for each answer
@@ -136,13 +126,13 @@ describe('NftMedia', () => {
     vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
     fetchStub.mockReset();
     loadImage.mockReset().mockReturnValue(true);
-    startVideo.mockReset();
     // the settings of the app, its retries included
     queryClient = renderHook(() => useQueryClientConfig()).result.current;
   });
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     onlineManager.setOnline(true);
     queryClient.clear();
     vi.useRealTimers();
@@ -460,7 +450,37 @@ describe('NftMedia', () => {
     expect(screen.queryByTestId('loading')).toBeNull();
   });
 
+  it.each([ 'before', 'after' ])('shows the skeleton during fallback lookup when the poster loads %s video failure', async(order) => {
+    const poster = document.createElement('img');
+    vi.stubGlobal('Image', function() {
+      return poster;
+    });
+    answerWith((url) => url === ANIMATION ? { status: 200, body: '{"type":"video"}' } : WITH_TYPE);
+    const data = { ...NFT, animation_url: ANIMATION, image_url: IMAGE };
+    render(<QueryClientProvider client={ queryClient }><NftMedia data={ data } autoplayVideo={ false }/></QueryClientProvider>);
+    act(() => scrollIntoView());
+    await wait(3_000);
+
+    expect(poster.src).toBe(IMAGE);
+    if (order === 'before') {
+      fireEvent.load(poster);
+      expect(screen.queryByTestId('loading')).toBeNull();
+    }
+    fireEvent.error(screen.getByTestId('video'));
+    expect(screen.queryByTestId('video')).toBeNull();
+    if (order === 'after') {
+      fireEvent.load(poster);
+    }
+    expect(getCheckedUrls()).toEqual([ ANIMATION, IMAGE, IMAGE ]);
+    expectOnly('loading');
+
+    await wait(1_500);
+    expect(screen.queryByTestId('image')?.textContent).toBe(IMAGE);
+    expect(screen.queryByTestId('loading')).toBeNull();
+  });
+
   it('does not restart a cached video when it scrolls into view', async() => {
+    const startVideo = vi.spyOn(HTMLMediaElement.prototype, 'src', 'set');
     const data = { ...NFT, animation_url: ANIMATION };
     answerWith(() => ({ status: 200, body: '{"type":"video"}' }));
     const close = await openNft(data);
@@ -497,6 +517,7 @@ describe('NftMedia', () => {
     { type: 'image', data: { ...NFT, image_url: IMAGE } },
     { type: 'video', data: { ...NFT, animation_url: ANIMATION } },
   ])('keeps the same $type element when only other fields change', async({ type, data }) => {
+    const startVideo = vi.spyOn(HTMLMediaElement.prototype, 'src', 'set');
     answerWith(() => ({ status: 200, body: JSON.stringify({ type }) }));
     await openNft(data);
     await wait(2_000);
@@ -587,6 +608,7 @@ describe('NftMedia', () => {
       { type: 'image', data: { ...NFT, image_url: IMAGE } },
       { type: 'video', data: { ...NFT, animation_url: ANIMATION } },
     ])('leaves the $type on the page as it is', async({ type, data }) => {
+      const startVideo = vi.spyOn(HTMLMediaElement.prototype, 'src', 'set');
       const getAnswer = () => ({ status: 200, body: JSON.stringify({ type }) });
       answerWith(getAnswer);
       const element = await openAndRefresh(data, type, getAnswer);

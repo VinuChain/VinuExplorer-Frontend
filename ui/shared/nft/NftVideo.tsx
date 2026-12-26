@@ -54,7 +54,7 @@ const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'o
     }
   }, [ loadViaHttp, onError, transport ]);
 
-  const loadPosterViaHttp = React.useCallback(async(src: string) => {
+  const loadPosterViaHttp = React.useCallback((src: string) => {
     if (!ref.current) {
       return;
     }
@@ -65,6 +65,10 @@ const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'o
     onLoad && (poster.onload = onLoad);
     poster.src = src;
     ref.current.poster = poster.src;
+
+    return () => {
+      poster.onload = null;
+    };
   }, [ onLoad ]);
 
   const loadPosterViaIpfs = React.useCallback((url: string) => {
@@ -90,8 +94,7 @@ const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'o
           loadPosterViaIpfs(mediaInfo.src);
           break;
         case 'http':
-          loadPosterViaHttp(mediaInfo.src);
-          break;
+          return loadPosterViaHttp(mediaInfo.src);
       }
     }
 

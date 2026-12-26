@@ -146,8 +146,8 @@ is back.
 
 Production envs (chain ID, RPC/API hosts, feature flags, third-party tokens) are
 **not** in this repo. They are injected at container-run time from
-`VinuChain/vinuexplorer-backend`. Fork-specific envs are documented in
-`.env.example` and validated by `deploy/tools/envs-validator/schema.ts`:
+`VinuChain/vinuexplorer-backend`. `deploy/tools/envs-validator/schema.ts` validates
+them. These matter most for the fork (`.env.example` lists only secrets):
 
 | Env | Purpose |
 | --- | --- |

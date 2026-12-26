@@ -9,6 +9,7 @@ const nodeFetch = vi.hoisted(() => vi.fn());
 vi.mock('node-fetch', () => ({
   'default': nodeFetch,
   AbortError: class AbortError extends Error {},
+  isRedirect: () => false,
 }));
 
 vi.mock('nextjs/utils/logger', () => ({

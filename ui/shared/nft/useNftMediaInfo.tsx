@@ -7,9 +7,13 @@ import type { StaticRoute } from 'nextjs-routes';
 import { route } from 'nextjs-routes';
 
 import config from 'configs/app';
+import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
+import { SECOND } from 'toolkit/utils/consts';
 
 import type { MediaType, Size, TransportType } from './utils';
 import { getPreliminaryMediaType } from './utils';
+
+const BUSY_STATUS = 503;
 
 interface Params {
   data: TokenInstance;
@@ -30,9 +34,9 @@ export default function useNftMediaInfo({ data, size, allowedTypes, field, isEna
   const url = data[field];
   const query = useQuery({
     queryKey: [ 'nft-media-info', data.id, url, size, ...(allowedTypes ? allowedTypes : []) ],
-    queryFn: async() => {
+    queryFn: async({ signal }) => {
       const metadataField = field === 'animation_url' ? 'animation_url' : 'image';
-      const mediaType = await getMediaType(data, field);
+      const mediaType = await getMediaType(data, field, signal);
 
       if (!mediaType || (allowedTypes ? !allowedTypes.includes(mediaType) : false)) {
         return null;
@@ -48,12 +52,18 @@ export default function useNftMediaInfo({ data, size, allowedTypes, field, isEna
       ].filter(Boolean);
     },
     enabled: isEnabled,
+    // A known type stays while it is cached. If it was checked again, a failed check would hide media that is already showing.
+    staleTime: ({ state }) => state.data ? Infinity : 0,
+    // Only a busy server gets here. Every NFT of a page waits for a different time, so that they do not all ask again at once.
+    retryDelay: (failureCount) => (2 ** (failureCount + 1) + 2 * Math.random()) * SECOND,
+    // With the function from the default options, a failed query would not load again when the full-screen view opens again
+    throwOnError: false,
   });
 
   return query;
 }
 
-async function getMediaType(data: TokenInstance, field: Params['field']): Promise<MediaType | undefined> {
+async function getMediaType(data: TokenInstance, field: Params['field'], signal: AbortSignal): Promise<MediaType | undefined> {
   const url = data[field];
 
   if (!url) {
@@ -82,11 +92,21 @@ async function getMediaType(data: TokenInstance, field: Params['field']): Promis
 
   try {
     const mediaTypeResourceUrl = route({ pathname: '/node-api/media-type' as StaticRoute<'/api/media-type'>['pathname'], query: { url } });
-    const response = await fetch(mediaTypeResourceUrl);
+    const response = await fetch(mediaTypeResourceUrl, { signal });
+
+    if (response.status === BUSY_STATUS) {
+      throw Object.assign(new Error('The media type check is busy'), { status: BUSY_STATUS });
+    }
+
     const payload = await response.json() as { type: MediaType | undefined };
 
     return payload.type;
   } catch (error) {
+    // Neither a cancelled check nor a busy server says anything about the media, so the query must not keep them as "no type"
+    if (signal.aborted || getErrorObjStatusCode(error) === BUSY_STATUS) {
+      throw error;
+    }
+
     return;
   }
 }

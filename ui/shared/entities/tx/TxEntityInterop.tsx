@@ -58,7 +58,7 @@ const TxEntityInterop = ({ chain, hash, ...props }: Props) => {
     <TxEntity.Container { ...partsProps.container }>
       { chain && !props.noIcon && (
         <Tooltip content={ `${ chain.chain_name ? chain.chain_name : 'External chain' } (chain id ${ chain.chain_id })` }>
-          <Box>
+          <Box flexShrink={ 0 }>
             { chain.chain_logo ? (
               <Image
                 src={ chain.chain_logo }

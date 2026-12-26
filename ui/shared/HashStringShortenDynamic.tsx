@@ -12,47 +12,87 @@ import type { BoxProps } from '@chakra-ui/react';
 import { chakra } from '@chakra-ui/react';
 import { debounce } from 'es-toolkit';
 import React, { useCallback, useEffect, useRef } from 'react';
-import type { FontFace } from 'use-font-face-observer';
-import useFontFaceObserver from 'use-font-face-observer';
 
-import { Tooltip } from 'toolkit/chakra/tooltip';
-import { BODY_TYPEFACE, HEADING_TYPEFACE } from 'toolkit/theme/foundations/typography';
+import { onFontsLoad } from 'toolkit/utils/fontsLoad';
+import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 const TAIL_LENGTH = 4;
 const HEAD_MIN_LENGTH = 4;
 
+// Let fonts already loading on the page finish before the first measurement if they can.
+// Share the frame so all hashes start their measurements together.
+let nextFrame: Promise<void> | undefined;
+function waitForFrame() {
+  nextFrame ??= new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      nextFrame = undefined;
+      resolve();
+    });
+  });
+  return nextFrame;
+}
+
+// A section can open without a window resize or a font load. Watch only until its boxes have a width.
+const waitingForWidth = new Map<Element, Set<() => void>>();
+let widthObserver: ResizeObserver | undefined;
+
+function onWidth(parent: HTMLElement, callback: () => void) {
+  widthObserver ??= new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      if (contentRect.width > 0) {
+        const callbacks = waitingForWidth.get(target);
+        waitingForWidth.delete(target);
+        widthObserver?.unobserve(target);
+        callbacks?.forEach((measure) => measure());
+      }
+    }
+  });
+
+  const callbacks = waitingForWidth.get(parent) ?? new Set<() => void>();
+  if (!callbacks.size) {
+    waitingForWidth.set(parent, callbacks);
+    widthObserver.observe(parent);
+  }
+  callbacks.add(callback);
+  return () => {
+    if (callbacks.delete(callback) && !callbacks.size && waitingForWidth.get(parent) === callbacks) {
+      waitingForWidth.delete(parent);
+      widthObserver?.unobserve(parent);
+    }
+  };
+}
+
 interface Props extends BoxProps {
   hash: string;
-  fontWeight?: string | number;
   noTooltip?: boolean;
   tooltipInteractive?: boolean;
   tailLength?: number;
   as?: React.ElementType;
 }
 
-const HashStringShortenDynamic = ({ hash, fontWeight = '400', noTooltip, tailLength = TAIL_LENGTH, as = 'span', tooltipInteractive, ...props }: Props) => {
+const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, as = 'span', tooltipInteractive, ...props }: Props) => {
   const elementRef = useRef<HTMLSpanElement>(null);
   const [ displayedString, setDisplayedString ] = React.useState(hash ?? '');
 
-  const isFontFaceLoaded = useFontFaceObserver([
-    { family: BODY_TYPEFACE, weight: String(fontWeight) as FontFace['weight'] },
-    { family: HEADING_TYPEFACE, weight: String(fontWeight) as FontFace['weight'] },
-  ]);
-
-  const calculateString = useCallback(() => {
-    const parent = elementRef?.current?.parentNode as HTMLElement;
-    if (!parent) {
+  const calculateString = useCallback(async(parent: HTMLElement) => {
+    // Check for display:none across the whole batch before any probe changes the layout.
+    if (parent.checkVisibility?.() === false) {
       return;
     }
-
+    await Promise.resolve();
+    // A flex item can shrink to the last shortened text. Give it the full hash before measuring it again.
     const shadowEl = document.createElement('span');
     shadowEl.style.opacity = '0';
-    parent.appendChild(shadowEl);
     shadowEl.textContent = hash;
+    parent.appendChild(shadowEl);
 
-    const parentWidth = getWidth(parent);
-
-    if (getWidth(shadowEl) > parentWidth) {
+    const parentWidth = await getWidth(parent);
+    if (!parentWidth) {
+      shadowEl.remove();
+      return;
+    }
+    let text = hash;
+    if (await getWidth(shadowEl) > parentWidth) {
       const tail = hash.slice(-tailLength);
       let leftI = HEAD_MIN_LENGTH;
       let rightI = hash.length - tailLength;
@@ -61,33 +101,62 @@ const HashStringShortenDynamic = ({ hash, fontWeight = '400', noTooltip, tailLen
         const medI = ((rightI - leftI) % 2) ? leftI + (rightI - leftI + 1) / 2 : leftI + (rightI - leftI) / 2;
         const res = hash.slice(0, medI) + '...' + tail;
         shadowEl.textContent = res;
-        if (getWidth(shadowEl) < parentWidth) {
+        if (await getWidth(shadowEl) < parentWidth) {
           leftI = medI;
         } else {
           rightI = medI;
         }
       }
-      setDisplayedString(hash.slice(0, rightI - 1) + '...' + tail);
-    } else {
-      setDisplayedString(hash);
+      text = hash.slice(0, rightI - 1) + '...' + tail;
     }
 
-    parent.removeChild(shadowEl);
+    shadowEl.remove();
+    return text;
   }, [ hash, tailLength ]);
 
-  // we want to do recalculation when isFontFaceLoaded flag is changed
-  // but we don't want to create more resize event listeners
-  // that's why there are separate useEffect hooks
   useEffect(() => {
-    calculateString();
-  }, [ calculateString, isFontFaceLoaded ]);
+    let cancelled = false;
+    let cancelWait: (() => void) | undefined;
+    const measure = async(waitForFont = true) => {
+      const parent = elementRef.current?.parentElement;
+      if (cancelled || !parent) {
+        return;
+      }
+      const text = await calculateString(parent);
+      if (cancelled) {
+        return;
+      }
+      if (text === undefined) {
+        if (typeof ResizeObserver !== 'undefined') {
+          cancelWait = onWidth(parent, () => measure());
+        }
+        return;
+      }
+      setDisplayedString(text);
+      if (waitForFont) {
+        // Measuring the text can start loading its font.
+        cancelWait = onFontsLoad(() => measure(false));
+      }
+    };
 
-  useEffect(() => {
-    const resizeHandler = debounce(calculateString, 100);
+    if (document.fonts?.status === 'loading') {
+      waitForFrame().then(() => measure());
+    } else {
+      measure();
+    }
+
+    // in a window of another width the hash can also have another font weight, with a font file of its own
+    const resizeHandler = debounce(() => {
+      cancelWait?.();
+      measure();
+    }, 100);
 
     window.addEventListener('resize', resizeHandler);
     return function cleanup() {
       window.removeEventListener('resize', resizeHandler);
+      resizeHandler.cancel();
+      cancelled = true;
+      cancelWait?.();
     };
   }, [ calculateString ]);
 
@@ -100,20 +169,25 @@ const HashStringShortenDynamic = ({ hash, fontWeight = '400', noTooltip, tailLen
 
   if (isTruncated && !noTooltip) {
     return (
-      <Tooltip
+      <LinkTextTooltip
         content={ hash }
+        description={ hash }
         contentProps={{ maxW: { base: 'calc(100vw - 8px)', lg: '400px' } }}
         interactive={ tooltipInteractive }
+        textRef={ elementRef }
       >
         { content }
-      </Tooltip>
+      </LinkTextTooltip>
     );
   }
 
   return content;
 };
 
-function getWidth(el: HTMLElement) {
+// Let every hash write its next candidate before any of them reads a width.
+// The reads then share one layout per step of the search, even when a font changes hundreds of hashes.
+async function getWidth(el: HTMLElement) {
+  await Promise.resolve();
   return el.getBoundingClientRect().width;
 }
 

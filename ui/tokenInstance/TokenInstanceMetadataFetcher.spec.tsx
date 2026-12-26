@@ -22,7 +22,11 @@ vi.mock('@chakra-ui/react', () => ({ [String('Spinner')]: () => null, [String('C
 vi.mock('toolkit/chakra/alert', () => ({ [String('Alert')]: () => null }));
 vi.mock('toolkit/chakra/dialog', () => {
   const Children = ({ children }: { children: React.ReactNode }) => <div>{ children }</div>;
-  return Object.fromEntries([ 'DialogRoot', 'DialogContent', 'DialogHeader', 'DialogBody' ].map((name) => [ name, Children ]));
+  const DialogRoot = ({ children, onOpenChange }: { children: React.ReactNode; onOpenChange: (details: { open: boolean }) => void }) => {
+    const handleClose = React.useCallback(() => onOpenChange({ open: false }), [ onOpenChange ]);
+    return <div><button data-testid="close" onClick={ handleClose }/>{ children }</div>;
+  };
+  return { DialogRoot, ...Object.fromEntries([ 'DialogContent', 'DialogHeader', 'DialogBody' ].map((name) => [ name, Children ])) };
 });
 vi.mock('toolkit/chakra/toaster', () => ({ toaster }));
 vi.mock('configs/app/services', () => ({ 'default': { reCaptchaV2: { siteKey: 'site-key' } } }));
@@ -60,23 +64,29 @@ interface Answer {
 const OLD_ANSWER: Answer = { status: 200, body: OLD };
 const NEW_ANSWER: Answer = { status: 200, body: NEW };
 const ACCEPTED: Answer = { status: 202, body: { message: 'Refetch metadata request accepted' } };
+const NO_ANSWER = null;
 const CAPTCHA_REQUIRED: Answer = { status: 429, body: { message: 'reCAPTCHA required' } };
 
-const getInstance = vi.fn<(url: string) => Answer>();
+const getInstance = vi.fn<(url: string) => Answer | null>();
 const requestRefresh = vi.fn<(url: string) => Answer>();
 
 // The server takes 100 ms for each answer
 const fetchStub = async(url: string, params?: { signal?: AbortSignal }) => {
-  const { status, body } = url.endsWith('/refetch-metadata') ? requestRefresh(url) : getInstance(url);
+  const answer = url.endsWith('/refetch-metadata') ? requestRefresh(url) : getInstance(url);
+  if (!answer) {
+    return new Promise<Response>((_resolve, reject) => {
+      params?.signal?.addEventListener('abort', () => reject(params.signal?.reason));
+    });
+  }
   await new Promise((resolve) => setTimeout(resolve, 100));
   params?.signal?.throwIfAborted();
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { 'content-type': 'application/json' } });
 };
 
 const Controls = () => {
   const { status, setStatus } = useMetadataUpdateContext() || {};
   const handleClick = React.useCallback(() => setStatus?.('MODAL_OPENED'), [ setStatus ]);
-  return <button onClick={ handleClick }>{ status }</button>;
+  return <button data-testid="refresh" onClick={ handleClick }>{ status }</button>;
 };
 
 // What the media of the NFT gets to see
@@ -119,13 +129,13 @@ async function wait(duration: number) {
 
 async function clickRefresh() {
   const page = render(getPage(ID));
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByTestId('refresh'));
   // the request starts 100 ms after the click and takes 100 ms
   await wait(1_000);
   return page;
 }
 
-const getStatus = () => screen.getByRole('button').textContent;
+const getStatus = () => screen.getByTestId('refresh').textContent;
 const getLastToast = () => toaster.update.mock.lastCall?.[1];
 
 describe('TokenInstanceMetadataFetcher', () => {
@@ -223,10 +233,72 @@ describe('TokenInstanceMetadataFetcher', () => {
     expect(getInstance).toHaveBeenCalledTimes(2);
   });
 
+  it('gives up on a request without an answer, and asks again', async() => {
+    getInstance.mockReturnValueOnce(NO_ANSWER).mockReturnValue(NEW_ANSWER);
+    await clickRefresh();
+    await wait(20_000);
+
+    expect(queryClient.getQueryData(queryKey)).toEqual(NEW);
+    expect(getInstance).toHaveBeenCalledTimes(2);
+    expect(getStatus()).toBe('SUCCESS');
+  });
+
+  it('ends after two minutes at most when the server never answers', async() => {
+    getInstance.mockReturnValue(NO_ANSWER);
+    await clickRefresh();
+    await wait(125_000);
+
+    expect(getInstance).toHaveBeenCalledTimes(6);
+    expect(getLastToast()).toMatchObject({ type: 'info' });
+    expect(getStatus()).toBe('INITIAL');
+  });
+
+  it('keeps the new data when an older answer arrives later', async() => {
+    let sendOlderAnswer = () => {};
+    const olderAnswer = new Promise<TokenInstance>((resolve) => {
+      sendOlderAnswer = () => resolve(OLD);
+    });
+    getInstance.mockReturnValue(NEW_ANSWER);
+    await clickRefresh();
+    queryClient.fetchQuery({ queryKey, queryFn: () => olderAnswer }).catch(() => {});
+    await wait(5_000);
+    expect(queryClient.getQueryData(queryKey)).toEqual(NEW);
+
+    sendOlderAnswer();
+    await wait(1_000);
+
+    expect(queryClient.getQueryData(queryKey)).toEqual(NEW);
+  });
+
+  it('stops the first refresh when a second one starts', async() => {
+    await clickRefresh();
+    fireEvent.click(screen.getByTestId('refresh'));
+    await wait(90_000);
+
+    expect(requestRefresh).toHaveBeenCalledTimes(2);
+    expect(getInstance).toHaveBeenCalledTimes(6);
+    expect(toaster.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops without an error when the visitor closes the dialog', async() => {
+    requestRefresh.mockReturnValue(CAPTCHA_REQUIRED);
+    render(getPage(ID));
+    fireEvent.click(screen.getByTestId('refresh'));
+    await wait(150);
+    expect(requestRefresh).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('close'));
+    await wait(10_000);
+
+    expect(toaster.error).not.toHaveBeenCalled();
+    expect(requestRefresh).toHaveBeenCalledTimes(1);
+    expect(getInstance).not.toHaveBeenCalled();
+    expect(getStatus()).toBe('INITIAL');
+  });
+
   describe('when the request is refused', () => {
     it.each([
       { status: 403, message: 'Invalid reCAPTCHA response' },
-      { status: 409, message: 'This NFT was refreshed a moment ago' },
+      { status: 404, message: 'Not found' },
     ])('shows the message of a $status answer', async({ status, message }) => {
       requestRefresh.mockReturnValue({ status, body: { message } });
       await clickRefresh();
@@ -264,7 +336,9 @@ describe('TokenInstanceMetadataFetcher', () => {
       const { unmount } = await clickRefresh();
       await wait(3_000);
       expect(getInstance).toHaveBeenCalledTimes(1);
+      expect(toaster.remove).not.toHaveBeenCalled();
       unmount();
+      expect(toaster.remove).toHaveBeenCalledWith(toaster.loading.mock.lastCall?.[0].id);
       await wait(90_000);
 
       expect(getInstance).toHaveBeenCalledTimes(1);
@@ -273,7 +347,7 @@ describe('TokenInstanceMetadataFetcher', () => {
 
     it('does not start asking when the request is accepted later', async() => {
       const { unmount } = render(getPage(ID));
-      fireEvent.click(screen.getByRole('button'));
+      fireEvent.click(screen.getByTestId('refresh'));
       await wait(150);
       expect(requestRefresh).toHaveBeenCalledTimes(1);
       unmount();

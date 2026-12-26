@@ -53,7 +53,7 @@ test('metadata update', async({ render, page, mockApiResponse, mockAssetResponse
   await mockApiResponse('general:token_instance_refresh_metadata', {} as never, { pathParams: { hash, id } });
   await mockAssetResponse(newMetadata.image_url, './playwright/mocks/image_long.jpg');
 
-  const component = await render(<TokenInstance/>, { hooksConfig }, { withSocket: true });
+  const component = await render(<TokenInstance/>, { hooksConfig });
 
   // take a screenshot of initial state
   await expect(component).toHaveScreenshot({
@@ -117,7 +117,7 @@ test('metadata update failed', async({ render, page }) => {
     },
   };
 
-  const component = await render(<TokenInstance/>, { hooksConfig }, { withSocket: true });
+  const component = await render(<TokenInstance/>, { hooksConfig });
 
   // open the menu, click the button and submit form
   await page.getByLabel('Address menu').click();

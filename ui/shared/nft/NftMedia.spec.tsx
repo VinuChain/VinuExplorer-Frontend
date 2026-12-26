@@ -460,6 +460,23 @@ describe('NftMedia', () => {
     expect(screen.queryByTestId('loading')).toBeNull();
   });
 
+  it('does not restart a cached video when it scrolls into view', async() => {
+    const data = { ...NFT, animation_url: ANIMATION };
+    answerWith(() => ({ status: 200, body: '{"type":"video"}' }));
+    const close = await openNft(data);
+    await wait(2_000);
+    close();
+
+    startVideo.mockClear();
+    await openPage(data);
+    expect(startVideo).toHaveBeenCalledWith(ANIMATION);
+    act(() => scrollIntoView());
+    await wait(500);
+
+    expect(startVideo).toHaveBeenCalledTimes(1);
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
+
   it('starts again for another NFT with the same URLs', async() => {
     const data = { ...NFT, image_url: IMAGE };
     answerWith(() => NO_TYPE);

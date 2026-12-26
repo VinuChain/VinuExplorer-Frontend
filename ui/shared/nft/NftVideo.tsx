@@ -55,16 +55,15 @@ const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'o
   }, [ loadViaHttp, onError, transport ]);
 
   const loadPosterViaHttp = React.useCallback(async(src: string) => {
-    if (!ref.current || !ref.current.poster) {
+    if (!ref.current) {
       return;
     }
 
     const poster = new Image();
-    poster.src = src;
     // we want to call onLoad right after the poster is loaded
     // otherwise, the skeleton will be shown underneath the element until the video is loaded
     onLoad && (poster.onload = onLoad);
-
+    poster.src = src;
     ref.current.poster = poster.src;
   }, [ onLoad ]);
 

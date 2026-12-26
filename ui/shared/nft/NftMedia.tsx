@@ -62,6 +62,8 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
   const isEnabled = !isLoading && inView && (mediaInfoField === 'image_url' || animationCheck !== 'waiting');
   const mediaUrl = data[mediaInfoField];
   const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled });
+  const canTryImage = mediaInfoField === 'animation_url' && animationCheck !== 'last';
+  const canRetryAnimation = animationCheck === 'skipped' && Boolean(data.animation_url);
 
   React.useEffect(() => {
     // The query can hold the result of an earlier visit, or of another card for an NFT with the same id. That one is enough
@@ -71,7 +73,7 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
     const isChecked = isEnabled && !mediaInfoQuery.isPending && mediaInfoQuery.fetchStatus === 'idle' && !mediaInfoQuery.data;
 
     if (isKnown || isChecked) {
-      if (mediaInfoField === 'animation_url' && animationCheck !== 'last') {
+      if (canTryImage) {
         setMediaInfoField('image_url');
       } else {
         setIsMediaLoadingError(true);
@@ -80,7 +82,7 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
     }
   }, [
     isLoading, isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data,
-    mediaInfoField, mediaUrl, animationCheck,
+    canTryImage, mediaUrl,
   ]);
 
   const handleMediaLoaded = React.useCallback(() => {
@@ -92,11 +94,11 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
       if (mediaInfoIndex < mediaInfoQuery.data.length - 1) {
         setMediaInfoIndex(mediaInfoIndex + 1);
         return;
-      } else if (mediaInfoField === 'animation_url' && animationCheck !== 'last') {
+      } else if (canTryImage) {
         setMediaInfoField('image_url');
         setMediaInfoIndex(0);
         return;
-      } else if (animationCheck === 'skipped' && data.animation_url) {
+      } else if (canRetryAnimation) {
         setAnimationCheck('last');
         setMediaInfoField('animation_url');
         setMediaInfoIndex(0);
@@ -106,7 +108,7 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
 
     setIsMediaLoading(false);
     setIsMediaLoadingError(true);
-  }, [ animationCheck, data.animation_url, mediaInfoField, mediaInfoIndex, mediaInfoQuery.data ]);
+  }, [ canTryImage, canRetryAnimation, mediaInfoIndex, mediaInfoQuery.data ]);
 
   // After a metadata refresh, the media behind a placeholder gets one more chance. Media that is on the page stays as it is.
   const { refreshCount } = useMetadataUpdateContext() || {};

@@ -50,10 +50,13 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
       return;
     }
 
-    // The mobile and desktop lists can both be mounted. The hidden one gets measured on resize.
     const parentWidth = await getWidth(parent);
-    if (!parentWidth || parent !== elementRef.current?.parentElement) {
+    if (parent !== elementRef.current?.parentElement) {
       return;
+    }
+    // A hidden section can open without a resize. Keep the full hash and still wait for any loading font.
+    if (!parentWidth) {
+      return hash;
     }
 
     let text = hash;

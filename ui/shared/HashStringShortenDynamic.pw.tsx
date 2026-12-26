@@ -103,6 +103,27 @@ test('a hash is cut again when its font arrives late +@mobile', async({ render, 
   expect(await isInsideBox(page)).toBe(true);
 });
 
+test('a hash shown without a resize fits when its font arrives +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  // Another part of the page starts loading the font while the section is hidden.
+  await page.evaluate(() => {
+    void document.fonts.load('500 16px LateFont');
+  });
+  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe('loading');
+
+  await render(<div hidden data-testid="section">{ getHashElement(200) }</div>);
+  await expect(getHashes(page)).toHaveText(HASH);
+  await expect(getHashes(page)).toBeHidden();
+  // Let the first measurement finish while the section still has no width.
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.getByTestId('section').evaluate((element) => element.removeAttribute('hidden'));
+  await expect(getHashes(page)).toBeVisible();
+
+  await sendFont();
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
 test('a hash added by clicking is measured again after its font arrives +@mobile', async({ render, page }) => {
   const sendFont = await addLateFont(page);
   await render(<HashStringShortenDynamicStory hash={ HASH } font={ LATE_FONT } groups={ [ { count: 0 }, { count: 1 } ] }/>);

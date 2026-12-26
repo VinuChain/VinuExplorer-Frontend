@@ -103,6 +103,24 @@ test('a hash is cut again when its font arrives late +@mobile', async({ render, 
   expect(await isInsideBox(page)).toBe(true);
 });
 
+test('a hash added by clicking is measured again after its font arrives +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await render(<HashStringShortenDynamicStory hash={ HASH } font={ LATE_FONT } groups={ [ { count: 0 }, { count: 1 } ] }/>);
+  await expect(getHashes(page)).toHaveCount(0);
+  // Only the click starts loading the hash font. No earlier font load can trigger a second measurement.
+  await page.evaluate(async() => {
+    await document.fonts.ready;
+  });
+  await page.getByRole('button', { name: 'add' }).click();
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  const length = await getLength(page);
+
+  await sendFont();
+  await expect.poll(() => getLength(page)).toBeLessThan(length);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
 // the weights of the hashes in the app; a browser asks for the file of a weight only when it lays out a text that has it
 [ 400, 500, 600, 700 ].forEach((weight) => {
   test(`a hash is cut again if it is the first text of its font with the weight ${ weight } +@mobile`, async({ render, page }) => {

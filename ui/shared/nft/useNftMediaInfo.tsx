@@ -1,4 +1,4 @@
-import type { UseQueryResult } from '@tanstack/react-query';
+import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 
 import type { TokenInstance } from 'types/api/token';
@@ -15,10 +15,13 @@ import { getPreliminaryMediaType } from './utils';
 
 const BUSY_STATUS = 503;
 
-interface Params {
+interface MediaParams {
   data: TokenInstance;
   size: Size;
   allowedTypes?: Array<MediaType>;
+}
+
+interface Params extends MediaParams {
   field: 'animation_url' | 'image_url';
   isEnabled: boolean;
 }
@@ -30,10 +33,22 @@ interface MediaInfo {
   transport: TransportType;
 }
 
+function getQueryKey({ data, size, allowedTypes }: MediaParams, field: Params['field']) {
+  return [ 'nft-media-info', data.id, data[field], size, ...(allowedTypes ? allowedTypes : []) ];
+}
+
+// While the results are cached, the image is enough when it has a known type and the last check of the animation ended without one
+export function isKnownImageEnough(queryClient: QueryClient, params: MediaParams): boolean {
+  const animation = queryClient.getQueryState(getQueryKey(params, 'animation_url'));
+  const isAnimationWithoutType = animation?.data === null || animation?.status === 'error';
+
+  return isAnimationWithoutType && Boolean(queryClient.getQueryData(getQueryKey(params, 'image_url')));
+}
+
 export default function useNftMediaInfo({ data, size, allowedTypes, field, isEnabled }: Params): UseQueryResult<Array<MediaInfo> | null> {
   const url = data[field];
   const query = useQuery({
-    queryKey: [ 'nft-media-info', data.id, url, size, ...(allowedTypes ? allowedTypes : []) ],
+    queryKey: getQueryKey({ data, size, allowedTypes }, field),
     queryFn: async({ signal }) => {
       const metadataField = field === 'animation_url' ? 'animation_url' : 'image';
       const mediaType = await getMediaType(data, field, signal);

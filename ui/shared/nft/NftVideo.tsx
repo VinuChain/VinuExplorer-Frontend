@@ -19,7 +19,8 @@ const POSTER_ALLOWED_TYPES = [ 'image' as const ];
 const NftVideo = ({ src, transport, instance, autoPlay = true, onLoad, size = 'original', onError, onClick, ...rest }: Props) => {
   const ref = React.useRef<HTMLVideoElement>(null);
 
-  const mediaInfoQuery = useNftMediaInfo({ data: instance, size, field: 'image_url', isEnabled: true, allowedTypes: POSTER_ALLOWED_TYPES });
+  // Only a video that waits for the pointer uses the poster
+  const mediaInfoQuery = useNftMediaInfo({ data: instance, size, field: 'image_url', isEnabled: !autoPlay, allowedTypes: POSTER_ALLOWED_TYPES });
   const loadImageViaIpfs = useLoadImageViaIpfs();
 
   const handleMouseEnter = React.useCallback(() => {

@@ -1,5 +1,6 @@
 import type { HTMLChakraProps } from '@chakra-ui/react';
 import { AspectRatio, Box } from '@chakra-ui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { useInView } from 'react-intersection-observer';
 
@@ -14,7 +15,7 @@ import NftHtml from './NftHtml';
 import NftImage from './NftImage';
 import NftMediaFullscreenModal from './NftMediaFullscreenModal';
 import NftVideo from './NftVideo';
-import useNftMediaInfo from './useNftMediaInfo';
+import useNftMediaInfo, { isKnownImageEnough } from './useNftMediaInfo';
 import type { MediaType, Size } from './utils';
 import { mediaStyleProps } from './utils';
 
@@ -32,35 +33,55 @@ interface ContentProps extends Props {
   onRetry: () => void;
 }
 
+// waiting: not decided yet, so no check may start
+// skipped: a known image is enough
+// last: the file of that image did not load, so only the animation is left
+type AnimationCheck = 'waiting' | 'started' | 'skipped' | 'last';
+
 const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoading, withFullscreen, autoplayVideo, fallback, ...rest }: ContentProps) => {
   const [ isMediaLoading, setIsMediaLoading ] = React.useState(true);
   const [ isMediaLoadingError, setIsMediaLoadingError ] = React.useState(false);
   const [ mediaInfoIndex, setMediaInfoIndex ] = React.useState(0);
   const [ mediaInfoField, setMediaInfoField ] = React.useState<'animation_url' | 'image_url'>('animation_url');
+  const [ animationCheck, setAnimationCheck ] = React.useState<AnimationCheck>('waiting');
+
+  const queryClient = useQueryClient();
 
   const { ref, inView } = useInView({ triggerOnce: true });
 
-  const isEnabled = !isLoading && inView;
+  // Decided while rendering, because an effect would come after the query has sent its request
+  if (animationCheck === 'waiting' && mediaInfoField === 'animation_url' && !isLoading) {
+    if (isKnownImageEnough(queryClient, { data, size, allowedTypes })) {
+      setAnimationCheck('skipped');
+      setMediaInfoField('image_url');
+    } else if (inView) {
+      setAnimationCheck('started');
+    }
+  }
+
+  const isEnabled = !isLoading && inView && (mediaInfoField === 'image_url' || animationCheck !== 'waiting');
   const mediaUrl = data[mediaInfoField];
   const mediaInfoQuery = useNftMediaInfo({ data, size, allowedTypes, field: mediaInfoField, isEnabled });
 
   React.useEffect(() => {
     // The query can hold the result of an earlier visit, or of another card for an NFT with the same id. That one is enough
-    // when there is no URL to check, and for an animation without a type, because it must not hold up the image.
-    const isKnown = !isLoading && mediaInfoQuery.data === null &&
-      (!mediaUrl || (mediaInfoField === 'animation_url' && Boolean(data.image_url)));
+    // when there is no URL to check.
+    const isKnown = !isLoading && mediaInfoQuery.data === null && !mediaUrl;
     // Any other result without a type only counts when no new check is running or paused
     const isChecked = isEnabled && !mediaInfoQuery.isPending && mediaInfoQuery.fetchStatus === 'idle' && !mediaInfoQuery.data;
 
     if (isKnown || isChecked) {
-      if (mediaInfoField === 'animation_url') {
+      if (mediaInfoField === 'animation_url' && animationCheck !== 'last') {
         setMediaInfoField('image_url');
       } else {
         setIsMediaLoadingError(true);
         setIsMediaLoading(false);
       }
     }
-  }, [ isLoading, isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data, mediaInfoField, mediaUrl, data.image_url ]);
+  }, [
+    isLoading, isEnabled, mediaInfoQuery.isPending, mediaInfoQuery.fetchStatus, mediaInfoQuery.data,
+    mediaInfoField, mediaUrl, animationCheck,
+  ]);
 
   const handleMediaLoaded = React.useCallback(() => {
     setIsMediaLoading(false);
@@ -71,8 +92,13 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
       if (mediaInfoIndex < mediaInfoQuery.data.length - 1) {
         setMediaInfoIndex(mediaInfoIndex + 1);
         return;
-      } else if (mediaInfoField === 'animation_url') {
+      } else if (mediaInfoField === 'animation_url' && animationCheck !== 'last') {
         setMediaInfoField('image_url');
+        setMediaInfoIndex(0);
+        return;
+      } else if (animationCheck === 'skipped' && data.animation_url) {
+        setAnimationCheck('last');
+        setMediaInfoField('animation_url');
         setMediaInfoIndex(0);
         return;
       }
@@ -80,7 +106,7 @@ const NftMediaContent = ({ onRetry, data, size = 'original', allowedTypes, isLoa
 
     setIsMediaLoading(false);
     setIsMediaLoadingError(true);
-  }, [ mediaInfoField, mediaInfoIndex, mediaInfoQuery.data ]);
+  }, [ animationCheck, data.animation_url, mediaInfoField, mediaInfoIndex, mediaInfoQuery.data ]);
 
   // After a metadata refresh, the media behind a placeholder gets one more chance. Media that is on the page stays as it is.
   const { refreshCount } = useMetadataUpdateContext() || {};

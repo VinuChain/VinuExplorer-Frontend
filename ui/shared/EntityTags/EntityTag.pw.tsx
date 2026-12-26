@@ -103,19 +103,22 @@ test('fitting a name settles, and does not change its own slot', async({ render,
   );
 
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(500);
 
-  const changes = await component.evaluate(async(node) => {
+  // Resizing schedules the next measurement on an animation frame. A feedback loop never settles.
+  const countChanges = () => component.evaluate(async(node) => {
     let count = 0;
     const mutations = new MutationObserver((records) => {
       count += records.length;
     });
     mutations.observe(node, { attributes: true, subtree: true });
-    window.addEventListener('error', () => count++);
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    for (let frame = 0; frame < 12; frame++) {
+      await new Promise<number>((resolve) => window.requestAnimationFrame(resolve));
+    }
+    mutations.disconnect();
     return count;
   });
-  expect(changes).toBe(0);
+  await expect.poll(countChanges).toBe(0);
+  expect(await page.pageErrors()).toEqual([]);
 });
 
 test('name tag hides the update action when accounts are disabled', async({ render, mockEnvs }) => {

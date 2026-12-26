@@ -9,8 +9,9 @@ name: Production build
 # This lives in its own file rather than in checks.yml because checks.yml is a
 # default-branch trust anchor (see scripts/workflow-policy-collect.mjs) that
 # pull-request code cannot modify — and deliberately so, since docker-publish.yml
-# calls it with package-write permissions. This workflow is triggered only by
-# `pull_request`, so it never runs privileged.
+# calls it with package-write permissions. This workflow runs on `pull_request`
+# and on manual `workflow_dispatch`. Both get only a read-only token
+# (`permissions: contents: read`), so it never runs privileged.
 
 on:
   pull_request:
@@ -48,7 +49,7 @@ jobs:
       # Checks run saved. Pull-request runs write only to their own PR scope,
       # which main never reads.
       - name: Cache node_modules
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             node_modules

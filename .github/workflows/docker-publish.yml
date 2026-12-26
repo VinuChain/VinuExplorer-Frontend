@@ -82,7 +82,7 @@ jobs:
             GIT_COMMIT_SHA=${{ env.SHORT_SHA }}
             GIT_TAG=${{ github.ref_type == 'tag' && github.ref_name || '' }}
           # No GitHub Actions layer cache (cache-from/cache-to), on purpose.
-          # A hit saved several minutes, but only 3 of the last 12 builds got
-          # one, while 5 of them spent 14-23 minutes exporting it, and its size
-          # helped push the repository past its 10 GB Actions cache quota.
+          # In the 12 successful builds from 15 Nov to 25 Dec 2026 (the last
+          # one for #86), a hit saved several minutes, but only 3 builds got
+          # one, while 5 spent 14-23 minutes exporting it.
           # Numbers and trade-off: docs/FORK.md, "Docker layer cache".

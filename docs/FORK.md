@@ -51,8 +51,16 @@ The fork is a small, surgical delta over upstream. Major custom features:
    `sessionAuth` resource; cross-origin session APIs routed via `/node-api/proxy`.
 5. **Gas-stats enrichment** — `ui/shared/gas/enrichGasData.ts` synthesizes fiat
    price, confirmation times, and last-update timestamp when the backend omits them.
-6. **Footer build SHAs** — frontend + backend SHA in `ui/snippets/footer/Footer.tsx`,
-   fed by the `GIT_COMMIT_SHA` / `GIT_TAG` Docker build args.
+6. **Footer build SHAs** — `ui/snippets/footer/Footer.tsx` shows the frontend
+   commit SHA, from the `GIT_COMMIT_SHA` Docker build arg, and the backend API
+   version. The footer does not read `GIT_TAG`.
+   - `GIT_TAG` (`NEXT_PUBLIC_GIT_TAG`) is a separate version field.
+     `docker-publish.yml` builds from branch pushes, so it leaves it empty (a
+     branch name is not a version).
+   - With it empty, Rollbar and OpenTelemetry, when enabled, report the commit
+     SHA as the version.
+   - The bug-report version (`lib/hooks/useIssueUrl.tsx:24`) is `<sha>` instead
+     of `main+<sha>`.
 7. **Public tag submission without a metadata microservice** — admin + metadata
    hosts pointed at the vinuexplorer backend (`configs/app/features/publicTagsSubmission.ts`).
 
@@ -107,15 +115,32 @@ Key properties:
   be skipped with the `skip checks` label.
 - Upstream's `deploy-main.yml` is demoted to manual-only ("Legacy private image publish").
 
-### Dockerfile COPY-list contract
+### Dockerfile COPY-list and Docker layer cache
 
-The Dockerfile (`Dockerfile:13-57`) narrows the build context to an explicit
-hand-curated list of ~35 type/config files to cut build time. That same list is
-**mirrored as a regex** in `docker-publish.yml`'s "Choose Docker cache export
-policy" step (the `git diff --name-only` grep). These two lists must be kept in
-sync by hand: if you add a config/type file that the build depends on, add it to
-**both** the Dockerfile COPY block and the cache-policy regex. A drift here
-causes either a build break on upstream merge or a stale Docker cache.
+The Dockerfile (`Dockerfile:13-57`) narrows the `deps` stage's build context to
+an explicit hand-curated list of ~35 type/config files, so the `yarn install`
+layers depend only on files the install actually reads. If you add a
+config/type file that the install depends on (for example via the Chakra
+`postinstall` typegen), add it to that COPY block.
+
+`docker-publish.yml` deliberately uses **no** GitHub Actions layer cache
+(`cache-from`/`cache-to`). It cost more time than it saved. These are measured
+`Build and push` job times from the 12 successful image builds between
+15 November and 25 December 2026, the last of them for #86 (`17bb8d23f`):
+
+- 3 builds reused the cached dependency layers and pushed the image after
+  581-844 s, against 897-1368 s for the 9 that did not.
+- 5 builds spent another 828-1390 s exporting the cache with `mode=max`, because
+  a dependency input had changed.
+- The mean job time over those 12 builds was 1726 s. Without the cache, the
+  expected time is that of the 9 builds without a hit, before any export: a
+  projection, not yet measured.
+
+The trade-off is that a build that would have hit the cache now takes longer.
+Every image build also downloads its packages again, so it needs the npm registry
+and the Alpine mirrors to be reachable even when no dependency changed. If one of
+them is down, the run fails and publishes no image; re-run the failed job once it
+is back.
 
 ## 5. Where runtime config lives
 

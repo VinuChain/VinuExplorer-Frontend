@@ -9,8 +9,9 @@ name: Production build
 # This lives in its own file rather than in checks.yml because checks.yml is a
 # default-branch trust anchor (see scripts/workflow-policy-collect.mjs) that
 # pull-request code cannot modify — and deliberately so, since docker-publish.yml
-# calls it with package-write permissions. This workflow is triggered only by
-# `pull_request`, so it never runs privileged.
+# calls it with package-write permissions. This workflow runs on `pull_request`
+# and on manual `workflow_dispatch`. Both get only a read-only token
+# (`permissions: contents: read`), so it never runs privileged.
 
 on:
   pull_request:
@@ -18,6 +19,13 @@ on:
 
 permissions:
   contents: read
+
+# A new push to a pull request supersedes the build of the previous push, so
+# cancel the stale one. Manual runs get a group of their own (run_id) and are
+# never cancelled.
+concurrency:
+  group: production-build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   production_build:
@@ -28,16 +36,35 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      # No `cache: 'yarn'` here: restoring that ~2 GB download cache takes longer
+      # than restoring node_modules (below) and uses far more of the
+      # repository's 10 GB Actions cache quota.
       - name: Setup node
         uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
-          cache: 'yarn'
 
+      # Same path and key as the node_modules cache in checks.yml, so a pull
+      # request can restore main's entry when there is one, or the entry its own
+      # Checks run saved. Pull-request runs write only to their own PR scope,
+      # which main never reads.
+      - name: Cache node_modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            node_modules
+          key: node_modules-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+
+      # Always run, even on a cache hit. The cache key covers only yarn.lock, so
+      # skipping the install would hide a package.json change that was not
+      # carried into the lockfile, which then breaks the image build on main.
+      # When node_modules is already up to date this takes seconds, and it still
+      # runs the postinstall hook that generates the Chakra types.
       - name: Install dependencies
         run: yarn --frozen-lockfile
 
-      # The same three steps the image builder runs (Dockerfile stage 2).
+      # The same three steps the image builder runs (Dockerfile stage 2). No
+      # .next/cache is restored: like the image build, this is a clean build.
       - name: Build production bundle
         env:
           NODE_ENV: production

@@ -32,6 +32,36 @@ function waitForFrame() {
   return nextFrame;
 }
 
+// A section can open without a window resize or a font load. Watch only until its boxes have a width.
+const waitingForWidth = new Map<Element, Set<() => void>>();
+let widthObserver: ResizeObserver | undefined;
+
+function onWidth(parent: HTMLElement, callback: () => void) {
+  widthObserver ??= new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      if (contentRect.width > 0) {
+        const callbacks = waitingForWidth.get(target);
+        waitingForWidth.delete(target);
+        widthObserver?.unobserve(target);
+        callbacks?.forEach((measure) => measure());
+      }
+    }
+  });
+
+  const callbacks = waitingForWidth.get(parent) ?? new Set<() => void>();
+  if (!callbacks.size) {
+    waitingForWidth.set(parent, callbacks);
+    widthObserver.observe(parent);
+  }
+  callbacks.add(callback);
+  return () => {
+    if (callbacks.delete(callback) && !callbacks.size && waitingForWidth.get(parent) === callbacks) {
+      waitingForWidth.delete(parent);
+      widthObserver?.unobserve(parent);
+    }
+  };
+}
+
 interface Props extends BoxProps {
   hash: string;
   noTooltip?: boolean;
@@ -44,12 +74,12 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
   const elementRef = useRef<HTMLSpanElement>(null);
   const [ displayedString, setDisplayedString ] = React.useState(hash ?? '');
 
-  const calculateString = useCallback(async() => {
-    const parent = elementRef.current?.parentElement;
-    if (!parent) {
+  const calculateString = useCallback(async(parent: HTMLElement) => {
+    // Check for display:none across the whole batch before any probe changes the layout.
+    if (parent.checkVisibility?.() === false) {
       return;
     }
-
+    await Promise.resolve();
     // A flex item can shrink to the last shortened text. Give it the full hash before measuring it again.
     const shadowEl = document.createElement('span');
     shadowEl.style.opacity = '0';
@@ -57,9 +87,12 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
     parent.appendChild(shadowEl);
 
     const parentWidth = await getWidth(parent);
-    // A hidden section can open without a resize. Keep the full hash and still wait for any loading font.
+    if (!parentWidth) {
+      shadowEl.remove();
+      return;
+    }
     let text = hash;
-    if (parentWidth && await getWidth(shadowEl) > parentWidth) {
+    if (await getWidth(shadowEl) > parentWidth) {
       const tail = hash.slice(-tailLength);
       let leftI = HEAD_MIN_LENGTH;
       let rightI = hash.length - tailLength;
@@ -85,11 +118,18 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
     let cancelled = false;
     let cancelWait: (() => void) | undefined;
     const measure = async(waitForFont = true) => {
+      const parent = elementRef.current?.parentElement;
+      if (cancelled || !parent) {
+        return;
+      }
+      const text = await calculateString(parent);
       if (cancelled) {
         return;
       }
-      const text = await calculateString();
-      if (cancelled || text === undefined) {
+      if (text === undefined) {
+        if (typeof ResizeObserver !== 'undefined') {
+          cancelWait = onWidth(parent, () => measure());
+        }
         return;
       }
       setDisplayedString(text);

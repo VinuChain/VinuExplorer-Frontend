@@ -201,6 +201,97 @@ test('a hash that stops fitting when its font arrives is cut and gets a tooltip'
 
 const getManyHashes = () => <div>{ Array.from({ length: ROWS_NUM }, (_, index) => getHashElement(200, { key: index })) }</div>;
 
+const waitForLayout = (page: Page) => page.evaluate(async() => {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+});
+
+const setHidden = async(page: Page, hidden: boolean) => {
+  await page.getByTestId('section').evaluate((element, value) => element.toggleAttribute('hidden', value), hidden);
+  await waitForLayout(page);
+};
+
+test('a hidden hash first requests its font on reveal +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await render(<div hidden data-testid="section">{ getHashElement(200) }</div>);
+  await waitForLayout(page);
+  await expect(getHashes(page)).toHaveText(HASH);
+  await setHidden(page, false);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  const length = await getLength(page);
+
+  await sendFont();
+  await expect.poll(() => getLength(page)).toBeLessThan(length);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+test('a hidden hash fits when the font arrives before reveal +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await render(<div hidden data-testid="section">{ getHashElement(200) }</div>);
+  await waitForLayout(page);
+  await sendFont();
+  await setHidden(page, false);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+test('a hash hidden again while its font arrives fits on the next reveal +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await render(<div hidden data-testid="section">{ getHashElement(200) }</div>);
+  await waitForLayout(page);
+  await setHidden(page, false);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  const length = await getLength(page);
+  await setHidden(page, true);
+  await sendFont();
+  await setHidden(page, false);
+  await expect.poll(() => getLength(page)).toBeLessThan(length);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+test('hidden hashes with a ready font wait for a width before any measurement +@mobile', async({ render, page }, testInfo) => {
+  const sendFont = await addLateFont(page);
+  await sendFont();
+  await startCounting(page);
+  await render(<div data-testid="section" style={{ display: 'none' }}>{ getManyHashes() }</div>);
+  await expect(getHashes(page)).toHaveCount(ROWS_NUM);
+  await waitForLayout(page);
+  const hidden = await getCounts(page);
+  expect(hidden.reads).toBe(0);
+
+  await page.getByTestId('section').evaluate((element) => element.style.removeProperty('display'));
+  await expect(getHashes(page)).toHaveText(Array(ROWS_NUM).fill(SHORTENED));
+  const shown = await getCounts(page);
+  await testInfo.attach('counts', { body: JSON.stringify({ hidden, shown }), contentType: 'application/json' });
+  expect(shown.reads).toBeGreaterThan(0);
+  expect(shown.reads).toBeLessThanOrEqual(ROWS_NUM * MAX_READS_PER_ROUND);
+  expect(await isInsideBox(page)).toBe(true);
+});
+
+test('hidden hashes stop waiting for a width on unmount +@mobile', async({ render, page }) => {
+  await page.evaluate(() => {
+    const watched = new Set<Element>();
+    const observers = new Set<ResizeObserver>();
+    const { observe, unobserve } = ResizeObserver.prototype;
+    ResizeObserver.prototype.observe = function(target, options) {
+      if (target.closest('[data-testid="section"]')) {
+        observers.add(this);
+        watched.add(target);
+      }
+      observe.call(this, target, options);
+    };
+    ResizeObserver.prototype.unobserve = function(target) {
+      watched.delete(target);
+      unobserve.call(this, target);
+    };
+    Object.assign(window, { countWatches: () => [ observers.size, watched.size ] });
+  });
+  const counts = () => page.evaluate(() => (window as unknown as { countWatches: () => Array<number> }).countWatches());
+  const component = await render(<div hidden data-testid="section">{ getHashElement(200) }{ getHashElement(300) }</div>);
+  await expect.poll(counts).toEqual([ 1, 2 ]);
+  await component.unmount();
+  await expect.poll(counts).toEqual([ 1, 0 ]);
+});
+
 const waitForHashes = async(page: Page, rowsNum = ROWS_NUM) => {
   await expect(getHashes(page)).toHaveCount(rowsNum);
   await expect(getHashes(page).last()).toHaveText(SHORTENED);

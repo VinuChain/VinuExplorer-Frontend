@@ -42,9 +42,14 @@ export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500
 
   return async(isFound = true) => {
     send(isFound);
-    await page.evaluate(async(font) => {
-      // it says that a font has failed with an error
-      await document.fonts.load(font).catch(() => {});
-    }, `${ weight } 18px ${ family }`);
+    await page.evaluate(async({ font, shouldLoad }) => {
+      try {
+        await document.fonts.load(font);
+      } catch (error) {
+        if (shouldLoad || !(error instanceof DOMException && error.name === 'NetworkError')) {
+          throw error;
+        }
+      }
+    }, { font: `${ weight } 18px ${ family }`, shouldLoad: isFound });
   };
 };

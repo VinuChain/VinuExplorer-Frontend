@@ -21,6 +21,7 @@ const MAX_READS_PER_ROUND = 8;
 
 const getHashes = (page: Page) => page.getByText(/^0x/);
 const getLength = async(page: Page) => ((await getHashes(page).textContent()) ?? '').length;
+const getLateFontStatus = (page: Page) => page.evaluate(() => [ ...document.fonts ].find((face) => face.family === 'LateFont')?.status);
 
 const isInsideBox = (page: Page) => getHashes(page).evaluateAll((nodes) => nodes.every((node) => (
   node.getBoundingClientRect().right <= Number(node.parentElement?.getBoundingClientRect().right)
@@ -85,6 +86,7 @@ const getCounts = (page: Page) => page.evaluate(() => ({ ...(window as unknown a
 test('a hash is cut to the width of its box when its font was there first', async({ render, page }) => {
   const sendFont = await addLateFont(page);
   await sendFont();
+  expect(await getLateFontStatus(page)).toBe('loaded');
   await render(getHashElement(200));
 
   await expect(getHashes(page)).toHaveText(SHORTENED);
@@ -98,6 +100,7 @@ test('a hash is cut again when its font arrives late +@mobile', async({ render, 
   const length = await getLength(page);
 
   await sendFont();
+  expect(await getLateFontStatus(page)).toBe('loaded');
   await expect.poll(() => getLength(page)).toBeLessThan(length);
   await expect(getHashes(page)).toHaveText(SHORTENED);
   expect(await isInsideBox(page)).toBe(true);
@@ -348,6 +351,16 @@ test('the page waits only once for its fonts, however many hashes it has +@mobil
   expect((await getCounts(page)).waits).toBe(waits);
 });
 
+test('the font helper reports an unexpected load failure +@mobile', async({ page }) => {
+  const sendFont = await addLateFont(page);
+  await page.route('**/LateFont-500.woff2', (route) => route.abort());
+
+  const [ result ] = await Promise.allSettled([ sendFont() ]);
+  expect(await getLateFontStatus(page)).toBe('error');
+  expect(result.status).toBe('rejected');
+  expect(result).toMatchObject({ reason: { message: expect.stringMatching(/network\s*error/i) } });
+});
+
 test('a hash still fits when its font cannot be loaded +@mobile', async({ render, page }) => {
   const errors: Array<Error> = [];
   page.on('pageerror', (error) => errors.push(error));
@@ -357,6 +370,7 @@ test('a hash still fits when its font cannot be loaded +@mobile', async({ render
   const length = await getLength(page);
 
   await sendFont(false);
+  expect(await getLateFontStatus(page)).toBe('error');
   await page.waitForTimeout(SETTLE_MS);
   await expect(getHashes(page)).toHaveText(SHORTENED);
   expect(await getLength(page)).toBe(length);

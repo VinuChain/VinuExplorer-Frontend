@@ -165,7 +165,7 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
   }
 
   const content = <chakra.span ref={ elementRef } as={ as } { ...props }>{ displayedString }</chakra.span>;
-  const isTruncated = hash.length !== displayedString.length;
+  const isTruncated = hash !== displayedString;
 
   if (isTruncated && !noTooltip) {
     return (

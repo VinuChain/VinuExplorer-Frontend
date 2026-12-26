@@ -2,6 +2,7 @@ import { Box } from '@chakra-ui/react';
 import type { Page } from '@playwright/test';
 import React from 'react';
 
+import { FALLBACK_FONT } from 'playwright/helpers/lateFont';
 import { test, expect } from 'playwright/lib';
 import { Link } from 'toolkit/chakra/link';
 
@@ -25,6 +26,27 @@ const getLinks = (hash: React.ReactElement) => (
     <Link href="#next">next</Link>
   </Box>
 );
+
+test('keyboard focus reveals the full hash when three dots replace three characters +@dark-mode', async({ render, page }) => {
+  const hash = '0x123456789';
+  await page.mouse.move(280, 280);
+  await render(getLinks(
+    <Box w="10ch" css={{ fontFamily: FALLBACK_FONT }}>
+      <HashStringShortenDynamic hash={ hash }/>
+    </Box>,
+  ));
+  await expect(getHashLink(page)).toHaveText('0x12...6789');
+
+  await page.keyboard.press('Tab');
+  await expect(getHashLink(page)).toBeFocused();
+  await expect(getTooltip(page)).toHaveText(hash, { useInnerText: true });
+  await expect(getHashLink(page)).toHaveAccessibleDescription(hash);
+
+  await page.keyboard.press('Tab');
+  await expect(getNextLink(page)).toBeFocused();
+  await expect(getTooltip(page)).toBeHidden();
+  await expect(getHashLink(page)).toHaveAccessibleDescription('');
+});
 
 const COMPONENTS = [
   {
@@ -81,12 +103,14 @@ COMPONENTS.forEach(({ name, hash, shortHash, hashWithoutTooltip }) => {
 
     test('a hash that is not cut has no tooltip', async({ render, page }) => {
       await render(getLinks(shortHash));
+      await expect(getHashLink(page)).toHaveText(SHORT_HASH);
 
       await page.keyboard.press('Tab');
       await expect(getHashLink(page)).toBeFocused();
       await getHash(page).hover();
       await page.waitForTimeout(SETTLE_MS);
       await expect(getTooltip(page)).toBeHidden();
+      await expect(getHashLink(page)).toHaveAccessibleDescription('');
     });
 
     test('a hash without a tooltip gets none from the focus', async({ render, page }) => {

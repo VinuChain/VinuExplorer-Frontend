@@ -56,6 +56,7 @@ const RESTRICTED_MODULES = {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const gitignorePath = path.resolve(__dirname, '.gitignore');
+const pageTests = 'pages/**/*.{spec,test,pw}.{js,jsx,ts,tsx}';
 
 /** @type {import('eslint').Linter.Config[]} */
 export default tseslint.config(
@@ -68,6 +69,9 @@ export default tseslint.config(
     'public/',
     '.git/',
     'next.config.js',
+    // Next.js also discovers tracked pages that match .gitignore. Let ESLint reach their parent folders.
+    '!pages/**/*/',
+    `!${ pageTests }`,
   ] },
 
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
@@ -475,6 +479,17 @@ export default tseslint.config(
     rules: {
       // for configs allow to consume env variables from process.env directly
       'no-restricted-properties': 'off',
+    },
+  },
+  {
+    files: [ pageTests ],
+    // an "eslint-disable" comment must not switch this rule off
+    linterOptions: { noInlineConfig: true },
+    rules: {
+      'no-restricted-syntax': [ 'error', {
+        selector: 'Program',
+        message: 'Next.js treats files with configured page extensions under "pages/" as routes. Move this test outside "pages/".',
+      } ],
     },
   },
   {

@@ -81,28 +81,31 @@ const Controls = () => {
 
 // What the media of the NFT gets to see
 const seenByMedia = vi.fn<(refreshCount: number | undefined, imageUrl: string | null | undefined) => void>();
-const Media = () => {
+const Media = ({ imageUrl }: { imageUrl: string | null | undefined }) => {
   const { refreshCount } = useMetadataUpdateContext() || {};
-  const { data } = useQuery<TokenInstance>({ queryKey, enabled: false });
   React.useEffect(() => {
-    seenByMedia(refreshCount, data?.image_url);
-  }, [ refreshCount, data?.image_url ]);
+    seenByMedia(refreshCount, imageUrl);
+  }, [ refreshCount, imageUrl ]);
   return null;
+};
+
+// Like the real page, it reads the NFT outside the provider, so a change of the context alone does not bring in new data
+const Page = ({ id }: { id: string }) => {
+  const { data } = useQuery<TokenInstance>({ queryKey, enabled: false });
+  return (
+    <MetadataUpdateProvider>
+      <Controls/>
+      <Media imageUrl={ data?.image_url }/>
+      <TokenInstanceMetadataFetcher hash={ HASH } id={ id }/>
+    </MetadataUpdateProvider>
+  );
 };
 
 let queryClient: QueryClient;
 const queryKey = getResourceKey('general:token_instance', { pathParams: { hash: HASH, id: ID } });
 
 function getPage(id: string) {
-  return (
-    <QueryClientProvider client={ queryClient }>
-      <MetadataUpdateProvider>
-        <Controls/>
-        <Media/>
-        <TokenInstanceMetadataFetcher hash={ HASH } id={ id }/>
-      </MetadataUpdateProvider>
-    </QueryClientProvider>
-  );
+  return <QueryClientProvider client={ queryClient }><Page id={ id }/></QueryClientProvider>;
 }
 
 // React renders at the end of each act(), so long waits go in steps

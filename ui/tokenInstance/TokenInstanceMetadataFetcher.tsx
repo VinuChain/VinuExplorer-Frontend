@@ -29,6 +29,8 @@ interface Props {
 
 // The backend loads the metadata in the background and does not say when it is done, so the page asks for the NFT again
 const PAUSES = [ 2, 4, 8, 12, 16, 20 ].map((seconds) => seconds * SECOND);
+// A request without an answer must not hold up the next one
+const REQUEST_TIMEOUT = 10 * SECOND;
 
 function hasChanged(before: TokenInstance | undefined, after: TokenInstance) {
   const fields = [ 'image_url', 'animation_url', 'media_url', 'media_type', 'thumbnails', 'metadata' ] as const;
@@ -73,10 +75,15 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
     for (const pause of PAUSES) {
       await delay(pause, { signal });
 
+      const request = new AbortController();
+      const abortRequest = () => request.abort();
+      const timeoutId = window.setTimeout(abortRequest, REQUEST_TIMEOUT);
+      signal.addEventListener('abort', abortRequest);
+
       try {
         const instance = await apiFetch<'general:token_instance', TokenInstance, unknown>('general:token_instance', {
           pathParams: { hash, id },
-          fetchParams: { signal },
+          fetchParams: { signal: request.signal },
         }) as TokenInstance;
 
         if (hasChanged(before, instance)) {
@@ -87,6 +94,9 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
         if (signal.aborted) {
           throw error;
         }
+      } finally {
+        window.clearTimeout(timeoutId);
+        signal.removeEventListener('abort', abortRequest);
       }
     }
   }, [ apiFetch, hash, id ]);
@@ -115,6 +125,9 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
       signal.throwIfAborted();
 
       if (instance) {
+        // An older answer that is still on its way must not replace this one
+        await queryClient.cancelQueries({ queryKey });
+        signal.throwIfAborted();
         queryClient.setQueryData(queryKey, instance);
         toaster.update(TOAST_ID, {
           title: 'Success!',
@@ -152,6 +165,7 @@ const TokenInstanceMetadataFetcher = ({ hash, id }: Props) => {
 
   const handleModalClose = React.useCallback(({ open }: { open: boolean }) => {
     if (!open) {
+      abortController.current?.abort();
       setStatus?.('INITIAL');
     }
   }, [ setStatus ]);

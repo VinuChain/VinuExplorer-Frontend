@@ -1,17 +1,29 @@
 // A text that is cut to the width of its box has to be measured again when its web font arrives, because the font changes the width.
-// One listener on the document tells it to the texts, however many of them the page has.
+// The page waits for its fonts once for all these texts, however many it has.
 
 const callbacks = new Set<() => void>();
+let isWaiting = false;
 
-const handleLoadingDone = () => {
-  // more fonts can have started to load before this event came; then there is another event when they are done
-  if (document.fonts.status === 'loading') {
-    return;
+// WebKit, the engine of Safari, says "error" while it still loads a font that replaces the fallback font later, so only "unloaded" is certain
+const getStartedFonts = () => [ ...document.fonts ].filter(({ status }) => status !== 'unloaded');
+
+// WebKit doesn't send the events of `document.fonts`, but the promise of each font works in all browsers
+const waitForFonts = async() => {
+  let count = 0;
+  let fonts = getStartedFonts();
+
+  // more fonts can start to load in the meantime
+  while (fonts.length > count) {
+    count = fonts.length;
+    await Promise.allSettled(fonts.map(({ loaded }) => loaded));
+    fonts = getStartedFonts();
   }
+};
 
+const callBack = () => {
   const current = [ ...callbacks ];
   callbacks.clear();
-  document.fonts.removeEventListener('loadingdone', handleLoadingDone);
+  isWaiting = false;
   current.forEach((callback) => callback());
 };
 
@@ -25,14 +37,13 @@ export const onFontsLoad = (callback: () => void) => {
     return () => {};
   }
 
-  if (callbacks.size === 0) {
-    fonts.addEventListener('loadingdone', handleLoadingDone);
-  }
   callbacks.add(callback);
+  if (!isWaiting) {
+    isWaiting = true;
+    waitForFonts().then(callBack);
+  }
 
   return () => {
-    if (callbacks.delete(callback) && callbacks.size === 0) {
-      fonts.removeEventListener('loadingdone', handleLoadingDone);
-    }
+    callbacks.delete(callback);
   };
 };

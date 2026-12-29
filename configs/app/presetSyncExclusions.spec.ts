@@ -5,8 +5,8 @@ import { expect, it } from 'vitest';
 
 const getKeys = (file: string) => readFileSync(resolve(__dirname, '../..', file), 'utf8')
   .split(/\r?\n/)
-  .map((line) => line.split('=')[0])
-  .filter((key) => key.startsWith('NEXT_PUBLIC_'));
+  .filter((line) => line.trim() && !line.trimStart().startsWith('#'))
+  .map((line) => line.split('=')[0]);
 
 const excluded = getKeys('.env.example');
 

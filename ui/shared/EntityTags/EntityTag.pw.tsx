@@ -6,6 +6,7 @@ import * as addressMetadataMock from 'mocks/metadata/address';
 import { test, expect } from 'playwright/lib';
 
 import EntityTag from './EntityTag';
+import EntityTags from './EntityTags';
 
 test.use({ viewport: { width: 400, height: 300 } });
 
@@ -14,11 +15,11 @@ test('custom name tag +@dark-mode', async({ render }) => {
   await expect(component).toHaveScreenshot();
 });
 
-test('signed-out name tag exposes a keyboard-accessible adjacent update link', async({ render }) => {
+test('signed-out name tag keeps keyboard focus visible inside the tag row +@dark-mode', async({ render, page }) => {
   const addressHash = '0x1234567890123456789012345678901234567890';
   const component = await render(
     <Box w="200px">
-      <EntityTag data={ addressMetadataMock.customNameTag } addressHash={ addressHash }/>
+      <EntityTags tags={ [ addressMetadataMock.customNameTag ] } addressHash={ addressHash }/>
     </Box>,
   );
 
@@ -29,12 +30,22 @@ test('signed-out name tag exposes a keyboard-accessible adjacent update link', a
     `/public-tags/submit?submissionType=update&address=${ addressHash }&tagLabel=unicorn-uproar&tagName=Unicorn+Uproar`,
   );
 
-  await updateLink.focus();
+  const nameLink = component.getByRole('link', { name: 'Unicorn Uproar', exact: true });
+  await nameLink.focus();
+  await page.keyboard.press('Tab');
   await expect(updateLink).toBeFocused();
+  await expect(updateLink).toHaveCSS('outline-style', 'solid');
+  const outline = await updateLink.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { width: parseFloat(style.outlineWidth), offset: parseFloat(style.outlineOffset) };
+  });
+  expect(outline.width).toBeGreaterThanOrEqual(2);
+  expect(outline.width + outline.offset).toBeLessThanOrEqual(0);
+
   const hitArea = await updateLink.boundingBox();
   expect(hitArea?.width).toBeGreaterThanOrEqual(44);
   expect(hitArea?.height).toBeGreaterThanOrEqual(44);
-  await expect(component.getByRole('link', { name: 'Unicorn Uproar', exact: true })).toBeVisible();
+  await expect(nameLink).toBeVisible();
 });
 
 test.describe('touch target +@mobile -@default', () => {

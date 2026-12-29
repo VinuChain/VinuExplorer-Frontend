@@ -56,11 +56,7 @@ it('replaces a block on refresh and retains its latest transactions on RPC rate 
   expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ updated.hash ]);
 });
 
-it.each([
-  { status: 500, keepRows: true },
-  { status: 401, keepRows: false },
-  { status: 403, keepRows: false },
-])('handles API $status then another failed poll while the RPC lookup is pending', async({ status, keepRows }) => {
+const startFallback = async(status: number) => {
   const page = { data: { items: [ txMock.base ] }, dataUpdatedAt: 1, isPlaceholderData: false, pagination: {} };
   getPage.mockReturnValue({ ...page, isError: false, errorUpdateCount: 0 });
   const request = Promise.withResolvers<typeof GET_BLOCK_WITH_TRANSACTIONS>();
@@ -76,7 +72,24 @@ it.each([
   rerender();
   const key = [ 'RPC', 'block_txs', { heightOrHash: '1' } ];
   await waitFor(() => expect(result.current.client.isFetching({ queryKey: key })).toBe(1));
+  return { result, page, request, rerender, key };
+};
 
+it('replaces a cached API page once the node responds with real transactions', async() => {
+  const { result, page, request } = await startFallback(500);
+  expect(result.current.query.data).toBe(page.data);
+  request.resolve({ ...GET_BLOCK_WITH_TRANSACTIONS, transactions: [ GET_TRANSACTION ] });
+  await waitFor(() => expect(result.current.query.isDegradedData).toBe(true));
+  expect(result.current.query.data?.items.map((tx) => tx.hash)).toEqual([ GET_TRANSACTION.hash ]);
+  expect(result.current.isRefreshError).toBe(false);
+});
+
+it.each([
+  { status: 500, keepRows: true },
+  { status: 401, keepRows: false },
+  { status: 403, keepRows: false },
+])('handles API $status then another failed poll while the RPC lookup is pending', async({ status, keepRows }) => {
+  const { result, page, request, rerender, key } = await startFallback(status);
   getPage.mockReturnValue({ ...page, isError: true, error: { status: 400 }, errorUpdateCount: 2 });
   rerender();
   request.reject(new Error('No answer'));

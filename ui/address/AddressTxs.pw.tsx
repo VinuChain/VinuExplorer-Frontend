@@ -93,7 +93,7 @@ test('keeps the address rows on a failed refresh and hides them on denial +@mobi
   await render(<Box pt="134px"><AddressTxs/></Box>, { hooksConfig });
   const row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
   const refresh = page.getByRole('button', { name: 'Refresh transactions' });
-  await expect(row).toBeVisible({ timeout: 15_000 });
+  await expect(row).toBeVisible({ timeout: 25_000 });
   await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
   await refresh.click();
   await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible();

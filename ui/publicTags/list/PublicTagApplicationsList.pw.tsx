@@ -47,7 +47,7 @@ test('four-status mixed list', async({ render, mockApiResponse }) => {
   await expect(component.getByText('Pending review')).not.toHaveCount(0);
 });
 
-test('update and processing requests cannot be edited', async({ render, mockApiResponse }) => {
+test('update and processing requests cannot be edited +@dark-mode', async({ render, mockApiResponse, page }) => {
   const items: Array<PublicTagApplicationRow> = [
     { ...PUBLIC_TAG_APPLICATION_ROW, id: 1, status: 'pending', submission_type: 'update', tag_type: null },
     { ...PUBLIC_TAG_APPLICATION_ROW, id: 2, status: 'processing', submission_type: 'create' },
@@ -65,9 +65,13 @@ test('update and processing requests cannot be edited', async({ render, mockApiR
   await expect(component.getByRole('button', { name: 'Edit' })).toHaveCount(0);
 
   const processingBadge = component.locator('[aria-label="Applying: approved changes are being applied"]:visible');
-  await processingBadge.focus();
+  await processingBadge.press('Shift+Tab');
+  await expect(processingBadge).not.toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(processingBadge).toBeFocused();
   await expect(processingBadge).toHaveCSS('outline-style', 'solid');
+  await expect(processingBadge).toHaveCSS('outline-width', '2px');
+  await expect(processingBadge).toHaveCSS('outline-color', /^rgb\(/);
 });
 
 test('partial update preview lists only requested visual changes', async({ render, mockApiResponse }) => {

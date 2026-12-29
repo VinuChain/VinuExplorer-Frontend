@@ -2,8 +2,8 @@
 
 import React from 'react';
 
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from 'vitest/lib';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from 'vitest/lib';
 
 import SocketNewItemsNotice from './SocketNewItemsNotice';
 
@@ -54,18 +54,6 @@ vi.mock('toolkit/chakra/alert', () => ({
   [String('Alert')]: ({ children }: { children: React.ReactNode }) => <div role="alert">{ children }</div>,
 }));
 
-vi.mock('toolkit/chakra/button', () => ({
-  [String('Button')]: ({
-    children,
-    onClick,
-    type,
-  }: {
-    children: React.ReactNode;
-    onClick?: React.MouseEventHandler<HTMLButtonElement>;
-    type?: 'button' | 'submit' | 'reset';
-  }) => <button type={ type } onClick={ onClick }>{ children }</button>,
-}));
-
 vi.mock('toolkit/chakra/link', () => ({
   [String('Link')]: ({
     children,
@@ -86,6 +74,8 @@ vi.mock('toolkit/chakra/table', () => ({
 }));
 
 describe('SocketNewItemsNotice', () => {
+  afterEach(cleanup);
+
   it('renders URL-backed notices as links', () => {
     render(<SocketNewItemsNotice url="/txs" num={ 2 }/>);
 

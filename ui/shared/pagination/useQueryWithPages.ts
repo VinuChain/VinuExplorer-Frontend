@@ -189,7 +189,8 @@ export default function useQueryWithPages<Resource extends PaginatedResourceName
     // unresolved in production (Pages Router same-URL edge), so the refetch
     // must happen directly instead of inside `.then(...)`.
     if (page === 1 && !chainValue) {
-      refetch();
+      // Keep the original request boundary for socket announcements on transaction lists.
+      refetch({ cancelRefetch: resourceName !== 'general:txs_validated' && resourceName !== 'general:txs_pending' });
       return;
     }
 

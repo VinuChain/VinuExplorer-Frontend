@@ -161,7 +161,7 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
 
   const rpcQueryWithPages: QueryWithPagesResult<'general:block_txs'> = {
     ...rpcQuery as UseQueryResult<BlockTransactionsResponse, ResourceError>,
-    pagination: { ...emptyPagination, resetPage: () => rpcQuery.refetch() },
+    pagination: { ...emptyPagination, isLoading: rpcQuery.isPlaceholderData, resetPage: () => rpcQuery.refetch() },
     onFilterChange: () => {},
     onSortingChange: () => {},
     chainValue: undefined,

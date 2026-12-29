@@ -1,4 +1,4 @@
-import { useIsFetching, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/router';
 import React from 'react';
 
@@ -58,36 +58,30 @@ export default function useNewTxsSocketTypeAll({ type, isLoading }: Params) {
 
   const queryClient = useQueryClient();
   const resourceName = RESOURCE_BY_TYPE[type];
-  const isFetching = useIsFetching({ queryKey: [ resourceName ] }) > 0;
-
   const announced = React.useRef(0);
-  const lastFetch = React.useRef<{ startedAt: number; announced: number }>(undefined);
+  const beforeRefresh = React.useRef(0);
 
-  // Whatever refreshed the list (notice click, Refresh button, page change)
-  // has now shown the transactions announced before it started. Those announced
-  // while it was in flight may be missing from it, so they stay in the counter.
-  React.useEffect(() => {
-    if (isFetching) {
-      lastFetch.current = { startedAt: Date.now(), announced: announced.current };
+  // A socket message can arrive before React renders the fetching state.
+  // Take the count at the request boundary and consume it only on success.
+  React.useEffect(() => queryClient.getQueryCache().subscribe((event) => {
+    if (event.type !== 'updated' || !resourceName || event.query.queryKey[0] !== resourceName || !event.query.isActive()) {
       return;
     }
 
-    const fetch = lastFetch.current;
-    const hasNewData = fetch && queryClient.getQueryCache()
-      .findAll({ queryKey: [ resourceName ] })
-      .some(({ state }) => state.dataUpdatedAt >= fetch.startedAt);
-    if (hasNewData) {
-      lastFetch.current = undefined;
-      announced.current -= fetch.announced;
+    if (event.action.type === 'fetch') {
+      beforeRefresh.current = announced.current;
+    } else if (event.action.type === 'error') {
+      beforeRefresh.current = 0;
+    } else if (event.action.type === 'success' && !event.action.manual && beforeRefresh.current) {
+      announced.current -= beforeRefresh.current;
+      beforeRefresh.current = 0;
       resetNum(announced.current);
     }
-  }, [ isFetching, queryClient, resetNum, resourceName ]);
+  }), [ queryClient, resetNum, resourceName ]);
 
-  // Prefix match on the resource name (queryKey[0]) so the currently
-  // displayed list — regardless of its pagination params — is refetched.
   const refetch = React.useCallback(() => {
-    // This restarts a request that is already running, and isFetching does not change then.
-    lastFetch.current = { startedAt: Date.now(), announced: announced.current };
+    // Restarting an in-flight request need not dispatch a second fetch event.
+    beforeRefresh.current = announced.current;
     queryClient.invalidateQueries({ queryKey: [ resourceName ] });
   }, [ queryClient, resourceName ]);
 

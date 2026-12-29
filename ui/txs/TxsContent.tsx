@@ -11,10 +11,12 @@ import useIsMobile from 'lib/hooks/useIsMobile';
 import { apos } from 'toolkit/utils/htmlEntities';
 import AddressCsvExportLink from 'ui/address/AddressCsvExportLink';
 import { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
+import DataFetchAlert from 'ui/shared/DataFetchAlert';
 import DataListDisplay from 'ui/shared/DataListDisplay';
 import getNextSortValue from 'ui/shared/sort/getNextSortValue';
 
 import useDescribeTxs from './noves/useDescribeTxs';
+import sortTxs from './sortTxs';
 import TxsHeaderMobile from './TxsHeaderMobile';
 import TxsList from './TxsList';
 import TxsTable from './TxsTable';
@@ -73,9 +75,12 @@ const TxsContent = ({
   );
   const { getMetadata } = useAddressesMetadata(hashesForMetadata);
 
+  const refreshFailed = isError && !isPlaceholderData && Boolean(items?.length) &&
+    (socketType === 'txs_validated' || socketType === 'txs_pending');
+
   const enrichedItems: Array<Transaction> | undefined = useMemo(() => {
     if (!items) return items;
-    return items.map((i) => ({
+    const rows = items.map((i) => ({
       ...i,
       from: i.from && { ...i.from, metadata: getMetadata(i.from.hash) ?? i.from.metadata },
       to: i.to && { ...i.to, metadata: getMetadata(i.to.hash) ?? i.to.metadata },
@@ -84,7 +89,9 @@ const TxsContent = ({
         metadata: getMetadata(i.created_contract.hash) ?? i.created_contract.metadata,
       },
     }));
-  }, [ items, getMetadata ]);
+    // useTxsSort returns the original response on errors.
+    return refreshFailed && sort !== 'default' ? rows.sort(sortTxs(sort)) : rows;
+  }, [ items, getMetadata, refreshFailed, sort ]);
 
   const translationQuery = useDescribeTxs(enrichedItems, currentAddress, isPlaceholderData);
 
@@ -140,7 +147,7 @@ const TxsContent = ({
 
   return (
     <DataListDisplay
-      isError={ isError }
+      isError={ isError && !refreshFailed }
       itemsNum={ enrichedItems?.length }
       emptyText="There are no transactions."
       actionBar={ actionBar }
@@ -149,6 +156,7 @@ const TxsContent = ({
         emptyFilteredText: `Couldn${ apos }t find any transaction that matches your query.`,
       }}
     >
+      { refreshFailed && <DataFetchAlert mb={ 3 }/> }
       { content }
     </DataListDisplay>
   );

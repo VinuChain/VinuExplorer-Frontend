@@ -87,7 +87,15 @@ test.describe('socket', () => {
     await expect(notice).toBeVisible();
     await expect(page.locator(`a[href*="/tx/${ newTxHash }"]`)).toHaveCount(0);
 
+    await mockApiResponse('general:homepage_txs', [], { status: 400, times: 1 });
     await notice.click();
+    const warning = component.getByText('Something went wrong.', { exact: false });
+    await expect(warning).toBeVisible();
+    await expect(notice).toBeVisible();
+    await expect(page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first()).toBeVisible();
+
+    await notice.click();
+    await expect(warning).toBeHidden();
 
     // Applied on user action: the new row is in, the counter is back to zero.
     await expect(page.locator(`a[href*="/tx/${ newTxHash }"]:visible`).first()).toBeVisible();

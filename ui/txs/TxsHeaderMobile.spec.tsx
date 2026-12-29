@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import type { PaginationParams } from 'ui/shared/pagination/types';
 
 import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from 'vitest/lib';
 
 import TxsHeaderMobile from './TxsHeaderMobile';
 

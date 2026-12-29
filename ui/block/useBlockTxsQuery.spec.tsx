@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 
-import { expect, it, vi } from 'vitest';
+import { GET_BLOCK_WITH_TRANSACTIONS, GET_TRANSACTION } from 'stubs/RPC';
+import { afterEach, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook, waitFor } from 'vitest/lib';
 
 import type { BlockQuery } from './useBlockQuery';
 import useBlockTxsQuery from './useBlockTxsQuery';
@@ -16,29 +17,34 @@ vi.mock('ui/shared/pagination/useQueryWithPages', () => ({
   'default': () => ({ isError: true, isPlaceholderData: false, errorUpdateCount: 1, pagination: {} }),
 }));
 
-const client = new QueryClient();
-const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={ client }>{ children }</QueryClientProvider>;
+afterEach(cleanup);
 
-it('reloads the block when the list is refreshed while it comes from the node', async() => {
-  getBlock.mockResolvedValue({ number: BigInt(1), transactions: [] });
+it('replaces a block on refresh and retains its latest transactions on failure', async() => {
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
+  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={ client }>{ children }</QueryClientProvider>;
+  const first = Promise.withResolvers<typeof GET_BLOCK_WITH_TRANSACTIONS>();
+  const updated = { ...GET_TRANSACTION, hash: '0x1234' };
+  getBlock.mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce({ ...GET_BLOCK_WITH_TRANSACTIONS, transactions: [ updated ] })
+    .mockRejectedValueOnce(new Error('No answer'));
   const blockQuery = { isDegradedData: true, isPlaceholderData: false } as BlockQuery;
   const { result } = renderHook(() => useBlockTxsQuery({ heightOrHash: '1', blockQuery, tab: 'txs' }), { wrapper });
-  await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
-  expect(getBlock).toHaveBeenCalledTimes(1);
+  expect(result.current.pagination.isLoading).toBe(true);
 
-  result.current.pagination.resetPage();
-  await waitFor(() => expect(getBlock).toHaveBeenCalledTimes(2));
-});
+  first.resolve({ ...GET_BLOCK_WITH_TRANSACTIONS, transactions: [ GET_TRANSACTION ] });
+  await waitFor(() => expect(result.current.pagination.isLoading).toBe(false));
+  expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ GET_TRANSACTION.hash ]);
 
-it('keeps the list when a refresh from the node fails', async() => {
-  getBlock.mockReset().mockResolvedValueOnce({ number: BigInt(2), transactions: [] }).mockRejectedValue(new Error('No answer'));
-  const blockQuery = { isDegradedData: true, isPlaceholderData: false } as BlockQuery;
-  const { result } = renderHook(() => useBlockTxsQuery({ heightOrHash: '2', blockQuery, tab: 'txs' }), { wrapper });
-  await waitFor(() => expect(result.current.isPlaceholderData).toBe(false));
+  await act(async() => {
+    await result.current.pagination.resetPage();
+  });
+  await waitFor(() => expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ updated.hash ]));
 
-  result.current.pagination.resetPage();
-  await waitFor(() => expect(getBlock).toHaveBeenCalledTimes(2));
+  await act(async() => {
+    await result.current.pagination.resetPage();
+  });
+  expect(getBlock).toHaveBeenCalledTimes(3);
   await waitFor(() => expect(result.current.isFetching).toBe(false));
   expect(result.current.isDegradedData).toBe(true);
-  expect(result.current.data?.items).toEqual([]);
+  expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ updated.hash ]);
 });

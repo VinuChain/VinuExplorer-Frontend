@@ -9,6 +9,7 @@ import { AddressHighlightProvider } from 'lib/contexts/addressHighlight';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import { TX } from 'stubs/tx';
 import { Link } from 'toolkit/chakra/link';
+import DataFetchAlert from 'ui/shared/DataFetchAlert';
 import SocketNewItemsNotice from 'ui/shared/SocketNewItemsNotice';
 import useNewTxsSocket from 'ui/txs/socket/useTxsSocketTypeAll';
 
@@ -28,7 +29,7 @@ const LatestTxs = () => {
 
   const { num, showErrorAlert, refetch } = useNewTxsSocket({ type: 'txs_home', isLoading: isPlaceholderData });
 
-  if (isError) {
+  if (isError && !data?.length) {
     return <Text mt={ 4 }>No data. Please reload the page.</Text>;
   }
 
@@ -36,6 +37,7 @@ const LatestTxs = () => {
     const txsUrl = route({ pathname: `/txs`, query: zetachainFeature.isEnabled ? { tab: 'evm' } : undefined });
     return (
       <>
+        { isError && <DataFetchAlert mb={ 3 }/> }
         <SocketNewItemsNotice borderBottomRadius={ 0 } num={ num } showErrorAlert={ showErrorAlert } isLoading={ isPlaceholderData } onLinkClick={ refetch }/>
         <Box mb={ 3 } display={{ base: 'block', lg: 'none' }} textStyle="sm">
           { data.slice(0, txsCount).map(((tx, index) => (

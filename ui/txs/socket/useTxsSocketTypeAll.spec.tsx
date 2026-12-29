@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { act, cleanup, renderHook } from '@testing-library/react';
 import React from 'react';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook } from 'vitest/lib';
 
 import useTxsSocketTypeAll from './useTxsSocketTypeAll';
 
@@ -30,7 +30,7 @@ const settle = async() => {
 describe('useTxsSocketTypeAll', () => {
   const requests: Array<{ resolve: (data: string) => void; reject: (error: Error) => void }> = [];
 
-  const setup = async() => {
+  const setup = async(announceDuringStart = 0) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={ client }>{ children }</QueryClientProvider>;
     const { result } = renderHook(() => {
@@ -48,7 +48,12 @@ describe('useTxsSocketTypeAll', () => {
     await settle();
     expect(result.current.num).toBe(5);
 
-    act(() => result.current.refetch?.());
+    act(() => {
+      result.current.refetch?.();
+      if (announceDuringStart) {
+        socket.handler({ transaction: announceDuringStart });
+      }
+    });
     await wait(10);
     return result;
   };
@@ -68,6 +73,13 @@ describe('useTxsSocketTypeAll', () => {
     requests.at(-1)?.resolve('new page');
     await settle();
     expect(result.current.num).toBe(0);
+  });
+
+  it('counts arrivals between a refresh request and its first render', async() => {
+    const result = await setup(2);
+    requests.at(-1)?.resolve('new page');
+    await settle();
+    expect(result.current.num).toBe(2);
   });
 
   it('keeps only the transactions announced during the refresh', async() => {

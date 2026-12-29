@@ -1,16 +1,14 @@
-/// <reference types="vite/client" />
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 
 import { expect, it } from 'vitest';
 
-import template from '../../.env.example?raw';
-import mainPreset from '../envs/.env.main?raw';
-
-const getKeys = (content: string) => content
+const getKeys = (file: string) => readFileSync(resolve(__dirname, '../..', file), 'utf8')
   .split(/\r?\n/)
   .map((line) => line.split('=')[0])
   .filter((key) => key.startsWith('NEXT_PUBLIC_'));
 
-const excluded = getKeys(template);
+const excluded = getKeys('.env.example');
 
 it('excludes only the integration settings from preset sync', () => {
   expect(excluded.toSorted()).toEqual([
@@ -24,7 +22,7 @@ it('excludes only the integration settings from preset sync', () => {
 });
 
 it('keeps every setting in the main preset eligible for sync', () => {
-  expect(getKeys(mainPreset).filter((key) => excluded.includes(key))).toEqual([]);
+  expect(getKeys('configs/envs/.env.main').filter((key) => excluded.includes(key))).toEqual([]);
 });
 
 it.each([

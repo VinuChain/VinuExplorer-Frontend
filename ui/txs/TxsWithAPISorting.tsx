@@ -8,6 +8,7 @@ import type { QueryWithPagesResult } from 'ui/shared/pagination/useQueryWithPage
 import getSortParamsFromValue from 'ui/shared/sort/getSortParamsFromValue';
 
 import TxsContent from './TxsContent';
+import useTxsRefreshError from './useTxsRefreshError';
 
 type Props = {
 
@@ -36,6 +37,7 @@ const TxsWithAPISorting = ({
   setSort,
 }: Props) => {
 
+  const isRefreshError = useTxsRefreshError(query);
   const handleSortChange = React.useCallback((value: TransactionsSortingValue) => {
     setSort(value);
     query.onSortingChange(getSortParamsFromValue(value));
@@ -53,7 +55,7 @@ const TxsWithAPISorting = ({
       items={ query.data?.items }
       isPlaceholderData={ query.isPlaceholderData }
       isError={ query.isError }
-      errorStatus={ query.error?.status }
+      isRefreshError={ isRefreshError }
       setSorting={ handleSortChange }
       sort={ sorting }
       pagination={ query.pagination }

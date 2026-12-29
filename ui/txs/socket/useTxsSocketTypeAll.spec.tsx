@@ -8,10 +8,14 @@ import { act, cleanup, renderHook } from 'vitest/lib';
 
 import useTxsSocketTypeAll from './useTxsSocketTypeAll';
 
-const { socket } = vi.hoisted(() => ({ socket: { handler: (() => {}) as (message: unknown) => void } }));
+const socket = vi.hoisted(() => ({ handler: (() => {}) as (message: unknown) => void, disconnect: () => {} }));
 
 vi.mock('next/router', () => ({ useRouter: () => ({ query: {} }) }));
-vi.mock('lib/socket/useSocketChannel', () => ({ 'default': () => undefined }));
+vi.mock('lib/socket/useSocketChannel', () => ({
+  'default': ({ onSocketClose }: { onSocketClose: () => void }) => {
+    socket.disconnect = onSocketClose;
+  },
+}));
 vi.mock('lib/socket/useSocketMessage', () => ({
   'default': ({ handler }: { handler: (message: unknown) => void }) => {
     socket.handler = handler;
@@ -104,6 +108,16 @@ describe('useTxsSocketTypeAll', () => {
     requests[2].resolve('new page');
     await settle();
     expect(result.current.num).toBe(0);
+  });
+
+  it('resumes announcements on the first message after a disconnect', async() => {
+    const result = await setup();
+    act(() => socket.disconnect());
+    expect(result.current.showErrorAlert).toBe(true);
+    act(() => socket.handler({ transaction: 2 }));
+    await settle();
+    expect(result.current.showErrorAlert).toBe(false);
+    expect(result.current.num).toBe(7);
   });
 
   it('keeps the count when the refresh fails', async() => {

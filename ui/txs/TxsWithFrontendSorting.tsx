@@ -6,6 +6,7 @@ import type { AddressFromToFilter } from 'types/api/address';
 import type { QueryWithPagesResult } from 'ui/shared/pagination/useQueryWithPages';
 
 import TxsContent from './TxsContent';
+import useTxsRefreshError from './useTxsRefreshError';
 import useTxsSort from './useTxsSort';
 
 type Props = {
@@ -33,6 +34,7 @@ const TxsWithFrontendSorting = ({
   top,
 }: Props) => {
   const { data, isPlaceholderData, isError, setSortByValue, sorting } = useTxsSort(query);
+  const isRefreshError = useTxsRefreshError(query);
 
   return (
     <TxsContent
@@ -46,7 +48,7 @@ const TxsWithFrontendSorting = ({
       items={ data?.items }
       isPlaceholderData={ isPlaceholderData }
       isError={ isError }
-      errorStatus={ query.error?.status }
+      isRefreshError={ isRefreshError }
       setSorting={ setSortByValue }
       sort={ sorting }
       pagination={ query.pagination }

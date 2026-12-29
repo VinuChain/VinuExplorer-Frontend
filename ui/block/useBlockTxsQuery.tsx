@@ -71,8 +71,12 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
       const blockParams = heightOrHash.startsWith('0x') ?
         { blockHash: heightOrHash as `0x${ string }`, includeTransactions: true } :
         { blockNumber: BigInt(heightOrHash), includeTransactions: true };
-      // A failed refresh keeps the list that is already shown.
-      return publicClient.getBlock(blockParams).catch(() => queryClient.getQueryData<RpcResponseType>(queryKey) ?? null);
+      return publicClient.getBlock(blockParams).catch((error) => {
+        if (queryClient.getQueryData<RpcResponseType>(queryKey)) {
+          throw error;
+        }
+        return null;
+      });
     },
     select: (block) => {
       if (!block) {

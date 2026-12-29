@@ -4,7 +4,6 @@ import React from 'react';
 
 import config from 'configs/app';
 import useApiQuery from 'lib/api/useApiQuery';
-import { currencyUnits } from 'lib/units';
 import { HOMEPAGE_STATS, HOMEPAGE_STATS_MICROSERVICE } from 'stubs/stats';
 import { formatFeelessPercentage, formatTotalRefunded } from 'ui/shared/gas/feelessStats';
 import GasInfoTooltip from 'ui/shared/gas/GasInfoTooltip';
@@ -220,7 +219,7 @@ const Stats = () => {
         icon: 'gas' as const,
         label: 'Feeless txs',
         value: formatFeelessPercentage(apiData.feeless_tx_percentage, apiData.total_fee_refunded),
-        hint: `Share of transactions with a Payback refund; ${ formatTotalRefunded(apiData.total_fee_refunded, currencyUnits.ether) } total refunded`,
+        hint: `Share of transactions with a Payback refund; ${ formatTotalRefunded(apiData.total_fee_refunded, config.chain.currency.symbol) } total refunded`,
         isLoading,
       },
     ]

@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { formatFeelessPercentage, formatTotalRefunded } from './feelessStats';
 
+import 'lib/setLocale';
+
 vi.mock('configs/app', () => ({ 'default': { chain: { currency: { decimals: 18 } } } }));
 vi.mock('lib/units', () => ({ currencyUnits: {} }));
 

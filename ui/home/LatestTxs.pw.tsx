@@ -3,6 +3,8 @@ import React from 'react';
 import * as txMock from 'mocks/txs/tx';
 import * as socketServer from 'playwright/fixtures/socketServer';
 import { test as base, expect, devices } from 'playwright/lib';
+import { port as socketPort } from 'playwright/utils/socket';
+import LatestTxsLocal from 'ui/optimismSuperchain/home/LatestTxsLocal';
 
 import LatestTxs from './LatestTxs';
 
@@ -46,6 +48,28 @@ test.describe('socket', () => {
       query: {},
     },
   };
+
+  test('hides local homepage transactions after a denied refresh', async({ render, mockEnvs, page, createSocket }) => {
+    await mockEnvs([
+      [ 'NEXT_PUBLIC_API_HOST', 'localhost' ],
+      [ 'NEXT_PUBLIC_API_PORT', String(socketPort) ],
+      [ 'NEXT_PUBLIC_API_WEBSOCKET_PROTOCOL', 'ws' ],
+    ]);
+    const url = '**/api/v2/main-page/transactions';
+    await page.route(url, (route) => route.fulfill({ json: [ txMock.base ] }));
+    const connected = createSocket().then(async(socket) => ({
+      socket, channel: await socketServer.joinChannel(socket, 'transactions:new_transaction'),
+    }));
+    await render(<LatestTxsLocal/>, { hooksConfig });
+    const row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
+    await expect(row).toBeVisible();
+    const { socket, channel } = await connected;
+    await page.route(url, (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
+    socketServer.sendMessage(socket, channel, 'transaction', { transaction: 1 });
+    await page.getByRole('button', { name: '1 more transaction' }).click();
+    await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible();
+    await expect(row).toBeHidden();
+  });
 
   // The global new-transaction socket event only carries a count, so the list
   // announces new transactions in the notice and applies them (refetching its
@@ -100,5 +124,11 @@ test.describe('socket', () => {
     // Applied on user action: the new row is in, the counter is back to zero.
     await expect(page.locator(`a[href*="/tx/${ newTxHash }"]:visible`).first()).toBeVisible();
     await expect(notice).toBeHidden();
+
+    await mockApiResponse('general:homepage_txs', [], { status: 401, times: 1 });
+    socketServer.sendMessage(socket, channel, 'transaction', { transaction: 1 });
+    await notice.click();
+    await expect(component.getByText('No data. Please reload the page.')).toBeVisible();
+    await expect(page.locator('a[href*="/tx/"]')).toHaveCount(0);
   });
 });

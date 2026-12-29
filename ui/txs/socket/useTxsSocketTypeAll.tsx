@@ -80,8 +80,6 @@ export default function useNewTxsSocketTypeAll({ type, isLoading }: Params) {
   }), [ queryClient, resetNum, resourceName ]);
 
   const refetch = React.useCallback(() => {
-    // Restarting an in-flight request need not dispatch a second fetch event.
-    beforeRefresh.current = announced.current;
     queryClient.invalidateQueries({ queryKey: [ resourceName ] });
   }, [ queryClient, resourceName ]);
 
@@ -89,10 +87,12 @@ export default function useNewTxsSocketTypeAll({ type, isLoading }: Params) {
 
   const handleNewTxMessage = React.useCallback((response: { transaction: number } | { pending_transaction: number } | unknown) => {
     if (assertIsNewTxResponse(response)) {
+      setShowErrorAlert(false);
       announced.current += response.transaction;
       setNum(response.transaction);
     }
     if (assertIsNewPendingTxResponse(response)) {
+      setShowErrorAlert(false);
       announced.current += response.pending_transaction;
       setNum(response.pending_transaction);
     }

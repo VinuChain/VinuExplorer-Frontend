@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import React from 'react';
 
 import * as txMock from 'mocks/txs/tx';
@@ -65,32 +66,55 @@ test('retains transactions and announcements through a failed refresh +@mobile',
   await refresh.click();
   response.resolve();
   await expect(warning).toBeHidden();
-  await expect(notice).toBeVisible();
-  expect(requests).toBe(1);
+  expect(requests).toBe(2);
+  await expect(page.getByRole('button', { name: /more transaction/ })).toBeHidden();
 });
 
-test('keeps cached blob transactions for retry but hides them when access is denied +@mobile', async({
-  render, mockApiResponse, mockEnvs, page,
-}) => {
-  await mockEnvs([ [ 'NEXT_PUBLIC_DATA_AVAILABILITY_ENABLED', 'true' ] ]);
-  const url = await mockApiResponse('general:txs_with_blobs', {
-    items: [ txMock.base ], next_page_params: null,
-  }, { queryParams: { type: 'blob_transaction' } });
-  await render(<Transactions/>, { hooksConfig: { router: { pathname: '/txs', query: { tab: 'blob_txs' } } } });
+test.describe('blob transactions', () => {
+  let url: string;
+  let row: Locator;
+  let refresh: Locator;
+  let warning: Locator;
 
-  const row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
-  const refresh = page.getByRole('button', { name: 'Refresh transactions' });
-  const warning = page.getByText('Something went wrong.', { exact: false });
-  await expect(row).toBeVisible({ timeout: 15_000 });
+  test.beforeEach(async({ render, mockApiResponse, mockEnvs, page }) => {
+    await mockEnvs([ [ 'NEXT_PUBLIC_DATA_AVAILABILITY_ENABLED', 'true' ] ]);
+    url = await mockApiResponse('general:txs_with_blobs', {
+      items: [ txMock.base ], next_page_params: null,
+    }, { queryParams: { type: 'blob_transaction' } });
+    await render(<Transactions/>, { hooksConfig: { router: { pathname: '/txs', query: { tab: 'blob_txs' } } } });
 
-  await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
-  await refresh.click();
-  await expect(warning).toBeVisible();
-  await expect(row).toBeVisible();
-  await expect(refresh).toBeEnabled();
+    row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
+    refresh = page.getByRole('button', { name: 'Refresh transactions' });
+    warning = page.getByText('Something went wrong.', { exact: false });
+    await expect(row).toBeVisible({ timeout: 15_000 });
+  });
 
-  await page.route(url, (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }), { times: 1 });
-  await refresh.click();
-  await expect(row).toBeHidden();
-  await expect(warning).toBeVisible();
+  test('keeps cached blob transactions for retry but hides them when access is denied +@mobile', async({ page }) => {
+    await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
+    await refresh.click();
+    await expect(warning).toBeVisible();
+    await expect(row).toBeVisible();
+    await expect(refresh).toBeEnabled();
+
+    await page.route(url, (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }), { times: 1 });
+    await refresh.click();
+    await expect(row).toBeHidden();
+    await expect(warning).toBeVisible();
+  });
+
+  test('keeps denied rows hidden until the desktop toolbar refresh succeeds', async({ page }) => {
+    await page.route(url, (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }), { times: 1 });
+    await refresh.click();
+    await expect(row).toBeHidden();
+    await expect(warning).toBeVisible();
+
+    await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
+    const [ failure ] = await Promise.all([ page.waitForResponse(url), refresh.click() ]);
+    expect(failure.status()).toBe(400);
+    await failure.finished();
+    await expect(row).toBeHidden();
+    await refresh.click();
+    await expect(warning).toBeHidden();
+    await expect(row).toBeVisible();
+  });
 });

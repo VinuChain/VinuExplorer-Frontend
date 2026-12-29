@@ -4,8 +4,8 @@ import React from 'react';
 
 import type { PaginationParams } from 'ui/shared/pagination/types';
 
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from 'vitest/lib';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from 'vitest/lib';
 
 import TxsHeaderMobile from './TxsHeaderMobile';
 
@@ -48,6 +48,8 @@ function getPagination(resetPage: () => void): PaginationParams {
 }
 
 describe('TxsHeaderMobile', () => {
+  afterEach(cleanup);
+
   it('wires the refresh button to pagination reset, not a page reload', () => {
     // A hard reload discards scroll position, open tooltips and filter UI;
     // pagination.resetPage refetches page 1 in place.

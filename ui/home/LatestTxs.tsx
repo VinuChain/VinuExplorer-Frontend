@@ -12,6 +12,7 @@ import { Link } from 'toolkit/chakra/link';
 import DataFetchAlert from 'ui/shared/DataFetchAlert';
 import SocketNewItemsNotice from 'ui/shared/SocketNewItemsNotice';
 import useNewTxsSocket from 'ui/txs/socket/useTxsSocketTypeAll';
+import useTxsRefreshError from 'ui/txs/useTxsRefreshError';
 
 import LatestTxsItem from './LatestTxsItem';
 import LatestTxsItemMobile from './LatestTxsItemMobile';
@@ -21,15 +22,17 @@ const zetachainFeature = config.features.zetachain;
 const LatestTxs = () => {
   const isMobile = useIsMobile();
   const txsCount = isMobile ? 2 : 5;
-  const { data, isPlaceholderData, isError } = useApiQuery('general:homepage_txs', {
+  const query = useApiQuery('general:homepage_txs', {
     queryOptions: {
       placeholderData: Array(txsCount).fill(TX),
     },
   });
 
+  const { data, isPlaceholderData, isError } = query;
+  const isRefreshError = useTxsRefreshError(query);
   const { num, showErrorAlert, refetch } = useNewTxsSocket({ type: 'txs_home', isLoading: isPlaceholderData });
 
-  if (isError && !data?.length) {
+  if (isError && (!isRefreshError || !data?.length)) {
     return <Text mt={ 4 }>No data. Please reload the page.</Text>;
   }
 

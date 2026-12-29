@@ -38,7 +38,7 @@ type Props = {
   items?: Array<Transaction>;
   isPlaceholderData: boolean;
   isError: boolean;
-  errorStatus?: number;
+  isRefreshError: boolean;
   setSorting?: (value: TransactionsSortingValue) => void;
   sort: TransactionsSortingValue;
   stickyHeader?: boolean;
@@ -56,7 +56,7 @@ const TxsContent = ({
   items,
   isPlaceholderData,
   isError,
-  errorStatus,
+  isRefreshError,
   setSorting,
   sort,
   stickyHeader = true,
@@ -76,7 +76,7 @@ const TxsContent = ({
   );
   const { getMetadata } = useAddressesMetadata(hashesForMetadata);
 
-  const refreshFailed = isError && !isPlaceholderData && Boolean(items?.length) && errorStatus !== 401 && errorStatus !== 403;
+  const refreshFailed = isRefreshError && Boolean(items?.length);
 
   const enrichedItems: Array<Transaction> | undefined = useMemo(() => {
     if (!items) return items;

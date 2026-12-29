@@ -11,6 +11,7 @@ import { SocketProvider } from 'lib/socket/context';
 import { TX } from 'stubs/tx';
 import { Link } from 'toolkit/chakra/link';
 import TxsContent from 'ui/txs/TxsContent';
+import useTxsRefreshError from 'ui/txs/useTxsRefreshError';
 
 const PAGINATION_PARAMS: PaginationParams = {
   page: 1,
@@ -35,12 +36,15 @@ const LatestTxsLocal = () => {
     },
   });
 
+  const isRefreshError = useTxsRefreshError(query);
+
   return (
     <SocketProvider url={ getSocketUrl(chain?.app_config) }>
       <TxsContent
         items={ query.data }
         isPlaceholderData={ query.isPlaceholderData }
         isError={ query.isError }
+        isRefreshError={ isRefreshError }
         pagination={ PAGINATION_PARAMS }
         sort="default"
         socketType="txs_home"

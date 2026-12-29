@@ -46,5 +46,6 @@ it('replaces a block on refresh and retains its latest transactions on failure',
   expect(getBlock).toHaveBeenCalledTimes(3);
   await waitFor(() => expect(result.current.isFetching).toBe(false));
   expect(result.current.isDegradedData).toBe(true);
+  expect(result.current.isError).toBe(true);
   expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ updated.hash ]);
 });

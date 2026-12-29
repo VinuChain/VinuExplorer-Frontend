@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from '@testing-library/react';
 import React from 'react';
 
 import type { AdvancedFilterParams } from 'types/api/advancedFilter';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from 'vitest/lib';
 
 import AdvancedFilter from './AdvancedFilter';
 

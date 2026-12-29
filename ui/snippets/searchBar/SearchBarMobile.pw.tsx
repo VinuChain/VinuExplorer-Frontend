@@ -106,6 +106,8 @@ for (const key of [ 'Enter', 'Space' ]) {
 
     await page.keyboard.press(key);
     await page.getByPlaceholder(/search/i).last().waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await expect(heroSearchTrigger).toBeFocused();
   });
 }
 

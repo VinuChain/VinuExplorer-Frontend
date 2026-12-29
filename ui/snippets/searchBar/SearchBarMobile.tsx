@@ -97,29 +97,29 @@ const SearchBarMobile = ({ isHeroBanner, onGoToSearchResults }: Props) => {
           isHeroBanner={ isHeroBanner }
           readOnly={ true }
         />
-        <DrawerTrigger asChild>
-          <chakra.button
-            type="button"
-            onClick={ handleOverlayClick }
-            aria-label="Search"
-            cursor="pointer"
-            zIndex={ 1 }
-            position="absolute"
-            top={ 0 }
-            left={ 0 }
-            right={ 0 }
-            bottom={ 0 }
-            p={ 0 }
-            border={ 0 }
-            borderRadius="base"
-            bg="transparent"
-            _focusVisible={{
-              outline: '2px solid',
-              outlineColor: 'input.border.focus',
-              outlineOffset: '2px',
-            }}
-          />
-        </DrawerTrigger>
+        <chakra.button
+          type="button"
+          onClick={ handleOverlayClick }
+          aria-label="Search"
+          aria-haspopup="dialog"
+          aria-expanded={ open }
+          cursor="pointer"
+          zIndex={ 1 }
+          position="absolute"
+          top={ 0 }
+          left={ 0 }
+          right={ 0 }
+          bottom={ 0 }
+          p={ 0 }
+          border={ 0 }
+          borderRadius="base"
+          bg="transparent"
+          _focusVisible={{
+            outline: '2px solid',
+            outlineColor: 'input.border.focus',
+            outlineOffset: '2px',
+          }}
+        />
       </Box>
     );
   } else {

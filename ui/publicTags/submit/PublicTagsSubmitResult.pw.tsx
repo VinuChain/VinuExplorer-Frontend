@@ -50,6 +50,21 @@ test('failed update Edit clears the result and preserves the immutable target qu
 test.describe('mobile', () => {
   test.use({ viewport: devices['iPhone 13 Pro'].viewport });
 
+  const name = 'W'.repeat(35);
+  const payload = { ...mocks.allSuccessResponses[0].payload, name };
+  const results: Record<string, FormSubmitResult> = {
+    success: [ { ...mocks.allSuccessResponses[0], payload } ],
+    error: [ { status: 'error', payload, error: 'Some error' } ],
+  };
+
+  for (const [ status, data ] of Object.entries(results)) {
+    test(`fits a wide submitted tag on ${ status } +@mobile`, async({ render }) => {
+      const component = await render(<PublicTagsSubmitResult data={ data }/>);
+      await expect(component.getByText(name, { exact: true })).toBeVisible();
+      await expect.poll(() => component.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    });
+  }
+
   test('result with errors view', async({ render }) => {
     const component = await render(<PublicTagsSubmitResult data={ mocks.mixedResponses }/>);
     await expect(component).toHaveScreenshot();

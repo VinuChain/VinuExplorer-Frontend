@@ -137,6 +137,7 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
     placeholderData: GET_BLOCK_WITH_TRANSACTIONS,
     enabled: publicClient !== undefined && tab === 'txs' && (blockQuery.isDegradedData || apiQuery.isError || apiQuery.errorUpdateCount > 0),
     retry: false,
+    throwOnError: false,
     refetchOnMount: false,
   });
 

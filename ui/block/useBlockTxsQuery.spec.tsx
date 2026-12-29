@@ -1,34 +1,39 @@
 // @vitest-environment jsdom
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
+import useQueryClientConfig from 'lib/api/useQueryClientConfig';
+import * as txMock from 'mocks/txs/tx';
 import { GET_BLOCK_WITH_TRANSACTIONS, GET_TRANSACTION } from 'stubs/RPC';
+import useTxsRefreshError from 'ui/txs/useTxsRefreshError';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from 'vitest/lib';
 
 import type { BlockQuery } from './useBlockQuery';
 import useBlockTxsQuery from './useBlockTxsQuery';
 
-const { getBlock } = vi.hoisted(() => ({ getBlock: vi.fn() }));
+const { getBlock, getPage } = vi.hoisted(() => ({ getBlock: vi.fn(), getPage: vi.fn() }));
 
 vi.mock('lib/web3/client', () => ({ publicClient: { getBlock } }));
-vi.mock('ui/shared/pagination/useQueryWithPages', () => ({
-  'default': () => ({ isError: true, isPlaceholderData: false, errorUpdateCount: 1, pagination: {} }),
-}));
+vi.mock('ui/shared/pagination/useQueryWithPages', () => ({ 'default': getPage }));
+
+const QueryWrapper = ({ children }: { children: React.ReactNode }) => {
+  const client = useQueryClientConfig();
+  return <QueryClientProvider client={ client }>{ children }</QueryClientProvider>;
+};
 
 afterEach(cleanup);
 
-it('replaces a block on refresh and retains its latest transactions on failure', async() => {
-  const client = new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } });
-  const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={ client }>{ children }</QueryClientProvider>;
+it('replaces a block on refresh and retains its latest transactions on RPC rate limiting', async() => {
+  getPage.mockReturnValue({ isError: true, isPlaceholderData: false, errorUpdateCount: 1, pagination: {} });
   const first = Promise.withResolvers<typeof GET_BLOCK_WITH_TRANSACTIONS>();
   const updated = { ...GET_TRANSACTION, hash: '0x1234' };
   getBlock.mockReturnValueOnce(first.promise)
     .mockResolvedValueOnce({ ...GET_BLOCK_WITH_TRANSACTIONS, transactions: [ updated ] })
-    .mockRejectedValueOnce(new Error('No answer'));
+    .mockRejectedValueOnce({ status: 429 });
   const blockQuery = { isDegradedData: true, isPlaceholderData: false } as BlockQuery;
-  const { result } = renderHook(() => useBlockTxsQuery({ heightOrHash: '1', blockQuery, tab: 'txs' }), { wrapper });
+  const { result } = renderHook(() => useBlockTxsQuery({ heightOrHash: '1', blockQuery, tab: 'txs' }), { wrapper: QueryWrapper });
   expect(result.current.pagination.isLoading).toBe(true);
 
   first.resolve({ ...GET_BLOCK_WITH_TRANSACTIONS, transactions: [ GET_TRANSACTION ] });
@@ -47,5 +52,27 @@ it('replaces a block on refresh and retains its latest transactions on failure',
   await waitFor(() => expect(result.current.isFetching).toBe(false));
   expect(result.current.isDegradedData).toBe(true);
   expect(result.current.isError).toBe(true);
+  expect(result.current.error?.status).toBe(429);
   expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ updated.hash ]);
+});
+
+it('keeps the last API page when its refresh and the subsequent RPC lookup both fail', async() => {
+  const page = { data: { items: [ txMock.base ] }, dataUpdatedAt: 1, isPlaceholderData: false, pagination: {} };
+  getPage.mockReturnValue({ ...page, isError: false, errorUpdateCount: 0 });
+  const request = Promise.withResolvers<typeof GET_BLOCK_WITH_TRANSACTIONS>();
+  getBlock.mockReturnValueOnce(request.promise);
+  const blockQuery = { isDegradedData: false, isPlaceholderData: false } as BlockQuery;
+  const { result, rerender } = renderHook(() => {
+    const query = useBlockTxsQuery({ heightOrHash: '1', blockQuery, tab: 'txs' });
+    return { query, isRefreshError: useTxsRefreshError(query) };
+  }, { wrapper: QueryWrapper });
+  expect(result.current.query.data).toBe(page.data);
+
+  getPage.mockReturnValue({ ...page, isError: true, error: { status: 500 }, errorUpdateCount: 1 });
+  rerender();
+  expect(result.current.query.isPlaceholderData).toBe(true);
+  request.reject(new Error('No answer'));
+  await waitFor(() => expect(result.current.query.isDegradedData).toBe(false));
+  expect(result.current.query.data).toBe(page.data);
+  expect(result.current.isRefreshError).toBe(true);
 });

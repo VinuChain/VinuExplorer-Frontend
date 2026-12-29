@@ -28,6 +28,12 @@ it.each([ 401, 403 ])('requires another success after a %s before retaining rows
   expect(result.current).toBe(true);
 });
 
+it('does not treat an initial failure without placeholder data as a failed refresh', () => {
+  const { result, rerender } = renderHook(useTxsRefreshError, { initialProps: { ...success, dataUpdatedAt: 0 } });
+  rerender({ ...failure(500), dataUpdatedAt: 0 });
+  expect(result.current).toBe(false);
+});
+
 it('does not treat a placeholder or a different snapshot as a previous success', () => {
   const { result, rerender } = renderHook(useTxsRefreshError, { initialProps: { ...success, isPlaceholderData: true } });
   rerender(failure(400));

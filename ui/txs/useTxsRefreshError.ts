@@ -11,8 +11,10 @@ export default function useTxsRefreshError({ dataUpdatedAt, error, isError, isPl
 
   // After a denial, a failed retry must not reveal rows from the previous success.
   React.useEffect(() => {
-    if (!isError || denied) {
-      setLastSuccess(isError || isPlaceholderData ? undefined : dataUpdatedAt);
+    if (denied) {
+      setLastSuccess(undefined);
+    } else if (!isError && !isPlaceholderData && dataUpdatedAt > 0) {
+      setLastSuccess(dataUpdatedAt);
     }
   }, [ dataUpdatedAt, denied, isError, isPlaceholderData ]);
 

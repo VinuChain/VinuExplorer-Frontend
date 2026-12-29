@@ -1,10 +1,9 @@
 import { Grid } from '@chakra-ui/react';
-import BigNumber from 'bignumber.js';
 import React from 'react';
 
 import config from 'configs/app';
+import { formatFeelessPercentage, formatTotalRefunded } from 'ui/shared/gas/feelessStats';
 import StatsWidget from 'ui/shared/stats/StatsWidget';
-import { formatBnValue, WEI } from 'ui/shared/value/utils';
 
 type Props = {
   totalFeeRefunded?: string | null;
@@ -27,19 +26,13 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
     return null;
   }
 
-  const nativeSymbol = config.chain.currency.symbol;
-  const hasRefunds = totalFeeRefunded != null && BigNumber(totalFeeRefunded).gt(0);
-
   const items: Array<StatItem> = [];
 
   if (hasFeelessTxPercentage || isLoading) {
     items.push({
       id: 'feeless-transactions',
       label: 'Feeless transactions',
-      // Backend rounds to 2 dp, so 0 means "< 0.005%", not "none" - say so when refunds exist.
-      value: hasFeelessTxPercentage && feelessTxPercentage < 0.005 && hasRefunds ?
-        '<0.01%' :
-        `${ (feelessTxPercentage ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 }) }%`,
+      value: feelessTxPercentage == null ? '0%' : formatFeelessPercentage(feelessTxPercentage, totalFeeRefunded),
       hint: 'All-time share of transactions that received a full or partial Payback refund.',
     });
   }
@@ -48,11 +41,7 @@ const GasTrackerFeelessStats = ({ totalFeeRefunded, feelessTxPercentage, isLoadi
     items.push({
       id: 'total-refunded',
       label: 'Total refunded',
-      value: formatBnValue({
-        value: BigNumber(totalFeeRefunded ?? 0).div(WEI),
-        accuracy: 2,
-        postfix: nativeSymbol ? ` ${ nativeSymbol }` : undefined,
-      }),
+      value: formatTotalRefunded(totalFeeRefunded ?? '0', config.chain.currency.symbol),
       hint: 'Cumulative transaction fees returned through Payback quota.',
     });
   }

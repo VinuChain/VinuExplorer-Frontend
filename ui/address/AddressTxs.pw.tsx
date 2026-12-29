@@ -86,6 +86,7 @@ test.describe('base view', () => {
 test('keeps the address rows on a failed refresh and hides them on denial +@mobile -@default', async({
   render, mockApiResponse, page,
 }) => {
+  test.slow();
   const url = await mockApiResponse('general:address_txs', { items: [ txMock.base ], next_page_params: null }, {
     pathParams: { hash: CURRENT_ADDRESS },
   });

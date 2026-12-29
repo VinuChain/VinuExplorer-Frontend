@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import React from 'react';
 
 import useQueryClientConfig from 'lib/api/useQueryClientConfig';
@@ -56,7 +56,11 @@ it('replaces a block on refresh and retains its latest transactions on RPC rate 
   expect(result.current.data?.items.map((tx) => tx.hash)).toEqual([ updated.hash ]);
 });
 
-it('keeps the last API page when its refresh and the subsequent RPC lookup both fail', async() => {
+it.each([
+  { status: 500, keepRows: true },
+  { status: 401, keepRows: false },
+  { status: 403, keepRows: false },
+])('handles API $status then another failed poll while the RPC lookup is pending', async({ status, keepRows }) => {
   const page = { data: { items: [ txMock.base ] }, dataUpdatedAt: 1, isPlaceholderData: false, pagination: {} };
   getPage.mockReturnValue({ ...page, isError: false, errorUpdateCount: 0 });
   const request = Promise.withResolvers<typeof GET_BLOCK_WITH_TRANSACTIONS>();
@@ -64,15 +68,20 @@ it('keeps the last API page when its refresh and the subsequent RPC lookup both 
   const blockQuery = { isDegradedData: false, isPlaceholderData: false } as BlockQuery;
   const { result, rerender } = renderHook(() => {
     const query = useBlockTxsQuery({ heightOrHash: '1', blockQuery, tab: 'txs' });
-    return { query, isRefreshError: useTxsRefreshError(query) };
+    return { query, client: useQueryClient(), isRefreshError: useTxsRefreshError(query) };
   }, { wrapper: QueryWrapper });
   expect(result.current.query.data).toBe(page.data);
 
-  getPage.mockReturnValue({ ...page, isError: true, error: { status: 500 }, errorUpdateCount: 1 });
+  getPage.mockReturnValue({ ...page, isError: true, error: { status }, errorUpdateCount: 1 });
   rerender();
-  expect(result.current.query.isPlaceholderData).toBe(true);
+  const key = [ 'RPC', 'block_txs', { heightOrHash: '1' } ];
+  await waitFor(() => expect(result.current.client.isFetching({ queryKey: key })).toBe(1));
+
+  getPage.mockReturnValue({ ...page, isError: true, error: { status: 400 }, errorUpdateCount: 2 });
+  rerender();
   request.reject(new Error('No answer'));
+  await waitFor(() => expect(result.current.client.getQueryData(key)).toBeNull());
   await waitFor(() => expect(result.current.query.isDegradedData).toBe(false));
   expect(result.current.query.data).toBe(page.data);
-  expect(result.current.isRefreshError).toBe(true);
+  expect(result.current.isRefreshError).toBe(keepRows);
 });

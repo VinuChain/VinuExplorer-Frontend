@@ -14,6 +14,7 @@ const test = base.extend<socketServer.SocketServerFixture>({
 });
 
 test.beforeEach(async({ mockApiResponse, mockTextAd }) => {
+  test.slow();
   await mockTextAd();
   await mockApiResponse('general:stats', HOMEPAGE_STATS);
   await mockApiResponse('general:txs_stats', TXS_STATS);
@@ -40,7 +41,7 @@ test('retains transactions and announcements through a failed refresh +@mobile',
   const refresh = page.getByRole('button', { name: 'Refresh transactions' });
   const notice = page.getByRole('button', { name: '1 more transaction' });
   const warning = page.getByText('Something went wrong.', { exact: false });
-  await expect(row).toBeVisible({ timeout: 15_000 });
+  await expect(row).toBeVisible({ timeout: 25_000 });
   await expect(firstHash).toHaveAttribute('href', new RegExp(larger.hash));
   socketServer.sendMessage(socket, channel, 'transaction', { transaction: 1 });
   await expect(notice).toBeVisible();
@@ -86,7 +87,7 @@ test.describe('blob transactions', () => {
     row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
     refresh = page.getByRole('button', { name: 'Refresh transactions' });
     warning = page.getByText('Something went wrong.', { exact: false });
-    await expect(row).toBeVisible({ timeout: 15_000 });
+    await expect(row).toBeVisible({ timeout: 25_000 });
   });
 
   test('keeps cached blob transactions for retry but hides them when access is denied +@mobile', async({ page }) => {

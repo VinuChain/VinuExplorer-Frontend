@@ -159,10 +159,13 @@ export default function useBlockTxsQuery({ heightOrHash, blockQuery, tab }: Para
     }
   }, [ rpcQuery.data, rpcQuery.isPlaceholderData ]);
 
+  // Keep the API result visible to the list until the fallback has actual rows.
+  // A placeholder would mask an access error if the next API poll also fails.
+  const hasApiPage = !apiQuery.isPlaceholderData && Boolean(apiQuery.data);
   const isRpcQuery = Boolean((
     blockQuery.isDegradedData ||
     ((apiQuery.isError || apiQuery.isPlaceholderData) && apiQuery.errorUpdateCount > 0)
-  ) && rpcQuery.data && publicClient);
+  ) && rpcQuery.data && publicClient && !(rpcQuery.isPlaceholderData && hasApiPage));
 
   const rpcQueryWithPages: QueryWithPagesResult<'general:block_txs'> = {
     ...rpcQuery as UseQueryResult<BlockTransactionsResponse, ResourceError>,

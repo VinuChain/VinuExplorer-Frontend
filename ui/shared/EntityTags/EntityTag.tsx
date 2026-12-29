@@ -143,6 +143,7 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
           flexShrink={ 0 }
           boxSize={ 11 }
           borderRadius="sm"
+          _focusVisible={{ outlineOffset: '-2px' }}
           _hover={{ color: 'link.primary' }}
           noIcon
           data-testid="public-tag-update-link"

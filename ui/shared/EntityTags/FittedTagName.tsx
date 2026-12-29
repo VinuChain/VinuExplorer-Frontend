@@ -37,8 +37,7 @@ const FittedTagName = React.memo(({ text, html }: Props) => {
       const next = textWidth > containerWidth ?
         Math.max(FITTED_MIN_SCALE, containerWidth / textWidth) :
         1;
-      // Small changes are skipped, except the last step to the minimum, which turns the ellipsis on.
-      setScale((prev) => (next === FITTED_MIN_SCALE || Math.abs(prev - next) > 0.005 ? next : prev));
+      setScale(next);
     };
 
     const scheduleMeasure = () => {

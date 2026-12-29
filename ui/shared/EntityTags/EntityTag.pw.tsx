@@ -13,7 +13,7 @@ test('custom name tag +@dark-mode', async({ render }) => {
   await expect(component).toHaveScreenshot();
 });
 
-test('signed-out mobile name tag exposes a keyboard-accessible adjacent update link', async({ render }) => {
+test('signed-out name tag exposes a keyboard-accessible adjacent update link', async({ render }) => {
   const addressHash = '0x1234567890123456789012345678901234567890';
   const component = await render(
     <Box w="200px">
@@ -36,6 +36,29 @@ test('signed-out mobile name tag exposes a keyboard-accessible adjacent update l
   await expect(component.getByRole('link', { name: 'Unicorn Uproar', exact: true })).toBeVisible();
 });
 
+test.describe('touch target +@mobile -@default', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('the update action fits next to a long name', async({ render }) => {
+    const name = 'A very long public name tag that must shrink';
+    const component = await render(
+      <EntityTag
+        data={{ ...addressMetadataMock.customNameTag, name }}
+        addressHash="0x1234567890123456789012345678901234567890"
+        maxW="200px"
+      />,
+    );
+    const link = component.getByRole('link', { name: `Request an update to ${ name }` });
+    await link.tap({ trial: true });
+    const bounds = await link.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+    const tag = component.getByRole('link', { name, exact: true });
+    const rightEdge = await tag.evaluate((node) => node.getBoundingClientRect().right);
+    expect(rightEdge).toBeLessThanOrEqual(bounds?.x ?? 0);
+  });
+});
+
 test('name tag reserves its constrained width for the update action', async({ render }) => {
   const component = await render(
     <EntityTag
@@ -54,7 +77,7 @@ test('name tag reserves its constrained width for the update action', async({ re
   await expect(component.getByTestId('public-tag-update-link')).toBeVisible();
 });
 
-test('a long name fills its slot, and is fitted again when the slot changes', async({ render, page }) => {
+test('a long name fills its slot, and is fitted again when the slot changes +@mobile +@dark-mode', async({ render, page }) => {
   const name = 'A very long public name tag that must shrink';
   const component = await render(
     <Box w="500px">
@@ -68,6 +91,20 @@ test('a long name fills its slot, and is fitted again when the slot changes', as
   });
 
   await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
+
+  const renderedWidth = () => label.evaluate((node) => node.getBoundingClientRect().width);
+  const initialWidth = await renderedWidth();
+  const naturalWidth = await label.evaluate((node) => node.scrollWidth);
+  expect(naturalWidth).toBeGreaterThan(200);
+  const setLabelWidth = (width: string) => label.evaluate((node, value) => {
+    const slot = node.parentElement;
+    if (!slot) throw new Error('Missing tag slot');
+    slot.style.width = value;
+  }, width);
+  await setLabelWidth(`${ naturalWidth - 1 }px`);
+  await expect.poll(renderedWidth).toBeCloseTo(initialWidth - 1, 1);
+  await setLabelWidth('');
   await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toBe('none');
 
   await component.getByTestId('slot').evaluate((node) => {

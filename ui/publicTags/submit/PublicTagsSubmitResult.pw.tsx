@@ -47,9 +47,7 @@ test('failed update Edit clears the result and preserves the immutable target qu
   await expect(component.getByText('Locked update form restored')).toBeVisible();
 });
 
-test.describe('mobile', () => {
-  test.use({ viewport: devices['iPhone 13 Pro'].viewport });
-
+test.describe('wide submitted names', () => {
   const name = 'W'.repeat(35);
   const payload = { ...mocks.allSuccessResponses[0].payload, name };
   const results: Record<string, FormSubmitResult> = {
@@ -64,6 +62,10 @@ test.describe('mobile', () => {
       await expect.poll(() => component.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
     });
   }
+});
+
+test.describe('mobile', () => {
+  test.use({ viewport: devices['iPhone 13 Pro'].viewport });
 
   test('result with errors view', async({ render }) => {
     const component = await render(<PublicTagsSubmitResult data={ mocks.mixedResponses }/>);

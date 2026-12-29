@@ -140,7 +140,12 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
     };
 
     if (document.fonts?.status === 'loading') {
-      waitForFrame().then(() => measure());
+      // A resize can measure this hash before the shared frame runs in a background tab.
+      let measureOnFrame: typeof measure | undefined = measure;
+      cancelWait = () => {
+        measureOnFrame = undefined;
+      };
+      waitForFrame().then(() => measureOnFrame?.());
     } else {
       measure();
     }

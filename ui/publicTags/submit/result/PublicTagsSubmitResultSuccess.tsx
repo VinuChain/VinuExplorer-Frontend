@@ -28,7 +28,7 @@ const PublicTagsSubmitResultSuccess = ({ data }: Props) => {
             )) }
         </Flex>
       </GridItem>
-      <GridItem>
+      <GridItem minW={ 0 }>
         <Box fontSize="sm" color="text.secondary" fontWeight={ 500 }>Tag</Box>
         <Flex rowGap={ 2 } columnGap={ 2 } mt={ 2 } justifyContent="flex-start" flexWrap="wrap">
           { data.items

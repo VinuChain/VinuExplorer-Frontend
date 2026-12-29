@@ -1,4 +1,5 @@
 import { Box, Flex, Grid } from '@chakra-ui/react';
+import { readFileSync } from 'fs';
 import React from 'react';
 
 import * as addressMetadataMock from 'mocks/metadata/address';
@@ -113,6 +114,33 @@ test('a long name fills its slot, and is fitted again when the slot changes +@mo
   await expect.poll(() => label.evaluate((node) => getComputedStyle(node).transform)).toContain('0.7');
   await expect.poll(getSlotFill).toBeGreaterThan(0.95);
   expect(await getSlotFill()).toBeLessThanOrEqual(1.01);
+});
+
+test('refits a tag when a loaded font widens the text +@mobile', async({ render, page }) => {
+  const name = 'W'.repeat(20);
+  const component = await render(
+    <Box w="300px"><EntityTag data={{ ...addressMetadataMock.customNameTag, name }} maxW="100%"/></Box>,
+  );
+  const label = component.getByText(name);
+  const width = await label.evaluate((node) => {
+    if (!node.parentElement) throw new Error('Missing tag slot');
+    node.style.font = '500 14px TagFont, monospace';
+    node.parentElement.style.width = '200px';
+    return node.scrollWidth;
+  });
+  expect(width).toBeLessThan(200);
+  const transform = () => label.evaluate((node) => getComputedStyle(node).transform);
+  await expect.poll(transform).toBe('none');
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
+  // Load the test suite's Poppins face only after the fallback has been measured.
+  await page.addStyleTag({ content: readFileSync('./playwright/fonts.css', 'utf8').replaceAll('Poppins', 'TagFont') });
+  await page.evaluate(async() => {
+    await document.fonts.load('500 14px TagFont');
+  });
+  await expect.poll(transform).not.toBe('none');
+  expect(await label.evaluate((node) => node.scrollWidth)).toBeGreaterThan(200);
+  await expect.poll(() => label.evaluate((node) => node.getBoundingClientRect().width)).toBeCloseTo(200, 0);
 });
 
 test('fitting a name settles, and does not change its own slot', async({ render, page }) => {

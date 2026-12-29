@@ -60,7 +60,7 @@ const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
                     )) }
                   </Flex>
                 </GridItem>
-                <GridItem px={{ base: 4, lg: 6 }} pb={{ base: 2, lg: 4 }} pt={{ base: 0, lg: 4 }}>
+                <GridItem minW={ 0 } px={{ base: 4, lg: 6 }} pb={{ base: 2, lg: 4 }} pt={{ base: 0, lg: 4 }}>
                   <Box fontSize="sm" color="text.secondary" fontWeight={ 500 }>Tag</Box>
                   <Flex rowGap={ 2 } columnGap={ 2 } mt={ 2 } justifyContent="flex-start" flexWrap="wrap">
                     { item.tags.map((tag) => data.submissionType === 'update' ? (

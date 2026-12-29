@@ -106,8 +106,10 @@ for (const key of [ 'Enter', 'Space' ]) {
 
     await page.keyboard.press(key);
     await page.getByPlaceholder(/search/i).last().waitFor({ state: 'visible' });
+    await expect(page.locator('button[aria-label="Search"]')).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape');
     await expect(heroSearchTrigger).toBeFocused();
+    await expect(heroSearchTrigger).toHaveAttribute('aria-expanded', 'false');
   });
 }
 

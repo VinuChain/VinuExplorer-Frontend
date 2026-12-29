@@ -124,25 +124,23 @@ const SearchBarMobile = ({ isHeroBanner, onGoToSearchResults }: Props) => {
     );
   } else {
     trigger = (
-      <DrawerTrigger asChild>
-        <Button
-          variant="header"
+      <Button
+        variant="header"
+        flexShrink={ 0 }
+        p={ 0 }
+      >
+        <IconSvg
+          name="search"
+          boxSize={ 6 }
           flexShrink={ 0 }
-          p={ 0 }
-        >
-          <IconSvg
-            name="search"
-            boxSize={ 6 }
-            flexShrink={ 0 }
-          />
-        </Button>
-      </DrawerTrigger>
+        />
+      </Button>
     );
   }
 
   return (
     <DrawerRoot placement="bottom" open={ open } onOpenChange={ onOpenChange } unmountOnExit={ false } lazyMount={ true }>
-      { trigger }
+      { isHeroBanner ? trigger : <DrawerTrigger asChild>{ trigger }</DrawerTrigger> }
       <DrawerContent h="75vh" overflowY="hidden">
         <DrawerHeader>
           <DrawerTitle>Search</DrawerTitle>

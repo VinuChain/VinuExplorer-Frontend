@@ -46,6 +46,7 @@ const TxsWithFrontendSorting = ({
       items={ data?.items }
       isPlaceholderData={ isPlaceholderData }
       isError={ isError }
+      errorStatus={ query.error?.status }
       setSorting={ setSortByValue }
       sort={ sorting }
       pagination={ query.pagination }

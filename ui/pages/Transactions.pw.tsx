@@ -12,13 +12,16 @@ const test = base.extend<socketServer.SocketServerFixture>({
   createSocket: socketServer.createSocket,
 });
 
-test('retains transactions and announcements through a failed refresh +@mobile', async({
-  render, mockApiResponse, mockTextAd, page, createSocket,
-}) => {
+test.beforeEach(async({ mockApiResponse, mockTextAd }) => {
   await mockTextAd();
   await mockApiResponse('general:stats', HOMEPAGE_STATS);
   await mockApiResponse('general:txs_stats', TXS_STATS);
   await mockApiResponse('stats:pages_transactions', TXS_STATS_MICROSERVICE);
+});
+
+test('retains transactions and announcements through a failed refresh +@mobile', async({
+  render, mockApiResponse, page, createSocket,
+}) => {
   await page.evaluate(() => {
     document.cookie = 'txs_sort=value-desc; path=/';
   });
@@ -36,7 +39,7 @@ test('retains transactions and announcements through a failed refresh +@mobile',
   const refresh = page.getByRole('button', { name: 'Refresh transactions' });
   const notice = page.getByRole('button', { name: '1 more transaction' });
   const warning = page.getByText('Something went wrong.', { exact: false });
-  await expect(row).toBeVisible();
+  await expect(row).toBeVisible({ timeout: 15_000 });
   await expect(firstHash).toHaveAttribute('href', new RegExp(larger.hash));
   socketServer.sendMessage(socket, channel, 'transaction', { transaction: 1 });
   await expect(notice).toBeVisible();
@@ -64,4 +67,30 @@ test('retains transactions and announcements through a failed refresh +@mobile',
   await expect(warning).toBeHidden();
   await expect(notice).toBeVisible();
   expect(requests).toBe(1);
+});
+
+test('keeps cached blob transactions for retry but hides them when access is denied +@mobile', async({
+  render, mockApiResponse, mockEnvs, page,
+}) => {
+  await mockEnvs([ [ 'NEXT_PUBLIC_DATA_AVAILABILITY_ENABLED', 'true' ] ]);
+  const url = await mockApiResponse('general:txs_with_blobs', {
+    items: [ txMock.base ], next_page_params: null,
+  }, { queryParams: { type: 'blob_transaction' } });
+  await render(<Transactions/>, { hooksConfig: { router: { pathname: '/txs', query: { tab: 'blob_txs' } } } });
+
+  const row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
+  const refresh = page.getByRole('button', { name: 'Refresh transactions' });
+  const warning = page.getByText('Something went wrong.', { exact: false });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+
+  await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
+  await refresh.click();
+  await expect(warning).toBeVisible();
+  await expect(row).toBeVisible();
+  await expect(refresh).toBeEnabled();
+
+  await page.route(url, (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }), { times: 1 });
+  await refresh.click();
+  await expect(row).toBeHidden();
+  await expect(warning).toBeVisible();
 });

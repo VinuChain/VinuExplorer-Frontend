@@ -97,7 +97,11 @@ describe('useTxsSocketTypeAll', () => {
     await settle();
     act(() => result.current.refetch?.());
     await wait(10);
-    requests.at(-1)?.resolve('new page');
+    expect(requests).toHaveLength(3);
+    requests[1].resolve('superseded page');
+    await settle();
+    expect(result.current.num).toBe(7);
+    requests[2].resolve('new page');
     await settle();
     expect(result.current.num).toBe(0);
   });

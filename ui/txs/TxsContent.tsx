@@ -16,7 +16,6 @@ import DataListDisplay from 'ui/shared/DataListDisplay';
 import getNextSortValue from 'ui/shared/sort/getNextSortValue';
 
 import useDescribeTxs from './noves/useDescribeTxs';
-import sortTxs from './sortTxs';
 import TxsHeaderMobile from './TxsHeaderMobile';
 import TxsList from './TxsList';
 import TxsTable from './TxsTable';
@@ -39,6 +38,7 @@ type Props = {
   items?: Array<Transaction>;
   isPlaceholderData: boolean;
   isError: boolean;
+  errorStatus?: number;
   setSorting?: (value: TransactionsSortingValue) => void;
   sort: TransactionsSortingValue;
   stickyHeader?: boolean;
@@ -56,6 +56,7 @@ const TxsContent = ({
   items,
   isPlaceholderData,
   isError,
+  errorStatus,
   setSorting,
   sort,
   stickyHeader = true,
@@ -75,12 +76,11 @@ const TxsContent = ({
   );
   const { getMetadata } = useAddressesMetadata(hashesForMetadata);
 
-  const refreshFailed = isError && !isPlaceholderData && Boolean(items?.length) &&
-    (socketType === 'txs_validated' || socketType === 'txs_pending');
+  const refreshFailed = isError && !isPlaceholderData && Boolean(items?.length) && errorStatus !== 401 && errorStatus !== 403;
 
   const enrichedItems: Array<Transaction> | undefined = useMemo(() => {
     if (!items) return items;
-    const rows = items.map((i) => ({
+    return items.map((i) => ({
       ...i,
       from: i.from && { ...i.from, metadata: getMetadata(i.from.hash) ?? i.from.metadata },
       to: i.to && { ...i.to, metadata: getMetadata(i.to.hash) ?? i.to.metadata },
@@ -89,9 +89,7 @@ const TxsContent = ({
         metadata: getMetadata(i.created_contract.hash) ?? i.created_contract.metadata,
       },
     }));
-    // useTxsSort returns the original response on errors.
-    return refreshFailed && sort !== 'default' ? rows.sort(sortTxs(sort)) : rows;
-  }, [ items, getMetadata, refreshFailed, sort ]);
+  }, [ items, getMetadata ]);
 
   const translationQuery = useDescribeTxs(enrichedItems, currentAddress, isPlaceholderData);
 

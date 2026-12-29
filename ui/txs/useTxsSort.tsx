@@ -43,7 +43,7 @@ export default function useTxsSort(
   }, []);
 
   return React.useMemo(() => {
-    if (queryResult.isError || queryResult.isPending) {
+    if ((queryResult.isError && !queryResult.data) || queryResult.isPending) {
       return { ...queryResult, setSortByValue, sorting };
     }
 

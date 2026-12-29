@@ -53,6 +53,7 @@ const TxsWithAPISorting = ({
       items={ query.data?.items }
       isPlaceholderData={ query.isPlaceholderData }
       isError={ query.isError }
+      errorStatus={ query.error?.status }
       setSorting={ handleSortChange }
       sort={ sorting }
       pagination={ query.pagination }

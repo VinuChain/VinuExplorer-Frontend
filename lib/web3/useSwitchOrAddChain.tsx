@@ -18,15 +18,21 @@ export default function useSwitchOrAddChain() {
     }
 
     try {
-      return switchChain();
+      return await switchChain();
     } catch (error) {
       const errorObj = getErrorObj(error);
       const code = get(errorObj, 'code');
       const originalErrorCode = get(errorObj, 'data.originalError.code');
 
-      // This error code indicates that the chain has not been added to Wallet.
+      // A user refusal takes precedence over a conflicting missing-chain error.
+      if (code === 4001 || originalErrorCode === 4001) {
+        throw error;
+      }
+
+      // Adding a missing chain does not guarantee that the wallet selected it.
       if (code === 4902 || originalErrorCode === 4902) {
-        return addChain();
+        await addChain();
+        return switchChain();
       }
 
       throw error;

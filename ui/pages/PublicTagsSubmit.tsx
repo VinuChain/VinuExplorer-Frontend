@@ -4,7 +4,7 @@ import React from 'react';
 
 import type { TabItemRegular } from 'toolkit/components/AdaptiveTabs/types';
 import type { PublicTagType } from 'types/api/addressMetadata';
-import type { FormPrefillQuery, FormSubmitResult, SubmitRequestBody } from 'ui/publicTags/submit/types';
+import type { FormSubmitResult, FormSubmitResultItemGrouped, SubmitRequestBody } from 'ui/publicTags/submit/types';
 
 import appConfig from 'configs/app';
 import useApiQuery from 'lib/api/useApiQuery';
@@ -47,7 +47,7 @@ const UPDATE_TARGET_QUERY_PARAMS = [ 'submissionType', 'address', 'tagLabel', 't
 
 const PublicTagsSubmit = () => {
   const [ submitResult, setSubmitResult ] = React.useState<FormSubmitResult>();
-  const [ retrySubmission, setRetrySubmission ] = React.useState<SubmitRequestBody>();
+  const [ retrySubmissions, setRetrySubmissions ] = React.useState<Array<SubmitRequestBody>>();
 
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -65,7 +65,7 @@ const PublicTagsSubmit = () => {
 
     previousFormKey.current = formKey;
     setSubmitResult(undefined);
-    setRetrySubmission(undefined);
+    setRetrySubmissions(undefined);
   }, [ formKey ]);
 
   const configQuery = useApiQuery('metadata:public_tag_types', {
@@ -78,7 +78,7 @@ const PublicTagsSubmit = () => {
     const failedUpdate = result.find((item) =>
       item.status === 'error' && item.payload.submissionType === 'update',
     );
-    setRetrySubmission(failedUpdate?.payload);
+    setRetrySubmissions(failedUpdate ? [ failedUpdate.payload ] : undefined);
     setSubmitResult(result);
 
     if (result.every((r) => r.status === 'ok')) {
@@ -87,12 +87,15 @@ const PublicTagsSubmit = () => {
           predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
         });
       } catch { /* non-fatal — list query refetches on tab mount anyway */ }
-      await router.push(
+      // Keep the receipt if the redirect fails so the user doesn't resubmit accepted requests.
+      const navigated = await router.push(
         { pathname: '/public-tags/submit', query: { tab: 'my-requests' } },
         undefined,
         { shallow: true },
-      );
-      setSubmitResult(undefined);
+      ).catch(() => false);
+      if (navigated) {
+        setSubmitResult(undefined);
+      }
     }
   }, [ queryClient, router ]);
 
@@ -103,17 +106,17 @@ const PublicTagsSubmit = () => {
   }, []);
 
   const handleAddNewTagClick = React.useCallback(() => {
-    setRetrySubmission(undefined);
+    setRetrySubmissions(undefined);
     handleTabsValueChange({ value: 'submit-tag' });
   }, [ handleTabsValueChange ]);
 
-  const handleEditFailedSubmission = React.useCallback(async(query?: FormPrefillQuery) => {
-    if (query) {
-      // The form reads its defaults from the URL when it mounts, so update the URL first.
-      await router.push({ pathname: '/public-tags/submit', query }, undefined, { shallow: true });
-    }
+  const handleEditFailedSubmission = React.useCallback((group?: FormSubmitResultItemGrouped) => {
+    const failures = submitResult?.filter((item) => item.status === 'error' &&
+      (!group || (item.error === group.error && group.addresses.includes(item.payload.address))),
+    );
+    setRetrySubmissions(failures?.map(({ payload }) => payload));
     setSubmitResult(undefined);
-  }, [ router ]);
+  }, [ submitResult ]);
 
   const tagTypes = configQuery.data?.tagTypes ?? DEFAULT_TAG_TYPES;
 
@@ -132,7 +135,7 @@ const PublicTagsSubmit = () => {
           key={ formKey }
           config={{ tagTypes }}
           onSubmitResult={ handleFormSubmitResult }
-          retrySubmission={ retrySubmission }
+          retrySubmissions={ retrySubmissions }
           userInfo={ profileQuery.data }
         />
       ),
@@ -150,7 +153,7 @@ const PublicTagsSubmit = () => {
     handleFormSubmitResult,
     formKey,
     profileQuery.data,
-    retrySubmission,
+    retrySubmissions,
     updateMode,
   ]);
 

@@ -18,12 +18,13 @@ export interface FormFields {
   // Discord", "https://etherscan.io/address/..."). Empty when not
   // provided.
   addressSource: string | undefined;
-  addresses: Array<{ hash: string }>;
+  addresses: Array<{ hash: string; retryTagIds?: Array<number> }>;
   tags: Array<FormFieldTag>;
   description: string | undefined;
 }
 
 export interface FormFieldTag {
+  retryId?: number;
   name: string;
   type: Array<AddressMetadataTagType>;
   url: string | undefined;
@@ -64,8 +65,6 @@ export type FormSubmitResultItem =
   { status: 'error'; payload: SubmitRequestBody; error: string };
 
 export type FormSubmitResult = Array<FormSubmitResultItem>;
-
-export type FormPrefillQuery = Record<string, string | Array<string> | undefined>;
 
 export interface FormSubmitResultGrouped {
   requesterName: string;

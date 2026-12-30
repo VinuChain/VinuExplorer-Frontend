@@ -1,7 +1,7 @@
 import { Box, Flex, Grid, GridItem } from '@chakra-ui/react';
 import React from 'react';
 
-import type { FormPrefillQuery, FormSubmitResultGrouped } from '../types';
+import type { FormSubmitResultGrouped, FormSubmitResultItemGrouped } from '../types';
 
 import useIsMobile from 'lib/hooks/useIsMobile';
 import { Button } from 'toolkit/chakra/button';
@@ -9,11 +9,9 @@ import PublicTagApplicationPreview from 'ui/publicTags/list/PublicTagApplication
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import EntityTag from 'ui/shared/EntityTags/EntityTag';
 
-import { getFormPrefillQuery } from '../utils';
-
 interface Props {
   data: FormSubmitResultGrouped;
-  onEditClick?: (query?: FormPrefillQuery) => void;
+  onEditClick?: (group: FormSubmitResultItemGrouped) => void;
 }
 
 const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
@@ -21,9 +19,7 @@ const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
   const bgColorSuccess = { _light: 'green.50', _dark: 'green.800' };
   const bgColorError = { _light: 'red.50', _dark: 'red.800' };
 
-  const handleStartOverClick = React.useCallback((addresses: Array<string>) => () => {
-    onEditClick?.(getFormPrefillQuery(data, addresses));
-  }, [ data, onEditClick ]);
+  const handleStartOverClick = React.useCallback((item: FormSubmitResultItemGrouped) => () => onEditClick?.(item), [ onEditClick ]);
 
   return (
     <Flex flexDir="column" rowGap={ 3 }>
@@ -81,7 +77,7 @@ const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
                 ml={{ base: 0, lg: 6 }}
                 w="min-content"
                 alignSelf={{ lg: 'center' }}
-                onClick={ handleStartOverClick(item.addresses) }
+                onClick={ handleStartOverClick(item) }
               >
                 Start  over
               </Button>

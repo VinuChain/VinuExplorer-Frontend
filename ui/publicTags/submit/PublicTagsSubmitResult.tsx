@@ -1,8 +1,7 @@
 import { Flex, Grid, GridItem } from '@chakra-ui/react';
-import { uniq } from 'es-toolkit';
 import React from 'react';
 
-import type { FormPrefillQuery, FormSubmitResult } from './types';
+import type { FormSubmitResult, FormSubmitResultItemGrouped } from './types';
 
 import { route } from 'nextjs-routes';
 
@@ -14,23 +13,18 @@ import { makePrettyLink } from 'toolkit/utils/url';
 
 import PublicTagsSubmitResultSuccess from './result/PublicTagsSubmitResultSuccess';
 import PublicTagsSubmitResultWithErrors from './result/PublicTagsSubmitResultWithErrors';
-import { getFormPrefillQuery, groupSubmitResult } from './utils';
+import { groupSubmitResult } from './utils';
 
 interface Props {
   data: FormSubmitResult | undefined;
   onAddNewTagClick?: () => void;
-  onEditClick?: (query?: FormPrefillQuery) => void;
+  onEditClick?: (group?: FormSubmitResultItemGrouped) => void;
 }
 
 const PublicTagsSubmitResult = ({ data, onAddNewTagClick, onEditClick }: Props) => {
   const groupedData = React.useMemo(() => groupSubmitResult(data), [ data ]);
 
-  const handleEditClick = React.useCallback(() => {
-    if (groupedData) {
-      const failedAddresses = uniq(groupedData.items.flatMap(({ addresses, error }) => error ? addresses : []));
-      onEditClick?.(getFormPrefillQuery(groupedData, failedAddresses));
-    }
-  }, [ groupedData, onEditClick ]);
+  const handleEditClick = React.useCallback(() => onEditClick?.(), [ onEditClick ]);
 
   if (!groupedData) {
     return null;

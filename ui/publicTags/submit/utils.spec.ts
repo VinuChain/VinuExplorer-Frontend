@@ -87,6 +87,51 @@ describe('function getUpdateTarget()', () => {
   });
 });
 
+describe('retrying a new tag request', () => {
+  const details = { ...mocks.baseFields, ownership: 'not_owner' as const, addressSource: 'Directory' };
+  const [ firstA, firstB, secondA, secondB ] = convertFormDataToRequestsBody({
+    ...details,
+    addresses: [ { hash: mocks.address1 }, { hash: mocks.address2 } ],
+    tags: [ convertTagApiFieldsToFormFields(mocks.tag2), convertTagApiFieldsToFormFields({ ...mocks.tag1, tagType: 'project' }) ],
+  });
+
+  it('restores the complete form without retrying successful address and tag pairs', () => {
+    const retry = getFormDefaultValues({}, undefined, [ firstB, secondA ]);
+    expect(retry).toMatchObject({
+      addresses: [ { hash: mocks.address1 }, { hash: mocks.address2 } ],
+      tags: [ { name: firstB.name, url: firstB.meta.tagUrl }, { name: secondA.name } ],
+      addressSource: 'Directory',
+      ownership: 'not_owner',
+      description: mocks.baseFields.description,
+    });
+    expect(convertFormDataToRequestsBody({ ...retry, ...details })).toEqual([ firstB, secondA ]);
+  });
+
+  it('keeps associations after a failed tag is renamed and another one removed', () => {
+    const retry = getFormDefaultValues({}, undefined, [ firstA, firstB, secondB ]);
+    retry.tags.splice(0, 1);
+    retry.tags[0].name = 'Corrected';
+    const bodies = convertFormDataToRequestsBody({ ...retry, ...details });
+    expect(bodies).toEqual([ { ...firstB, name: 'Corrected' }, { ...secondB, name: 'Corrected' } ]);
+  });
+
+  it('does not silently drop an unmatched address or tag after a row is removed', () => {
+    const retry = getFormDefaultValues({}, undefined, [ firstA, secondB ]);
+    const data = { ...retry, ...details };
+    expect(convertFormDataToRequestsBody({ ...data, tags: data.tags.slice(1) })).toEqual([]);
+    expect(convertFormDataToRequestsBody({ ...data, addresses: data.addresses.slice(1) })).toEqual([]);
+  });
+
+  it('applies a new tag to both addresses while keeping the original failed pairs', () => {
+    const retry = getFormDefaultValues({}, undefined, [ firstA, secondB ]);
+    const added = { ...convertTagApiFieldsToFormFields(firstA), name: 'New' };
+    const bodies = convertFormDataToRequestsBody({ ...retry, ...details, tags: [ ...retry.tags, added ] });
+    expect(bodies.map(({ address, name }) => [ address, name ])).toEqual([
+      [ firstA.address, firstA.name ], [ firstA.address, 'New' ], [ secondB.address, secondB.name ], [ secondB.address, 'New' ],
+    ]);
+  });
+});
+
 describe('function getFormDefaultValues()', () => {
   const updateQuery = {
     submissionType: 'update',
@@ -112,7 +157,7 @@ describe('function getFormDefaultValues()', () => {
   };
 
   it('restores a failed update from memory without making the target editable', () => {
-    expect(getFormDefaultValues(updateQuery, undefined, retrySubmission)).toMatchObject({
+    expect(getFormDefaultValues(updateQuery, undefined, [ retrySubmission ])).toMatchObject({
       addresses: [ { hash: mocks.address1 } ],
       requesterName: 'Retry Person',
       requesterEmail: 'retry@example.com',
@@ -136,7 +181,7 @@ describe('function getFormDefaultValues()', () => {
       address: mocks.address2,
       tagLabel: 'another-tag',
       tagName: 'Another tag',
-    }, undefined, retrySubmission);
+    }, undefined, [ retrySubmission ]);
 
     expect(defaults.requesterName).toBeUndefined();
     expect(defaults.addresses).toEqual([ { hash: mocks.address2 } ]);

@@ -39,11 +39,11 @@ import {
 interface Props {
   config?: PublicTagTypesResponse | undefined;
   userInfo?: UserInfo | undefined;
-  retrySubmission?: SubmitRequestBody | undefined;
+  retrySubmissions?: Array<SubmitRequestBody>;
   onSubmitResult: (result: FormSubmitResult) => void;
 }
 
-const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResult }: Props) => {
+const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResult }: Props) => {
   const isMobile = useIsMobile();
   const router = useRouter();
   const apiFetch = useApiFetch();
@@ -56,7 +56,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
 
   const formApi = useForm<FormFields>({
     mode: 'onBlur',
-    defaultValues: getFormDefaultValues(router.query, userInfo, retrySubmission),
+    defaultValues: getFormDefaultValues(router.query, userInfo, retrySubmissions),
   });
 
   const ownership = formApi.watch('ownership');
@@ -98,6 +98,11 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
     const requestsBody = updateTarget ?
       [ convertUpdateFormDataToRequestBody(data, updateTarget) ] :
       convertFormDataToRequestsBody(data);
+
+    if (!requestsBody.length) {
+      formApi.setError('root', { type: 'validate', message: 'Remove unmatched addresses or tags, or add the missing entries before sending.' });
+      return;
+    }
 
     if (updateTarget && Object.keys(requestsBody[0].meta).length === 0) {
       formApi.setError('root', {
@@ -251,6 +256,13 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
                   </GridItem>
                   { !isMobile && <div/> }
                 </>
+              ) }
+              { retrySubmissions && (
+                <GridItem colSpan={{ base: 1, lg: 3 }}>
+                  <Alert status="info">
+                    Only failed address and tag pairs will be retried. A new tag applies to all addresses, and a new address gets all tags.
+                  </Alert>
+                </GridItem>
               ) }
               <PublicTagsSubmitFieldAddresses/>
               <PublicTagsSubmitFieldTags tagTypes={ config?.tagTypes }/>

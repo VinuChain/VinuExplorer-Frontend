@@ -112,7 +112,7 @@ test('failed update retry restores in-memory values for the same locked target',
     <PublicTagsSubmitForm
       config={ configMock }
       onSubmitResult={ onSubmitResult }
-      retrySubmission={{
+      retrySubmissions={ [ {
         requesterName: 'Retry Person',
         requesterEmail: 'retry@example.com',
         companyName: 'Retry Co',
@@ -127,7 +127,7 @@ test('failed update retry restores in-memory values for the same locked target',
           textColor: '#fefefe',
           tooltipDescription: 'VIR retry',
         },
-      }}
+      } ] }
       userInfo={ useInfoMock }
     />,
     {

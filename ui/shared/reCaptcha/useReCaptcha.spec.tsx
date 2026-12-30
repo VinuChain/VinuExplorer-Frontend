@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
 import type React from 'react';
 import type ReCAPTCHA from 'react-google-recaptcha';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, renderHook } from 'vitest/lib';
 
 import useReCaptcha from './useReCaptcha';
 

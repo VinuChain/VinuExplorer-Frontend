@@ -3,7 +3,6 @@ import { pickBy, isEqual } from 'es-toolkit';
 import type {
   FormFieldTag,
   FormFields,
-  FormPrefillQuery,
   FormSubmitResult,
   FormSubmitResultGrouped,
   FormSubmitResultItemGrouped,
@@ -18,9 +17,15 @@ import getQueryParamString from 'lib/router/getQueryParamString';
 
 export function convertFormDataToRequestsBody(data: FormFields): Array<SubmitRequestBody> {
   const result: Array<SubmitRequestBody> = [];
+  const includedTags = new Set<FormFieldTag>();
 
   for (const address of data.addresses) {
+    const previousCount = result.length;
     for (const tag of data.tags) {
+      if (address.retryTagIds && tag.retryId !== undefined && !address.retryTagIds.includes(tag.retryId)) {
+        continue;
+      }
+      includedTags.add(tag);
       result.push({
         requesterName: data.requesterName,
         requesterEmail: data.requesterEmail,
@@ -41,9 +46,12 @@ export function convertFormDataToRequestsBody(data: FormFields): Array<SubmitReq
         }, Boolean),
       });
     }
+    if (result.length === previousCount) {
+      return [];
+    }
   }
 
-  return result;
+  return includedTags.size === data.tags.length ? result : [];
 }
 
 export function convertUpdateFormDataToRequestBody(data: FormFields, target: PublicTagUpdateTarget): SubmitRequestBody {
@@ -134,27 +142,46 @@ export function groupSubmitResult(data: FormSubmitResult | undefined): FormSubmi
   };
 }
 
-// An update form keeps its target in the URL and its values in memory, so only new requests need a query.
-export function getFormPrefillQuery(data: FormSubmitResultGrouped, addresses?: Array<string>): FormPrefillQuery | undefined {
-  if (data.submissionType === 'update') {
-    return;
+// A retry is not always a full address × tag batch. Keep the failed pairs attached to the editable rows.
+function getCreateRetryValues(failed: Array<SubmitRequestBody>) {
+  const [ first ] = failed;
+  const tags: Array<FormFieldTag> = [];
+  const addresses = new Map<string, Array<number>>();
+  for (const payload of failed) {
+    const tag = convertTagApiFieldsToFormFields(payload);
+    let id = tags.findIndex((item) => isEqual(item, tag));
+    if (id === -1) {
+      id = tags.push(tag) - 1;
+    }
+    const ids = addresses.get(payload.address) ?? [];
+    ids.push(id);
+    addresses.set(payload.address, ids);
   }
 
-  return pickBy({
-    addresses,
-    requesterName: data.requesterName,
-    requesterEmail: data.requesterEmail,
-    companyName: data.companyName,
-    companyWebsite: data.companyWebsite,
-  }, Boolean);
+  return {
+    requesterName: first.requesterName,
+    requesterEmail: first.requesterEmail,
+    companyName: first.companyName,
+    companyWebsite: first.companyWebsite,
+    description: first.description,
+    ownership: first.meta.ownerStatement,
+    addressSource: first.meta.addressSource,
+    addresses: Array.from(addresses, ([ hash, retryTagIds ]) => ({ hash, retryTagIds })),
+    tags: tags.map((tag, retryId) => ({ ...tag, retryId })),
+  };
 }
 
 export function getFormDefaultValues(
   query: Route['query'],
   userInfo: UserInfo | undefined,
-  retrySubmission?: SubmitRequestBody,
+  retrySubmissions?: Array<SubmitRequestBody>,
 ) {
   const updateTarget = getUpdateTarget(query);
+  const retrySubmission = retrySubmissions?.[0];
+  if (!isUpdateMode(query) && retrySubmissions?.length && retrySubmission?.submissionType !== 'update') {
+    return getCreateRetryValues(retrySubmissions);
+  }
+
   const matchingRetry = updateTarget &&
     retrySubmission?.submissionType === 'update' &&
     retrySubmission.address.toLowerCase() === updateTarget.address.toLowerCase() &&

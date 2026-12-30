@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
 import React from 'react';
-import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
 
 import { afterEach, expect, it, vi } from 'vitest';
+import { render } from 'vitest/lib';
 
 import HashStringShortenDynamic from './HashStringShortenDynamic';
 
@@ -34,9 +33,8 @@ it('stops watching a hidden hash on unmount when a resize runs before the first 
 
   const container = document.createElement('div');
   container.hidden = true;
-  const root = createRoot(container);
+  const { unmount } = render(<HashStringShortenDynamic hash="0x123456789" noTooltip/>, { container });
   try {
-    flushSync(() => root.render(<HashStringShortenDynamic hash="0x123456789" noTooltip/>));
     expect(frames).toHaveLength(1);
     // A background tab can run the resize timer while animation frames are paused.
     window.dispatchEvent(new Event('resize'));
@@ -46,7 +44,7 @@ it('stops watching a hidden hash on unmount when a resize runs before the first 
     frames.forEach((callback) => callback(performance.now()));
     await vi.runAllTimersAsync();
   } finally {
-    root.unmount();
+    unmount();
   }
   expect(watched.size).toBe(0);
 });

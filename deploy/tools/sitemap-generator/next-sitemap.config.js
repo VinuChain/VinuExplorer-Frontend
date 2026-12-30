@@ -203,7 +203,7 @@ module.exports = {
         }
         break;
       case '/epochs':
-        if (process.env.NEXT_PUBLIC_CELO_ENABLED !== 'true') {
+        if (process.env.NEXT_PUBLIC_CELO_ENABLED !== 'true' && process.env.NEXT_PUBLIC_VINU_EPOCHS_ENABLED !== 'true') {
           return null;
         }
         break;

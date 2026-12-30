@@ -301,6 +301,14 @@ export const celo: Guard = (chainConfig: typeof config) => async() => {
   }
 };
 
+export const vinuEpochs: Guard = (chainConfig: typeof config) => async() => {
+  if (!chainConfig.features.vinuEpochs.isEnabled) {
+    return {
+      notFound: true,
+    };
+  }
+};
+
 export const interopMessages: Guard = (chainConfig: typeof config) => async() => {
   const rollupFeature = chainConfig.features.rollup;
   if (!rollupFeature.isEnabled || !rollupFeature.interopEnabled) {

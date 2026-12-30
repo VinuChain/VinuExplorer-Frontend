@@ -7,7 +7,8 @@ import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
 import appConfig from 'configs/app';
 import useApiFetch from 'lib/api/useApiFetch';
-import getErrorObj from 'lib/errors/getErrorObj';
+import getErrorMessage from 'lib/errors/getErrorMessage';
+import getErrorObjPayload from 'lib/errors/getErrorObjPayload';
 import { Button } from 'toolkit/chakra/button';
 import { DialogBody, DialogCloseTrigger, DialogContent, DialogFooter, DialogHeader, DialogRoot } from 'toolkit/chakra/dialog';
 import { FormFieldText } from 'toolkit/components/forms/fields/FormFieldText';
@@ -60,11 +61,7 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
       });
       onOpenChange({ open: false });
     } catch (err: unknown) {
-      const errorObj = getErrorObj(err);
-      const msg = errorObj && 'message' in errorObj && typeof errorObj.message === 'string' ?
-        errorObj.message :
-        'Failed to update tag request.';
-      setError(msg);
+      setError(getErrorObjPayload<{ message?: string }>(err)?.message || getErrorMessage(err) || 'Failed to update tag request.');
     }
   }, [ apiFetch, item.id, item.tag_type, onOpenChange, queryClient ]);
 

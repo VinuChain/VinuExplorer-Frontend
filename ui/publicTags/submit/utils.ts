@@ -3,6 +3,7 @@ import { pickBy, isEqual } from 'es-toolkit';
 import type {
   FormFieldTag,
   FormFields,
+  FormPrefillQuery,
   FormSubmitResult,
   FormSubmitResultGrouped,
   FormSubmitResultItemGrouped,
@@ -131,6 +132,21 @@ export function groupSubmitResult(data: FormSubmitResult | undefined): FormSubmi
       return 0;
     }),
   };
+}
+
+// An update form keeps its target in the URL and its values in memory, so only new requests need a query.
+export function getFormPrefillQuery(data: FormSubmitResultGrouped, addresses?: Array<string>): FormPrefillQuery | undefined {
+  if (data.submissionType === 'update') {
+    return;
+  }
+
+  return pickBy({
+    addresses,
+    requesterName: data.requesterName,
+    requesterEmail: data.requesterEmail,
+    companyName: data.companyName,
+    companyWebsite: data.companyWebsite,
+  }, Boolean);
 }
 
 export function getFormDefaultValues(

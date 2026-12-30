@@ -14,12 +14,5 @@ export const PUBLIC_TAG_APPLICATION_ROW: PublicTagApplicationRow = {
   status: 'pending',
   inserted_at: '2026-05-20T10:00:00.000000Z',
   reject_reason: null,
-  meta: {
-    bgColor: '#ff1493',
-    textColor: '#ffffff',
-    tagUrl: 'https://example.com',
-    tagIcon: 'https://example.com/icon.png',
-    tooltipDescription: 'Example tooltip',
-    ownerStatement: 'owner',
-  },
+  meta: null,
 };

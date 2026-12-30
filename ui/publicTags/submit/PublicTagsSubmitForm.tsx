@@ -47,7 +47,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
   const isMobile = useIsMobile();
   const router = useRouter();
   const apiFetch = useApiFetch();
-  const recaptcha = useReCaptcha();
+  const recaptcha = useReCaptcha({ trackReplacements: true });
   const updateMode = isUpdateMode(router.query);
   const updateTarget = getUpdateTarget(router.query);
   const updateTargetAddress = updateTarget?.address;
@@ -110,10 +110,22 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmission, onSubmitResul
     const result: FormSubmitResult = [];
 
     for (const body of requestsBody) {
-      const token = await recaptcha.executeAsync();
+      const token = await recaptcha.executeAsync().catch(() => null);
 
       if (!token) {
-        throw new Error('ReCaptcha is not solved');
+        if (result.length === 0) {
+          formApi.setError('root', { type: 'captcha', message: 'Solve the captcha to send your request.' });
+          return;
+        }
+
+        // Earlier requests are already saved, so report them together with the ones that were not sent.
+        const unsent = requestsBody.slice(result.length);
+        result.push(...unsent.map((payload) => ({
+          status: 'error' as const,
+          payload,
+          error: 'The captcha was not solved, so this request was not sent.',
+        })));
+        break;
       }
 
       const item = await apiFetch<'admin:public_tag_application', PublicTagApplicationRow, { message: string }>(

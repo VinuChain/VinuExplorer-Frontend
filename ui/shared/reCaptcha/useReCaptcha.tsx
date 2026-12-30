@@ -4,7 +4,9 @@ import type ReCAPTCHA from 'react-google-recaptcha';
 import getErrorCauseStatusCode from 'lib/errors/getErrorCauseStatusCode';
 import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
 
-export default function useReCaptcha() {
+const CHALLENGE_SELECTOR = 'div:has(div):has(iframe[title="recaptcha challenge expires in two minutes"])';
+
+export default function useReCaptcha({ trackReplacements = false } = {}) {
   const ref = React.useRef<ReCAPTCHA>(null);
   const rejectCb = React.useRef<((error: Error) => void) | null>(null);
 
@@ -18,8 +20,9 @@ export default function useReCaptcha() {
       rejectCb.current = reject;
     });
 
-    return Promise.race([ tokenPromise, modalOpenPromise ]);
-  }, [ ref ]);
+    const result = Promise.race([ tokenPromise, modalOpenPromise ]);
+    return trackReplacements ? result.finally(() => setIsOpen(false)) : result;
+  }, [ ref, trackReplacements ]);
 
   const handleContainerClick = React.useCallback(() => {
     setIsOpen(false);
@@ -35,13 +38,24 @@ export default function useReCaptcha() {
       return;
     }
 
-    const container = window.document.querySelector('div:has(div):has(iframe[title="recaptcha challenge expires in two minutes"])');
+    if (trackReplacements) {
+      // Every public tag request gets a new widget, and earlier containers can stay in the DOM.
+      const handleClick = (event: MouseEvent) => {
+        if (event.target instanceof Element && event.target.closest(CHALLENGE_SELECTOR)) {
+          handleContainerClick();
+        }
+      };
+      window.document.addEventListener('click', handleClick, true);
+      return () => window.document.removeEventListener('click', handleClick, true);
+    }
+
+    const container = window.document.querySelector(CHALLENGE_SELECTOR);
     container?.addEventListener('click', handleContainerClick);
 
     return () => {
       container?.removeEventListener('click', handleContainerClick);
     };
-  }, [ isOpen, handleContainerClick ]);
+  }, [ isOpen, handleContainerClick, trackReplacements ]);
 
   const fetchProtectedResource: <T>(fetcher: (token?: string) => Promise<T>, token?: string) => Promise<T> = React.useCallback(async(fetcher, token) => {
     try {

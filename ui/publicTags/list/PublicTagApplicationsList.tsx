@@ -1,4 +1,4 @@
-import { Box, Text, VStack } from '@chakra-ui/react';
+import { Box } from '@chakra-ui/react';
 import { useRouter } from 'next/router';
 import React from 'react';
 
@@ -125,7 +125,11 @@ const PublicTagApplicationsList = () => {
       <DataListDisplay
         isError={ isError }
         itemsNum={ data?.items.length }
-        emptyText=""
+        emptyText={ <>No requests yet — submit one from the <strong>Submit new tag</strong> tab.</> }
+        filterProps={{
+          hasActiveFilters: Boolean(statusFilter),
+          emptyFilteredText: 'There are no requests with this status.',
+        }}
         actionBar={ actionBar }
       >
         { content }
@@ -134,13 +138,6 @@ const PublicTagApplicationsList = () => {
         <Button variant="outline" size="sm" onClick={ handleRetry } mt={ 3 }>
           Retry
         </Button>
-      ) }
-      { isError !== true && data?.items.length === 0 && (
-        <VStack mt={ 8 } gap={ 2 }>
-          <Text color="text.secondary" textAlign="center">
-            No requests yet — submit one from the <strong>Submit new tag</strong> tab.
-          </Text>
-        </VStack>
       ) }
       { editItem && (
         <PublicTagApplicationEditModal

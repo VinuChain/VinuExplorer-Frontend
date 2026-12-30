@@ -28,6 +28,7 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
         <Box
           as="span"
           tabIndex={ 0 }
+          role="note"
           aria-label={ `Rejected: ${ reason }` }
           display="inline-block"
         >
@@ -43,6 +44,7 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
         <Box
           as="span"
           tabIndex={ 0 }
+          role="note"
           aria-label="Applying: approved changes are being applied"
           display="inline-block"
         >

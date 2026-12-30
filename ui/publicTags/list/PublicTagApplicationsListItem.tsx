@@ -3,6 +3,7 @@ import React from 'react';
 import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
 import { Button } from 'toolkit/chakra/button';
+import { Skeleton } from 'toolkit/chakra/skeleton';
 import AddressEntity from 'ui/shared/entities/address/AddressEntity';
 import ListItemMobileGrid from 'ui/shared/ListItemMobile/ListItemMobileGrid';
 import TimeWithTooltip from 'ui/shared/time/TimeWithTooltip';
@@ -38,17 +39,23 @@ const PublicTagApplicationsListItem = ({ item, isLoading, onEdit }: Props) => {
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>Preview</ListItemMobileGrid.Label>
       <ListItemMobileGrid.Value>
-        <PublicTagApplicationPreview item={ item } size="sm"/>
+        <Skeleton loading={ isLoading }>
+          <PublicTagApplicationPreview item={ item } size="sm"/>
+        </Skeleton>
       </ListItemMobileGrid.Value>
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>Type</ListItemMobileGrid.Label>
       <ListItemMobileGrid.Value>
-        <span>{ getPublicTagApplicationTypeLabel(item) }</span>
+        <Skeleton loading={ isLoading }>
+          <span>{ getPublicTagApplicationTypeLabel(item) }</span>
+        </Skeleton>
       </ListItemMobileGrid.Value>
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>Status</ListItemMobileGrid.Label>
       <ListItemMobileGrid.Value>
-        <PublicTagApplicationStatusBadge status={ item.status } reason={ item.reject_reason }/>
+        <Skeleton loading={ isLoading }>
+          <PublicTagApplicationStatusBadge status={ item.status } reason={ item.reject_reason }/>
+        </Skeleton>
       </ListItemMobileGrid.Value>
 
       <ListItemMobileGrid.Label isLoading={ isLoading }>Submitted</ListItemMobileGrid.Label>

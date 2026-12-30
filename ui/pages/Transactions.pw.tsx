@@ -13,8 +13,9 @@ const test = base.extend<socketServer.SocketServerFixture>({
   createSocket: socketServer.createSocket,
 });
 
+test.setTimeout(60_000);
+
 test.beforeEach(async({ mockApiResponse, mockTextAd }) => {
-  test.setTimeout(60_000);
   await mockTextAd();
   await mockApiResponse('general:stats', HOMEPAGE_STATS);
   await mockApiResponse('general:txs_stats', TXS_STATS);

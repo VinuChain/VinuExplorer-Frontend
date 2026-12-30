@@ -78,7 +78,7 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
 
   const hasDirtyName = Boolean(formApi.formState.dirtyFields.name);
   const hasDirtyEmail = canLinkEmail && Boolean(formApi.formState.dirtyFields.email);
-  const isEmailRequired = !hasDirtyName || hasDirtyEmail;
+  const isEmailRequired = canLinkEmail && (!hasDirtyName || hasDirtyEmail);
   const emailError = formApi.formState.errors.email;
 
   React.useEffect(() => {

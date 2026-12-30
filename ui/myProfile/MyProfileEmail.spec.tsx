@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import type { UseQueryResult } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 
 import type { UserInfo } from 'types/api/account';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from 'vitest/lib';
 
 import MyProfileEmail from './MyProfileEmail';
 
@@ -16,7 +16,6 @@ const { apiFetch, account, fetchProtectedResource } = vi.hoisted(() => ({
   fetchProtectedResource: vi.fn(),
 }));
 
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ setQueryData: vi.fn() }) }));
 vi.mock('configs/app', () => ({ 'default': { features: { account }, services: { reCaptchaV2: { siteKey: 'key' } } } }));
 vi.mock('lib/api/resources', () => ({ resourceKey: (name: string) => name }));
 vi.mock('lib/api/useApiFetch', () => ({ 'default': () => apiFetch }));
@@ -57,7 +56,7 @@ vi.mock('ui/shared/reCaptcha/ReCaptcha', () => ({ 'default': () => null }));
 vi.mock('ui/shared/reCaptcha/useReCaptcha', () => ({ 'default': () => ({ fetchProtectedResource }) }));
 vi.mock('ui/snippets/auth/AuthModal', () => ({ 'default': () => <div>Confirmation code</div> }));
 
-const profile = (name?: string) => ({ data: { name, email: null, address_hash: null } } as UseQueryResult<UserInfo>);
+const profile = (name?: string, email: string | null = null) => ({ data: { name, email, address_hash: null } } as UseQueryResult<UserInfo>);
 const profileQuery = profile('Old name');
 
 const type = (label: string, value: string) => fireEvent.input(screen.getByLabelText(label), { target: { value } });
@@ -70,22 +69,36 @@ describe('MyProfileEmail', () => {
     vi.clearAllMocks();
     account.authUrl = undefined;
     apiFetch.mockResolvedValue({ name: 'New name', nickname: 'nick', email: null });
-    fetchProtectedResource.mockResolvedValue(undefined);
+    fetchProtectedResource.mockImplementation((send) => send('test-token'));
   });
 
   afterEach(cleanup);
 
   it('does not save the name again when only the email step failed', async() => {
-    fetchProtectedResource.mockRejectedValue(new Error('Too many requests'));
+    apiFetch.mockResolvedValueOnce({ name: 'New name', email: null, address_hash: null })
+      .mockRejectedValueOnce(new Error('Too many requests'))
+      .mockResolvedValueOnce({});
     render(<MyProfileEmail profileQuery={ profileQuery }/>);
     type('name', 'New name');
     type('email', 'a@example.com');
     await save();
+    expect(screen.queryByText('Confirmation code')).toBeNull();
+    expect((screen.getByLabelText('email') as HTMLInputElement).value).toBe('a@example.com');
     await save();
 
-    expect(fetchProtectedResource).toHaveBeenCalledTimes(2);
-    expect(apiFetch).toHaveBeenCalledTimes(1);
-    expect((screen.getByLabelText('email') as HTMLInputElement).value).toBe('a@example.com');
+    const sendCode = [ 'general:auth_send_otp', {
+      fetchParams: {
+        method: 'POST',
+        body: { email: 'a@example.com', recaptcha_response: 'test-token' },
+        headers: { 'recaptcha-v2-response': 'test-token' },
+      },
+    } ];
+    expect(apiFetch.mock.calls).toEqual([
+      [ 'general:user_info', { fetchParams: { method: 'PUT', body: { name: 'New name' } } } ],
+      sendCode,
+      sendCode,
+    ]);
+    expect(screen.getByText('Confirmation code')).toBeTruthy();
   });
 
   it('saves a new name for a user without an email', async() => {
@@ -132,8 +145,8 @@ describe('MyProfileEmail', () => {
     type('email', 'a@example.com');
     await save();
 
-    expect(fetchProtectedResource).toHaveBeenCalledTimes(1);
-    expect(apiFetch).not.toHaveBeenCalled();
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(apiFetch).toHaveBeenCalledWith('general:auth_send_otp', expect.anything());
   });
 
   it('does not save an emptied name', async() => {
@@ -142,6 +155,15 @@ describe('MyProfileEmail', () => {
     await save();
 
     expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  it('saves the name even if a stored email does not match the entry form pattern', async() => {
+    render(<MyProfileEmail profileQuery={ profile('Original name', 'o\'brien@example.com') }/>);
+    type('name', 'New name');
+    await save();
+
+    expect(apiFetch).toHaveBeenCalledWith('general:user_info', { fetchParams: { method: 'PUT', body: { name: 'New name' } } });
+    expect(fetchProtectedResource).not.toHaveBeenCalled();
   });
 
   it('does not offer to link an email when an external provider handles sign-in', () => {

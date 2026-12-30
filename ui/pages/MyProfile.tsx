@@ -50,8 +50,12 @@ const MyProfile = () => {
     return (
       <>
         <AccountPageDescription>
-          You can add your email to receive watchlist notifications.
-          Additionally, you can manage your name and email for your VinuExplorer account.
+          { usesExternalAccountAuth ? 'You can change your name here. Your sign-in provider manages your email address.' : (
+            <>
+              You can add your email to receive watchlist notifications.
+              Additionally, you can manage your name and email for your VinuExplorer account.
+            </>
+          ) }
         </AccountPageDescription>
         <Flex maxW="480px" mt={ 8 } flexDir="column" rowGap={ 12 }>
           <MyProfileEmail profileQuery={ profileQuery }/>

@@ -3,6 +3,7 @@ import React from 'react';
 import type { FormFields } from '../types';
 
 import { FormFieldEmail } from 'toolkit/components/forms/fields/FormFieldEmail';
+import { FormFieldText } from 'toolkit/components/forms/fields/FormFieldText';
 import IconSvg from 'ui/shared/IconSvg';
 
 interface Props {
@@ -13,8 +14,10 @@ interface Props {
 
 const MyProfileFieldsEmail = ({ isReadOnly, required, defaultValue }: Props) => {
 
+  const EmailField = isReadOnly ? FormFieldText<FormFields> : FormFieldEmail<FormFields>;
+
   return (
-    <FormFieldEmail<FormFields>
+    <EmailField
       name="email"
       placeholder="Email"
       required={ required }

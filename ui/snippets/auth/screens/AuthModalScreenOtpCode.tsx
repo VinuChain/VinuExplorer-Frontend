@@ -48,7 +48,10 @@ const AuthModalScreenOtpCode = ({ email, onSuccess, isAuth }: Props) => {
       },
     })
       .then((response) => {
-        if (!('name' in response)) {
+        const isLoginProfile = !isAuth && 'name' in response;
+        const isLinkedProfile = isAuth && 'email' in response && typeof response.email === 'string' && response.email.length > 0 &&
+          (response.address_hash === null || typeof response.address_hash === 'string');
+        if (!isLoginProfile && !isLinkedProfile) {
           throw Error('Something went wrong');
         }
         onSuccess({ type: 'success_email', email, isAuth, profile: response });

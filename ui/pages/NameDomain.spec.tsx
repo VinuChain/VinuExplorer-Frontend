@@ -50,9 +50,9 @@ describe('NameDomain page route param handling', () => {
     cleanup();
   });
 
-  it('throws a 404 for a decodable but invalid name instead of a permanent skeleton', () => {
+  it('throws a 404 for an invalid name instead of a permanent skeleton', () => {
     mockUseRouter.mockReturnValue({
-      query: { name: 'bad%20name' },
+      query: { name: 'bad name' },
       isReady: true,
     });
 
@@ -71,15 +71,15 @@ describe('NameDomain page route param handling', () => {
     }));
   });
 
-  it('renders and enables the query for a valid name', () => {
+  it.each([ 'alice.vc', '100%.vc', 'x%41.vc' ])('renders and queries the name from the route as is: %j', (name) => {
     mockUseRouter.mockReturnValue({
-      query: { name: 'alice.vc' },
+      query: { name },
       isReady: true,
     });
 
     expect(() => render(<NameDomain/>)).not.toThrow();
     expect(mockUseApiQuery).toHaveBeenCalledWith('bens:domain_info', expect.objectContaining({
-      pathParams: expect.objectContaining({ name: 'alice.vc' }),
+      pathParams: expect.objectContaining({ name }),
       queryOptions: expect.objectContaining({ enabled: true }),
     }));
   });

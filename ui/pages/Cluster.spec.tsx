@@ -42,9 +42,10 @@ describe('Cluster page route param handling', () => {
     cleanup();
   });
 
-  it('decodes an encoded cluster name before querying', () => {
+  // Next has already decoded the name by the time it reaches the page.
+  it('queries the name from the route as is', () => {
     mockUseRouter.mockReturnValue({
-      query: { name: 'parent%2Fchild' },
+      query: { name: 'parent/100%25' },
       isReady: true,
     });
 
@@ -52,7 +53,7 @@ describe('Cluster page route param handling', () => {
 
     expect(mockUseApiQuery).toHaveBeenCalledWith('clusters:get_cluster_by_name', {
       queryParams: {
-        input: JSON.stringify({ name: 'parent/child' }),
+        input: JSON.stringify({ name: 'parent/100%25' }),
       },
       queryOptions: {
         enabled: true,
@@ -60,26 +61,26 @@ describe('Cluster page route param handling', () => {
     });
   });
 
-  it('does not throw or enable the query for malformed percent encoding', () => {
+  it('accepts a name with a percent sign', () => {
     mockUseRouter.mockReturnValue({
-      query: { name: '%E0%A4%A' },
+      query: { name: '100%' },
       isReady: true,
     });
 
     expect(() => render(<Cluster/>)).not.toThrow();
     expect(mockUseApiQuery).toHaveBeenCalledWith('clusters:get_cluster_by_name', {
       queryParams: {
-        input: JSON.stringify({ name: '' }),
+        input: JSON.stringify({ name: '100%' }),
       },
       queryOptions: {
-        enabled: false,
+        enabled: true,
       },
     });
   });
 
   it('does not enable the query for syntactically invalid cluster names', () => {
     mockUseRouter.mockReturnValue({
-      query: { name: 'parent%3Fchild' },
+      query: { name: 'parent?child' },
       isReady: true,
     });
 

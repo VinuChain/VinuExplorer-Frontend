@@ -3,7 +3,6 @@ import React from 'react';
 
 import useApiQuery from 'lib/api/useApiQuery';
 import getQueryParamString from 'lib/router/getQueryParamString';
-import { tryDecodeVnsName } from 'lib/vns/encodeVnsName';
 import { isValidClusterName } from 'lib/vns/isValidVnsName';
 import ClusterDetails from 'ui/cluster/ClusterDetails';
 import TextAd from 'ui/shared/ad/TextAd';
@@ -11,10 +10,9 @@ import PageTitle from 'ui/shared/Page/PageTitle';
 
 const Cluster = () => {
   const router = useRouter();
-  const rawClusterName = getQueryParamString(router.query.name);
-  const decodedClusterName = tryDecodeVnsName(rawClusterName);
-  const isValid = isValidClusterName(decodedClusterName);
-  const clusterName = isValid ? decodedClusterName : '';
+  const routeName = getQueryParamString(router.query.name);
+  const isValid = isValidClusterName(routeName);
+  const clusterName = isValid ? routeName : '';
 
   const clusterQuery = useApiQuery('clusters:get_cluster_by_name', {
     queryParams: {

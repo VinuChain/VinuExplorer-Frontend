@@ -17,6 +17,20 @@ test.beforeEach(async({ mockEnvs, mockTextAd }) => {
   await mockTextAd();
 });
 
+test('keeps a literal escape in the cluster name and API input +@mobile', async({ render, mockApiResponse, page }) => {
+  const name = 'parent/100%25';
+  const url = await mockApiResponse('clusters:get_cluster_by_name', campNetworkClusterByName, {
+    queryParams: { input: JSON.stringify({ name }) },
+  });
+
+  const [ request, component ] = await Promise.all([
+    page.waitForRequest((request) => new URL(request.url()).pathname === new URL(url).pathname),
+    render(<Cluster/>, { hooksConfig: { router: { query: { name }, isReady: true } } }),
+  ]);
+  expect(new URL(request.url()).searchParams.get('input')).toBe(JSON.stringify({ name }));
+  await expect(component.getByText(name, { exact: true }).first()).toBeVisible();
+});
+
 test.describe('Cluster Details Page', () => {
   test('mainnet cluster details +@mobile', async({ render, mockApiResponse, mockAssetResponse }) => {
     await mockAssetResponse(

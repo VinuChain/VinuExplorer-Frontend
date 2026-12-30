@@ -86,7 +86,8 @@ test.describe('editing a profile', () => {
     const user = { email: null, address_hash: profileMock.withoutEmail.address_hash };
     const profile = await mockApiResponse('general:user_info', user);
     await page.route(buildUrl('general:auth_send_otp'), (route) => route.fulfill({ json: {} }));
-    const email = 'person@example.com';
+    const email = 'Person@Example.com';
+    const confirmedEmail = 'person@example.com';
     const link = buildUrl('general:auth_link_email');
     const component = await render(<MyProfile/>);
     const field = component.getByRole('textbox', { name: /^Email/ });
@@ -98,7 +99,7 @@ test.describe('editing a profile', () => {
     });
     await page.route(link, (route) => {
       writes.push([ route.request().method(), route.request().postDataJSON() ]);
-      return route.fulfill({ json: { ...user, email } });
+      return route.fulfill({ json: { email: confirmedEmail, address_hash: user.address_hash } });
     });
     await component.getByRole('button', { name: 'Save changes' }).click();
     for (const digit of '123456') {
@@ -108,7 +109,7 @@ test.describe('editing a profile', () => {
     await expect.poll(() => writes).toEqual([ [ 'POST', { otp: '123456', email } ] ]);
     await expect(page.getByText(/Your account was linked to/)).toBeVisible();
     await page.getByRole('button', { name: 'Got it!' }).click();
-    await expect(field).toHaveValue(email);
+    await expect(field).toHaveValue(confirmedEmail);
     await expect(field).toHaveJSProperty('readOnly', true);
     expect(writes).toHaveLength(1);
   });

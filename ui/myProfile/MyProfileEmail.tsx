@@ -61,8 +61,10 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
   React.useEffect(() => {
     if (!formApi.formState.isDirty) {
       formApi.reset(profileFormValues);
+    } else if (profileFormValues.email && formApi.formState.dirtyFields.email) {
+      formApi.resetField('email', { defaultValue: profileFormValues.email });
     }
-  }, [ formApi, formApi.formState.isDirty, profileFormValues ]);
+  }, [ formApi, formApi.formState.dirtyFields.email, formApi.formState.isDirty, profileFormValues ]);
 
   const authFetchFactory = React.useCallback((email: string) => (recaptchaToken?: string) => {
     return apiFetch('general:auth_send_otp', {

@@ -129,7 +129,9 @@ function useSignInWithWallet({ onSuccess, onError, source = 'Login', isAuth, log
           },
         }) as rewards.AuthLoginResponse : undefined;
 
-      if (!('name' in authResponse)) {
+      const matchesWallet = 'address_hash' in authResponse && typeof authResponse.address_hash === 'string' &&
+        authResponse.address_hash.toLowerCase() === address.toLowerCase();
+      if (!('name' in authResponse) && !matchesWallet) {
         throw Error('Something went wrong');
       }
       onSuccess?.({ address, profile: authResponse, rewardsToken: rewardsLoginResponse?.token });

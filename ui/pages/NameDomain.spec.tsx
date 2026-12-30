@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from '@testing-library/react';
 import React from 'react';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render } from 'vitest/lib';
 
 import NameDomain from './NameDomain';
 

@@ -149,6 +149,17 @@ describe('MyProfileEmail', () => {
     expect(apiFetch).toHaveBeenCalledWith('general:auth_send_otp', expect.anything());
   });
 
+  it('adopts the confirmed email without dropping a pending name edit', () => {
+    const { rerender } = render(<MyProfileEmail profileQuery={ profileQuery }/>);
+    type('name', 'Pending name');
+    type('email', 'Person@Example.com');
+
+    rerender(<MyProfileEmail profileQuery={ profile('Old name', 'person@example.com') }/>);
+
+    expect((screen.getByLabelText('name') as HTMLInputElement).value).toBe('Pending name');
+    expect((screen.getByLabelText('email') as HTMLInputElement).value).toBe('person@example.com');
+  });
+
   it('does not save an emptied name', async() => {
     render(<MyProfileEmail profileQuery={ profileQuery }/>);
     type('name', '');

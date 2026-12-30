@@ -19,43 +19,48 @@ vi.mock('wagmi', () => ({
 }));
 vi.mock('toolkit/chakra/toaster', () => ({ toaster: { error: vi.fn() } }));
 
-describe('wallet account profiles', () => {
+describe.each([ false, true ])('wallet account profiles (linking: %s)', (isAuth) => {
   afterEach(() => {
     cleanup();
     apiFetch.mockReset();
   });
 
-  it.each([ false, true ])('accepts a matching wallet without a display name (linking: %s)', async(isAuth) => {
-    const profile = { address_hash: '0x00000000000000000000000000000000000000AB', email: null };
+  const signIn = async(profile: unknown) => {
     apiFetch.mockResolvedValueOnce({ siwe_message: 'test message' }).mockResolvedValueOnce(profile);
     const onSuccess = vi.fn();
+    const onError = vi.fn();
     const { result } = renderHook(() => useSignInWithWallet({
       isAuth,
-      onSuccess,
-      fetchProtectedResource: (fetcher) => fetcher(),
-    }));
-
-    act(() => result.current.start());
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(apiFetch).toHaveBeenLastCalledWith(isAuth ? 'general:auth_link_address' : 'general:auth_siwe_verify', expect.anything());
-    expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ address, profile }));
-  });
-
-  it('does not accept a different wallet as a nameless profile', async() => {
-    const onSuccess = vi.fn();
-    const onError = vi.fn();
-    apiFetch.mockResolvedValueOnce({ siwe_message: 'test message' }).mockResolvedValueOnce({
-      address_hash: '0x0000000000000000000000000000000000000002',
-      email: null,
-    });
-    const { result } = renderHook(() => useSignInWithWallet({
       onSuccess,
       onError,
       fetchProtectedResource: (fetcher) => fetcher(),
     }));
 
     act(() => result.current.start());
-    await waitFor(() => expect(onError).toHaveBeenCalledOnce());
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(apiFetch).toHaveBeenLastCalledWith(isAuth ? 'general:auth_link_address' : 'general:auth_siwe_verify', expect.anything());
+    return { onSuccess, onError };
+  };
+
+  it.each([
+    { kind: 'omitted', fields: {} },
+    { kind: 'null', fields: { email: null } },
+    { kind: 'string', fields: { email: 'person@example.com' } },
+  ])('accepts a matching nameless wallet when email is $kind', async({ fields }) => {
+    const profile = { address_hash: '0x00000000000000000000000000000000000000AB', ...fields };
+    const { onSuccess, onError } = await signIn(profile);
+    expect(onError).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ address }));
+    expect(onSuccess.mock.calls[0][0].profile).toStrictEqual(profile);
+  });
+
+  it.each([
+    { reason: 'different wallet', profile: { address_hash: '0x0000000000000000000000000000000000000002', email: null } },
+    { reason: 'numeric email', profile: { address_hash: address, email: 42 } },
+    { reason: 'object email', profile: { address_hash: address, email: {} } },
+  ])('rejects a nameless profile with $reason', async({ profile }) => {
+    const { onSuccess, onError } = await signIn(profile);
+    expect(onError).toHaveBeenCalledOnce();
     expect(onSuccess).not.toHaveBeenCalled();
   });
 });

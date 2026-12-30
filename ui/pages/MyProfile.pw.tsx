@@ -91,6 +91,8 @@ test.describe('editing a profile', () => {
     const link = buildUrl('general:auth_link_email');
     const component = await render(<MyProfile/>);
     const field = component.getByRole('textbox', { name: /^Email/ });
+    const wallet = component.locator(`a[href="/address/${ user.address_hash }" i]`);
+    await expect(wallet).toBeVisible();
     await field.fill(email);
     const writes: Array<unknown> = [];
     await page.route(profile, (route) => {
@@ -99,7 +101,7 @@ test.describe('editing a profile', () => {
     });
     await page.route(link, (route) => {
       writes.push([ route.request().method(), route.request().postDataJSON() ]);
-      return route.fulfill({ json: { email: confirmedEmail, address_hash: user.address_hash } });
+      return route.fulfill({ json: { email: confirmedEmail } });
     });
     await component.getByRole('button', { name: 'Save changes' }).click();
     for (const digit of '123456') {
@@ -110,6 +112,7 @@ test.describe('editing a profile', () => {
     await expect(page.getByText(/Your account was linked to/)).toBeVisible();
     await page.getByRole('button', { name: 'Got it!' }).click();
     await expect(field).toHaveValue(confirmedEmail);
+    await expect(wallet).toBeVisible();
     await expect(field).toHaveJSProperty('readOnly', true);
     expect(writes).toHaveLength(1);
   });

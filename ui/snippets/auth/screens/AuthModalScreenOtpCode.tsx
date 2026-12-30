@@ -50,7 +50,8 @@ const AuthModalScreenOtpCode = ({ email, onSuccess, isAuth }: Props) => {
       .then((response) => {
         const hasEmail = 'email' in response && typeof response.email === 'string' && response.email.trim() !== '';
         const isLoginProfile = !isAuth && 'name' in response;
-        if (!hasEmail && !isLoginProfile) {
+        const invalidWallet = 'address_hash' in response && response.address_hash !== null && typeof response.address_hash !== 'string';
+        if (invalidWallet || (!hasEmail && !isLoginProfile)) {
           throw Error('Something went wrong');
         }
         onSuccess({ type: 'success_email', email, isAuth, profile: response });

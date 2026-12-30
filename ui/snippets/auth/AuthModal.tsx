@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import React from 'react';
 
 import type { Screen, ScreenSuccess } from './types';
+import type { UserInfo } from 'types/api/account';
 
 import config from 'configs/app';
 import { getResourceKey } from 'lib/api/useApiQuery';
@@ -96,7 +97,9 @@ const AuthModal = ({ initialScreen, onClose, mixpanelConfig, closeOnError }: Pro
       });
     }
 
-    queryClient.setQueryData(getResourceKey('general:user_info'), () => screen.profile);
+    queryClient.setQueryData<UserInfo>(getResourceKey('general:user_info'), (current) =>
+      screen.isAuth && current ? { ...current, ...screen.profile } : screen.profile,
+    );
     await csrfQuery.refetch();
 
     if ('rewardsToken' in screen && screen.rewardsToken) {

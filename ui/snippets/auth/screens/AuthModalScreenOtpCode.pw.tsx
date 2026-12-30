@@ -40,17 +40,24 @@ for (const { scenario, isAuth, profile } of cases) {
   });
 }
 
-test('rejects an incomplete link response', async({ render, page }) => {
-  await page.route(buildUrl('general:auth_link_email'), (route) => route.fulfill({ json: { name: 'Person' } }));
-  const { results, onSuccess } = captureSuccess();
-  await render(
-    <>
-      <AuthModalScreenOtpCode email={ email } isAuth onSuccess={ onSuccess }/>
-      <Toaster/>
-    </>,
-  );
-  await submitCode(page);
+const invalidLinks = [
+  { reason: 'missing email', response: { name: 'Person' } },
+  { reason: 'invalid wallet', response: { email, address_hash: 42 } },
+];
 
-  await expect(page.getByText('Something went wrong')).toBeVisible();
-  expect(results).toEqual([]);
-});
+for (const { reason, response } of invalidLinks) {
+  test(`rejects a link response with ${ reason }`, async({ render, page }) => {
+    await page.route(buildUrl('general:auth_link_email'), (route) => route.fulfill({ json: response }));
+    const { results, onSuccess } = captureSuccess();
+    await render(
+      <>
+        <AuthModalScreenOtpCode email={ email } isAuth onSuccess={ onSuccess }/>
+        <Toaster/>
+      </>,
+    );
+    await submitCode(page);
+
+    await expect(page.getByText('Something went wrong')).toBeVisible();
+    expect(results).toEqual([]);
+  });
+}

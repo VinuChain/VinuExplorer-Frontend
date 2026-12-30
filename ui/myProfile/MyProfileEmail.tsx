@@ -24,6 +24,7 @@ import { useDisclosure } from 'toolkit/hooks/useDisclosure';
 import ReCaptcha from 'ui/shared/reCaptcha/ReCaptcha';
 import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 import AuthModal from 'ui/snippets/auth/AuthModal';
+import { getAuthProviderUrl } from 'ui/snippets/auth/redirectToAuthProvider';
 
 import MyProfileFieldsEmail from './fields/MyProfileFieldsEmail';
 
@@ -49,6 +50,7 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
   const apiFetch = useApiFetch();
   const queryClient = useQueryClient();
   const recaptcha = useReCaptcha();
+  const canLinkEmail = Boolean(config.services.reCaptchaV2.siteKey && !profileQuery.data?.email && !getAuthProviderUrl());
   const profileFormValues = React.useMemo(() => getProfileFormValues(profileQuery.data), [ profileQuery.data ]);
 
   const formApi = useForm<FormFields>({
@@ -74,32 +76,36 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
     });
   }, [ apiFetch ]);
 
-  const profileFetch = React.useCallback((name: string) => {
-    return apiFetch<'general:user_info', UserInfo, { errors: UserInfoErrors }>('general:user_info', {
-      fetchParams: {
-        method: 'PUT',
-        body: { name },
-      },
-    }) as Promise<UserInfo>;
-  }, [ apiFetch ]);
+  const hasDirtyName = Boolean(formApi.formState.dirtyFields.name);
+  const hasDirtyEmail = canLinkEmail && Boolean(formApi.formState.dirtyFields.email);
+  const isEmailRequired = !hasDirtyName || hasDirtyEmail;
+  const emailError = formApi.formState.errors.email;
+
+  React.useEffect(() => {
+    if (!isEmailRequired && emailError) {
+      formApi.clearErrors('email');
+    }
+  }, [ emailError, formApi, isEmailRequired ]);
 
   const onFormSubmit: SubmitHandler<FormFields> = React.useCallback(async(formData) => {
-    const shouldUpdateProfile = Boolean(formApi.formState.dirtyFields.name);
-    const shouldSendOtp = config.services.reCaptchaV2.siteKey && !profileQuery.data?.email && Boolean(formApi.formState.dirtyFields.email);
-
     try {
-      let updatedProfile: UserInfo | undefined;
-
-      if (shouldUpdateProfile) {
-        updatedProfile = await profileFetch(formData.name);
+      if (hasDirtyName) {
+        const updatedProfile = await apiFetch<'general:user_info', UserInfo>('general:user_info', {
+          fetchParams: {
+            method: 'PUT',
+            body: { name: formData.name },
+          },
+        }) as UserInfo;
         queryClient.setQueryData([ resourceKey('general:user_info') ], updatedProfile);
+        // The email step below can still fail, and a retry must not save the same name again.
+        formApi.resetField('name', { defaultValue: getProfileFormValues(updatedProfile).name });
         toaster.success({
           title: 'Profile updated',
           description: 'Your name was saved.',
         });
       }
 
-      if (shouldSendOtp) {
+      if (hasDirtyEmail) {
         await recaptcha.fetchProtectedResource(authFetchFactory(formData.email));
         mixpanel.logEvent(mixpanel.EventTypes.ACCOUNT_LINK_INFO, {
           Source: 'Profile',
@@ -107,10 +113,6 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
           Type: 'Email',
         });
         authModal.onOpen();
-      }
-
-      if (updatedProfile && !shouldSendOtp) {
-        formApi.reset(getProfileFormValues(updatedProfile));
       }
     } catch (error) {
       const accountApiError = error as ResourceErrorAccount<UserInfoErrors>;
@@ -127,12 +129,9 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
         description: apiError?.message || getErrorMessage(error) || 'Something went wrong',
       });
     }
-  }, [ authFetchFactory, authModal, formApi, profileFetch, profileQuery.data?.email, queryClient, recaptcha ]);
+  }, [ apiFetch, authFetchFactory, authModal, formApi, hasDirtyEmail, hasDirtyName, queryClient, recaptcha ]);
 
-  const canLinkEmail = Boolean(config.services.reCaptchaV2.siteKey && !profileQuery.data?.email);
-  const hasDirtyName = Boolean(formApi.formState.dirtyFields.name);
-  const hasDirtyEmail = Boolean(formApi.formState.dirtyFields.email);
-  const hasSaveableChanges = hasDirtyName || (canLinkEmail && hasDirtyEmail);
+  const hasSaveableChanges = hasDirtyName || hasDirtyEmail;
   const shouldShowSaveButton = canLinkEmail || hasSaveableChanges;
 
   return (
@@ -146,16 +145,15 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
           <FormFieldText<FormFields>
             name="name"
             placeholder="Name"
-            required
-            rules={{
-              maxLength: NAME_MAX_LENGTH,
-            }}
+            // Someone without a name can still add just an email.
+            required={ !canLinkEmail || Boolean(profileFormValues.name) }
             inputProps={{
               maxLength: NAME_MAX_LENGTH,
             }}
             mb={ 3 }
           />
           <MyProfileFieldsEmail
+            required={ isEmailRequired }
             isReadOnly={ !canLinkEmail }
             defaultValue={ profileQuery.data?.email || undefined }
           />
@@ -166,7 +164,7 @@ const MyProfileEmail = ({ profileQuery }: Props) => {
               size="sm"
               variant="outline"
               type="submit"
-              disabled={ formApi.formState.isSubmitting || !hasSaveableChanges || (canLinkEmail && hasDirtyEmail && recaptcha.isInitError) }
+              disabled={ formApi.formState.isSubmitting || !hasSaveableChanges || (hasDirtyEmail && recaptcha.isInitError) }
               loading={ formApi.formState.isSubmitting }
               loadingText="Save changes"
             >

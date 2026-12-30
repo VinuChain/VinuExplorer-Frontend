@@ -7,16 +7,17 @@ import IconSvg from 'ui/shared/IconSvg';
 
 interface Props {
   isReadOnly?: boolean;
+  required: boolean;
   defaultValue: string | undefined;
 }
 
-const MyProfileFieldsEmail = ({ isReadOnly, defaultValue }: Props) => {
+const MyProfileFieldsEmail = ({ isReadOnly, required, defaultValue }: Props) => {
 
   return (
     <FormFieldEmail<FormFields>
       name="email"
       placeholder="Email"
-      required
+      required={ required }
       readOnly={ isReadOnly }
       helperText="Email for watch list notifications and private tags"
       group={{

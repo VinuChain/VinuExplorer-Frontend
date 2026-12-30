@@ -83,24 +83,27 @@ test.describe('base view', () => {
   });
 });
 
-test('keeps the address rows on a failed refresh and hides them on denial +@mobile -@default', async({
-  render, mockApiResponse, page,
-}) => {
+test.describe('refresh failures', () => {
   test.setTimeout(60_000);
-  const url = await mockApiResponse('general:address_txs', { items: [ txMock.base ], next_page_params: null }, {
-    pathParams: { hash: CURRENT_ADDRESS },
+
+  test('keeps the address rows on a failed refresh and hides them on denial +@mobile -@default', async({
+    render, mockApiResponse, page,
+  }) => {
+    const url = await mockApiResponse('general:address_txs', { items: [ txMock.base ], next_page_params: null }, {
+      pathParams: { hash: CURRENT_ADDRESS },
+    });
+    await render(<Box pt="134px"><AddressTxs/></Box>, { hooksConfig });
+    const row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
+    const refresh = page.getByRole('button', { name: 'Refresh transactions' });
+    await expect(row).toBeVisible({ timeout: 25_000 });
+    await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
+    await refresh.click();
+    await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible();
+    await expect(row).toBeVisible();
+    await page.route(url, (route) => route.fulfill({ status: 401, json: { message: 'Unauthorized' } }), { times: 1 });
+    await refresh.click();
+    await expect(row).toBeHidden();
   });
-  await render(<Box pt="134px"><AddressTxs/></Box>, { hooksConfig });
-  const row = page.locator(`a[href*="/tx/${ txMock.base.hash }"]:visible`).first();
-  const refresh = page.getByRole('button', { name: 'Refresh transactions' });
-  await expect(row).toBeVisible({ timeout: 25_000 });
-  await page.route(url, (route) => route.fulfill({ status: 400, json: { message: 'Refresh failed' } }), { times: 1 });
-  await refresh.click();
-  await expect(page.getByText('Something went wrong.', { exact: false })).toBeVisible();
-  await expect(row).toBeVisible();
-  await page.route(url, (route) => route.fulfill({ status: 401, json: { message: 'Unauthorized' } }), { times: 1 });
-  await refresh.click();
-  await expect(row).toBeHidden();
 });
 
 test.describe('socket', () => {

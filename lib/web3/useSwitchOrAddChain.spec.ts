@@ -6,8 +6,9 @@ import { cleanup, renderHook } from 'vitest/lib';
 
 import useSwitchOrAddChain from './useSwitchOrAddChain';
 
-const { request, network } = vi.hoisted(() => ({
+const { request, useProvider, network } = vi.hoisted(() => ({
   request: vi.fn(),
+  useProvider: vi.fn(),
   network: (id: string) => ({
     chain: {
       id,
@@ -19,9 +20,7 @@ const { request, network } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('./useProvider', () => ({
-  'default': () => ({ data: { wallet: 'metamask', provider: { request } } }),
-}));
+vi.mock('./useProvider', () => ({ 'default': useProvider }));
 vi.mock('lib/hooks/useRewardsActivity', () => ({ 'default': () => ({ trackUsage: vi.fn() }) }));
 vi.mock('configs/app', () => ({ 'default': network('100') }));
 vi.mock('configs/multichain', () => ({
@@ -41,8 +40,20 @@ describe.each([
 
   beforeEach(() => {
     request.mockReset();
+    useProvider.mockReturnValue({ data: { wallet: 'metamask', provider: { request } } });
   });
   afterEach(cleanup);
+
+  it.each([
+    { data: undefined },
+    { data: { wallet: 'metamask', provider: undefined } },
+    { data: { wallet: undefined, provider: { request } } },
+  ])('sends nothing when the wallet is unavailable %#', async(value) => {
+    useProvider.mockReturnValue(value);
+    const { result } = renderHook(useSwitchOrAddChain, { wrapper });
+    await expect(result.current()).resolves.toBeUndefined();
+    expect(request).not.toHaveBeenCalled();
+  });
 
   it('only switches when the network is already available', async() => {
     request.mockResolvedValueOnce(null);

@@ -72,7 +72,9 @@ interface Props extends BoxProps {
 
 const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, as = 'span', tooltipInteractive, ...props }: Props) => {
   const elementRef = useRef<HTMLSpanElement>(null);
-  const [ displayedString, setDisplayedString ] = React.useState(hash ?? '');
+  const [ measured, setMeasured ] = React.useState({ hash, text: hash });
+  // The text of the previous hash says nothing about a new one, which can stay hidden and not measured for long.
+  const displayedString = measured.hash === hash ? measured.text : hash;
 
   const calculateString = useCallback(async(parent: HTMLElement) => {
     // Check for display:none across the whole batch before any probe changes the layout.
@@ -127,12 +129,13 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
         return;
       }
       if (text === undefined) {
+        cancelWait?.();
         if (typeof ResizeObserver !== 'undefined') {
           cancelWait = onWidth(parent, () => measure());
         }
         return;
       }
-      setDisplayedString(text);
+      setMeasured((prev) => prev.hash === hash && prev.text === text ? prev : { hash, text });
       if (waitForFont) {
         // Measuring the text can start loading its font.
         cancelWait = onFontsLoad(() => measure(false));
@@ -163,7 +166,7 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
       cancelled = true;
       cancelWait?.();
     };
-  }, [ calculateString ]);
+  }, [ calculateString, hash ]);
 
   if (!hash) {
     return null;

@@ -39,6 +39,11 @@ export const chainDataA = {
       advancedFilter: {
         isEnabled: true,
       },
+      web3Wallet: {
+        isEnabled: true,
+        wallets: [ 'metamask' ],
+        addToken: { isDisabled: false },
+      },
     },
   },
 } as ClusterChainConfig;

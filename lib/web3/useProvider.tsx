@@ -16,7 +16,8 @@ export default function useProvider() {
   const { detect: detectWalletEip6963 } = useDetectWalletEip6963();
 
   return useQuery({
-    queryKey: [ 'web3-wallet' ],
+    // chains of a multichain explorer may support different wallets
+    queryKey: [ 'web3-wallet', wallets ],
     queryFn: async() => {
       if (!feature.isEnabled || !wallets) {
         return;

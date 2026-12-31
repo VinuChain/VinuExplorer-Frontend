@@ -259,6 +259,7 @@ test('a hash hidden again while its font arrives fits on the next reveal +@mobil
 test('hidden hashes with a ready font wait for a width before any measurement +@mobile', async({ render, page }, testInfo) => {
   const sendFont = await addLateFont(page);
   await sendFont();
+  await loadPageFonts(page);
   await startCounting(page);
   await render(<div data-testid="section" style={{ display: 'none' }}>{ getManyHashes() }</div>);
   await expect(getHashes(page)).toHaveCount(ROWS_NUM);
@@ -389,8 +390,8 @@ test('a hash is cut again although another font never arrives +@mobile', async({
   const length = await getLength(page);
 
   await sendFont();
-  // the hashes wait 3 seconds for the other font
-  await expect.poll(() => getLength(page), { timeout: 10_000 }).toBeLessThan(length);
+  // the hashes wait 3 seconds for the other font, and the whole test has 10
+  await expect.poll(() => getLength(page), { timeout: 6_000 }).toBeLessThan(length);
   await expect(getHashes(page)).toHaveText(SHORTENED);
   expect(await isInsideBox(page)).toBe(true);
   expect(await page.evaluate(() => document.fonts.status)).toBe('loading');

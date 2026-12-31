@@ -69,6 +69,7 @@ afterEach(async() => {
   // so that nothing waits for the fonts of an old test
   await font.arrive();
   await otherFont.arrive();
+  await pageFont.arrive();
   Reflect.deleteProperty(document, 'fonts');
 });
 

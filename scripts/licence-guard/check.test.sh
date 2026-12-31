@@ -13,7 +13,7 @@ LOCAL_VARS=$(git rev-parse --local-env-vars) || exit 1
 for name in ${LOCAL_VARS}; do unset "${name}"; done
 
 GUARD="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/check.sh"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d) || exit 1
 trap 'rm -rf "${WORK}"' EXIT
 export GIT_AUTHOR_NAME=fixture GIT_AUTHOR_EMAIL=fixture@example.invalid
 export GIT_COMMITTER_NAME=fixture GIT_COMMITTER_EMAIL=fixture@example.invalid

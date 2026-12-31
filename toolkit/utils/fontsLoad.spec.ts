@@ -27,10 +27,14 @@ class Font {
     this.isLoading = true;
   }
 
-  async arrive() {
+  finishLoading() {
     this.status = 'loaded';
     this.isLoading = false;
     this.finish();
+  }
+
+  async arrive() {
+    this.finishLoading();
     await settle();
   }
 
@@ -156,6 +160,49 @@ describe('onFontsLoad', () => {
     expect(otherCallback).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledTimes(1);
     expect(otherFont.getPromise).toHaveBeenCalledTimes(1);
+    expect(font.getPromise).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let a slow font hold back the others', async() => {
+    vi.useFakeTimers({ toFake: [ 'setTimeout', 'clearTimeout' ] });
+    try {
+      const callback = vi.fn();
+      const cancelled = vi.fn();
+      font.start();
+      otherFont.start();
+      onFontsLoad(callback);
+      const cancel = onFontsLoad(cancelled);
+
+      font.finishLoading();
+      await vi.advanceTimersByTimeAsync(2_999);
+      expect(callback).not.toHaveBeenCalled();
+      cancel();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(callback).toHaveBeenCalledTimes(1);
+
+      // the text can have the slow font
+      otherFont.finishLoading();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(callback).toHaveBeenCalledTimes(2);
+      expect(cancelled).not.toHaveBeenCalled();
+      expect(font.getPromise).toHaveBeenCalledTimes(1);
+      expect(otherFont.getPromise).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not wait for a font that loads again after its promise has settled', async() => {
+    const callback = vi.fn();
+    font.start();
+    onFontsLoad(callback);
+    await font.arrive();
+
+    font.start();
+    const otherCallback = vi.fn();
+    onFontsLoad(otherCallback);
+    await settle();
+    expect(otherCallback).not.toHaveBeenCalled();
     expect(font.getPromise).toHaveBeenCalledTimes(1);
   });
 

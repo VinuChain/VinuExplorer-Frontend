@@ -43,12 +43,20 @@ export const addLateFont = async(page: Page, { family = 'LateFont', weight = 500
   return async(isFound = true) => {
     send(isFound);
     await page.evaluate(async({ font, shouldLoad }) => {
+      let faces: Array<FontFace>;
       try {
-        await document.fonts.load(font);
+        faces = await document.fonts.load(font);
       } catch (error) {
         if (shouldLoad || !(error instanceof DOMException && error.name === 'NetworkError')) {
           throw error;
         }
+        return;
+      }
+      if (!faces.length) {
+        throw new Error(`The page has no font "${ font }"`);
+      }
+      if (!shouldLoad) {
+        throw new Error(`The font "${ font }" has loaded, but it should have failed`);
       }
     }, { font: `${ weight } 18px ${ family }`, shouldLoad: isFound });
   };

@@ -59,7 +59,7 @@ const ERC20TokensListItem = ({ token, value, isLoading, chain_values: chainValue
           truncation="constant"
           noIcon
         />
-        <AddressAddToWallet token={ token } ml={ 2 } isLoading={ isLoading }/>
+        <AddressAddToWallet token={ token } chain={ chainInfo } ml={ 2 } isLoading={ isLoading }/>
       </Flex>
       { token.exchange_rate !== undefined && token.exchange_rate !== null && (
         <HStack gap={ 3 }>

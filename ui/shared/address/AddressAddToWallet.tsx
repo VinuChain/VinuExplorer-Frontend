@@ -3,8 +3,10 @@ import React from 'react';
 import type { WatchAssetParams } from 'viem';
 
 import type { TokenInfo } from 'types/api/token';
+import type { ClusterChainConfig } from 'types/multichain';
 
 import config from 'configs/app';
+import { MultichainContext } from 'lib/contexts/multichain';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import useRewardsActivity from 'lib/hooks/useRewardsActivity';
 import * as mixpanel from 'lib/mixpanel/index';
@@ -59,7 +61,7 @@ interface Props {
   iconSize?: number;
 }
 
-const AddressAddToWallet = ({ className, token, tokenId, isLoading, variant = 'icon', iconSize = 6 }: Props) => {
+const AddToWalletControl = ({ className, token, tokenId, isLoading, variant = 'icon', iconSize = 6 }: Props) => {
   const { data: { wallet, provider } = {} } = useProvider();
   const switchOrAddChain = useSwitchOrAddChain();
   const isMobile = useIsMobile();
@@ -87,8 +89,9 @@ const AddressAddToWallet = ({ className, token, tokenId, isLoading, variant = 'i
 
       if (wasAdded) {
         toaster.success({
-          title: 'Success',
-          description: 'Successfully added token to your wallet',
+          // The response doesn't tell whether the user accepted the token (EIP-747)
+          title: 'Request sent',
+          description: 'The token request was sent to your wallet',
         });
 
         await trackUsage('add_token');
@@ -107,7 +110,7 @@ const AddressAddToWallet = ({ className, token, tokenId, isLoading, variant = 'i
     }
   }, [ wallet, token, tokenId, switchOrAddChain, provider, trackUsage ]);
 
-  if (!provider || !wallet) {
+  if (!provider || !wallet || !feature.isEnabled || feature.addToken.isDisabled) {
     return null;
   }
 
@@ -124,7 +127,7 @@ const AddressAddToWallet = ({ className, token, tokenId, isLoading, variant = 'i
     !isMobile
   ) || token.type === 'ERC-20';
 
-  if (!feature.isEnabled || !canBeAdded) {
+  if (!canBeAdded) {
     return null;
   }
 
@@ -150,6 +153,26 @@ const AddressAddToWallet = ({ className, token, tokenId, isLoading, variant = 'i
         <IconSvg name={ WALLETS_INFO[wallet].icon } boxSize={ iconSize }/>
       </Box>
     </Tooltip>
+  );
+};
+
+interface AddressAddToWalletProps extends Props {
+
+  /** Chain of the token, for lists that mix chains. By default, the chain of the page is used. */
+  chain?: ClusterChainConfig;
+}
+
+const AddressAddToWallet = ({ chain, ...rest }: AddressAddToWalletProps) => {
+  const chainContext = React.useMemo(() => chain ? { chain } : null, [ chain ]);
+
+  if (!chainContext) {
+    return <AddToWalletControl { ...rest }/>;
+  }
+
+  return (
+    <MultichainContext.Provider value={ chainContext }>
+      <AddToWalletControl { ...rest }/>
+    </MultichainContext.Provider>
   );
 };
 

@@ -118,6 +118,7 @@ const TokensTableItem = ({
               />
               <AddressAddToWallet
                 token={ token }
+                chain={ chainInfo }
                 isLoading={ isLoading }
                 iconSize={ 5 }
                 opacity={ 0 }

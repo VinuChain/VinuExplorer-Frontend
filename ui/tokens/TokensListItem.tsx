@@ -107,7 +107,7 @@ const TokensListItem = ({
           truncation="constant"
           noIcon
         />
-        <AddressAddToWallet token={ token } isLoading={ isLoading }/>
+        <AddressAddToWallet token={ token } chain={ chainInfo } isLoading={ isLoading }/>
       </Flex>
       { labelTags.length > 0 && (
         <HStack gap={ 2 } alignItems="flex-start">

@@ -2,7 +2,7 @@ import { chakra } from '@chakra-ui/react';
 import React from 'react';
 
 import shortenString from 'lib/shortenString';
-import { Tooltip } from 'toolkit/chakra/tooltip';
+import LinkTextTooltip from 'ui/shared/LinkTextTooltip';
 
 interface Props {
   hash: string;
@@ -29,9 +29,9 @@ const HashStringShorten = ({ hash, noTooltip, as = 'span', type, tooltipInteract
   }
 
   return (
-    <Tooltip content={ hash } interactive={ tooltipInteractive }>
+    <LinkTextTooltip content={ hash } description={ hash } interactive={ tooltipInteractive }>
       { content }
-    </Tooltip>
+    </LinkTextTooltip>
   );
 };
 

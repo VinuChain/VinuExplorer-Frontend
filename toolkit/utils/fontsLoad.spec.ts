@@ -192,6 +192,31 @@ describe('onFontsLoad', () => {
     }
   });
 
+  it('calls back again when several fonts are slow', async() => {
+    vi.useFakeTimers({ toFake: [ 'setTimeout', 'clearTimeout' ] });
+    try {
+      const callback = vi.fn();
+      font.start();
+      otherFont.start();
+      pageFont.start();
+      onFontsLoad(callback);
+
+      font.finishLoading();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(callback).toHaveBeenCalledTimes(1);
+
+      otherFont.finishLoading();
+      await vi.advanceTimersByTimeAsync(3_000);
+      expect(callback).toHaveBeenCalledTimes(2);
+
+      pageFont.finishLoading();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(callback).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not wait for a font that loads again after its promise has settled', async() => {
     const callback = vi.fn();
     font.start();

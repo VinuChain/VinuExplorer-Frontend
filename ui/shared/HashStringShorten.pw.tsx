@@ -8,6 +8,7 @@ import { Link } from 'toolkit/chakra/link';
 
 import HashStringShorten from './HashStringShorten';
 import HashStringShortenDynamic from './HashStringShortenDynamic';
+import HashStringShortenDynamicLinkStory from './HashStringShortenDynamicLinkStory';
 
 const HASH = '0x376db52955d5bce114d0ccea2dcf22289b4eae1b86bcae5a59bb5fdbfef48899';
 const SHORT_HASH = '0x376d';
@@ -46,6 +47,23 @@ test('keyboard focus reveals the full hash when three dots replace three charact
   await expect(getNextLink(page)).toBeFocused();
   await expect(getTooltip(page)).toBeHidden();
   await expect(getHashLink(page)).toHaveAccessibleDescription('');
+});
+
+test('the tooltip of a focused link stays open and shows the new hash when the hash changes', async({ render, page }) => {
+  const newHash = '0xc35cc7223b0175245e9964f2e3119c261e8e21f9b4eae1b86bcae5a59bb51234';
+  await page.mouse.move(280, 280);
+  await render(<HashStringShortenDynamicLinkStory hashes={ [ HASH, newHash ] }/>);
+  await expect(getHashLink(page)).toHaveText(/^0x376d.*\.\.\.8899$/);
+  await page.keyboard.press('Tab');
+  await expect(getTooltip(page)).toHaveText(HASH, { useInnerText: true });
+
+  // unlike a real click, this one does not move the focus
+  await page.getByRole('button', { name: 'change' }).evaluate((button: HTMLButtonElement) => button.click());
+  await expect(getHashLink(page)).toHaveText(/^0xc35c.*\.\.\.1234$/);
+  await page.waitForTimeout(SETTLE_MS);
+  await expect(getHashLink(page)).toBeFocused();
+  await expect(getTooltip(page)).toHaveText(newHash, { useInnerText: true });
+  await expect(getHashLink(page)).toHaveAccessibleDescription(newHash);
 });
 
 const COMPONENTS = [

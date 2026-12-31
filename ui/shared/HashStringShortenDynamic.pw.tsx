@@ -52,6 +52,11 @@ interface Counts {
   reads: number;
 }
 
+// as on a second visit: a font of the page that arrives during a test can cause a measurement of its own
+const loadPageFonts = (page: Page) => page.evaluate(() => Promise.all(
+  [ ...document.fonts ].filter(({ family }) => family !== 'LateFont' && family !== 'OtherFont').map((face) => face.load()),
+));
+
 // call it before the render
 const startCounting = (page: Page) => page.evaluate(() => {
   const counts: Counts = { waits: 0, requests: 0, reads: 0 };
@@ -304,6 +309,7 @@ const waitForHashes = async(page: Page, rowsNum = ROWS_NUM) => {
 test('many hashes wait together for a late font, and each is measured once more +@mobile', async({ render, page }, testInfo) => {
   const sendFont = await addLateFont(page);
   const sendOtherFont = await addLateFont(page, { family: 'OtherFont' });
+  await loadPageFonts(page);
   await startCounting(page);
 
   await render(getManyHashes());
@@ -361,6 +367,35 @@ test('the font helper reports an unexpected load failure +@mobile', async({ page
   expect(result).toMatchObject({ reason: { message: expect.stringMatching(/network\s*error/i) } });
 });
 
+test('the font helper reports a font that the page does not have +@mobile', async({ page }) => {
+  const sendFont = await addLateFont(page);
+  await page.evaluate(() => {
+    [ ...document.querySelectorAll('style') ].find((style) => style.textContent?.includes('LateFont'))?.remove();
+  });
+  await expect(sendFont()).rejects.toThrow('The page has no font');
+});
+
+test('the font helper reports a font that loads although it should fail +@mobile', async({ page }) => {
+  const sendFont = await addLateFont(page);
+  await sendFont();
+  await expect(sendFont(false)).rejects.toThrow('it should have failed');
+});
+
+test('a hash is cut again although another font never arrives +@mobile', async({ render, page }) => {
+  const sendFont = await addLateFont(page);
+  await addLateFont(page, { family: 'OtherFont' });
+  await render(<div>{ getHashElement(200) }<span style={{ fontFamily: 'OtherFont, sans-serif', fontWeight: 500 }}>other</span></div>);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  const length = await getLength(page);
+
+  await sendFont();
+  // the hashes wait 3 seconds for the other font
+  await expect.poll(() => getLength(page), { timeout: 10_000 }).toBeLessThan(length);
+  await expect(getHashes(page)).toHaveText(SHORTENED);
+  expect(await isInsideBox(page)).toBe(true);
+  expect(await page.evaluate(() => document.fonts.status)).toBe('loading');
+});
+
 test('a hash still fits when its font cannot be loaded +@mobile', async({ render, page }) => {
   const errors: Array<Error> = [];
   page.on('pageerror', (error) => errors.push(error));
@@ -414,6 +449,7 @@ test('hashes that leave the page before their font arrives are not measured agai
   const errors: Array<Error> = [];
   page.on('pageerror', (error) => errors.push(error));
   const sendFont = await addLateFont(page);
+  await loadPageFonts(page);
   await startCounting(page);
   const component = await render(getManyHashes());
   await waitForHashes(page);
@@ -430,8 +466,8 @@ test('hashes are measured only once when their font is there already +@mobile', 
   const sendFont = await addLateFont(page);
   const sendOtherFont = await addLateFont(page, { family: 'OtherFont' });
   await sendFont();
-  // the fonts of the page itself are there too, as on a second visit; only the other font is not
-  await page.evaluate(() => Promise.all([ ...document.fonts ].filter(({ family }) => family !== 'OtherFont').map((face) => face.load())));
+  // only the other font is not there
+  await loadPageFonts(page);
   await startCounting(page);
 
   await render(getManyHashes());

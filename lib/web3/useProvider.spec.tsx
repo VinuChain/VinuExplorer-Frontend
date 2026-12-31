@@ -7,11 +7,15 @@ import type { ClusterChainConfig } from 'types/multichain';
 
 import { MultichainContext } from 'lib/contexts/multichain';
 import { chainDataA } from 'mocks/multichain/opSuperchain';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from 'vitest/lib';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from 'vitest/lib';
 
 import useProvider from './useProvider';
 
+const { initializeProvider } = vi.hoisted(() => ({ initializeProvider: vi.fn() }));
+
+vi.mock('@metamask/post-message-stream', () => ({ [String('WindowPostMessageStream')]: vi.fn() }));
+vi.mock('@metamask/providers', () => ({ initializeProvider }));
 vi.mock('./detectWallet', () => ({ 'default': (wallet: string) => ({ wallet, provider: {} }) }));
 vi.mock('./useDetectWalletEip6963', () => ({ 'default': () => ({ detect: () => Promise.resolve(undefined) }) }));
 
@@ -20,6 +24,7 @@ const getChain = (id: string, web3Wallet: object) => ({ id, app_config: { featur
 const withoutWallets = getChain('1', { isEnabled: false });
 const withMetamask = getChain('2', { isEnabled: true, wallets: [ 'metamask' ] });
 const withRabby = getChain('3', { isEnabled: true, wallets: [ 'rabby' ] });
+const withMetamaskAndRabby = getChain('4', { isEnabled: true, wallets: [ 'metamask', 'rabby' ] });
 
 const Wallet = () => <span>{ useProvider().data?.wallet }</span>;
 
@@ -56,4 +61,34 @@ it('finds the wallet that each chain supports', async() => {
   renderChains([ withMetamask, withRabby ]);
   expect(await screen.findByText('metamask')).toBeTruthy();
   expect(await screen.findByText('rabby')).toBeTruthy();
+});
+
+describe('MetaMask in Firefox, where the provider has to be injected', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Firefox');
+    initializeProvider.mockReset();
+    initializeProvider.mockImplementation(() => vi.stubGlobal('ethereum', {}));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('injects it once for chains with different wallets', async() => {
+    renderChains([ withMetamask, withMetamaskAndRabby ]);
+    await waitFor(() => expect(screen.getAllByText('metamask')).toHaveLength(2));
+    expect(initializeProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again after a failure', async() => {
+    initializeProvider.mockImplementationOnce(() => {
+      throw new Error('Failed');
+    });
+    renderChains([ withMetamask ]);
+    await waitFor(() => expect(initializeProvider).toHaveBeenCalledTimes(1));
+    cleanup();
+    renderChains([ withMetamask ]);
+    expect(await screen.findByText('metamask')).toBeTruthy();
+    expect(initializeProvider).toHaveBeenCalledTimes(2);
+  });
 });

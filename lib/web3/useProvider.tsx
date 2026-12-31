@@ -8,6 +8,37 @@ import { useMultichainContext } from 'lib/contexts/multichain';
 import detectWallet from './detectWallet';
 import useDetectWalletEip6963 from './useDetectWalletEip6963';
 
+let metamaskInjection: Promise<void> | undefined;
+
+// workaround for MetaMask in Firefox
+// Firefox blocks MetaMask injection script because of our CSP for 'script-src'
+// so we have to inject it manually while the issue is not fixed
+// https://github.com/MetaMask/metamask-extension/issues/3133#issuecomment-1025641185
+async function initializeMetamask() {
+  const { WindowPostMessageStream } = (await import('@metamask/post-message-stream'));
+  const { initializeProvider } = (await import('@metamask/providers'));
+
+  const metamaskStream = new WindowPostMessageStream({
+    name: 'metamask-inpage',
+    target: 'metamask-contentscript',
+  });
+
+  // this will initialize the provider and set it as window.ethereum
+  initializeProvider({
+    connectionStream: metamaskStream as never,
+    shouldShimWeb3: true,
+  });
+}
+
+// Lookups that run at the same time share one injection,
+// because the extension may not answer a second stream
+function injectMetamask() {
+  metamaskInjection ??= initializeMetamask().finally(() => {
+    metamaskInjection = undefined;
+  });
+  return metamaskInjection;
+}
+
 export default function useProvider() {
   const multichainContext = useMultichainContext();
   const feature = (multichainContext?.chain.app_config ?? config).features.web3Wallet;
@@ -25,23 +56,7 @@ export default function useProvider() {
 
       if (!('ethereum' in window && window.ethereum)) {
         if (wallets.includes('metamask') && window.navigator.userAgent.includes('Firefox')) {
-          const { WindowPostMessageStream } = (await import('@metamask/post-message-stream'));
-          const { initializeProvider } = (await import('@metamask/providers'));
-
-          // workaround for MetaMask in Firefox
-          // Firefox blocks MetaMask injection script because of our CSP for 'script-src'
-          // so we have to inject it manually while the issue is not fixed
-          // https://github.com/MetaMask/metamask-extension/issues/3133#issuecomment-1025641185
-          const metamaskStream = new WindowPostMessageStream({
-            name: 'metamask-inpage',
-            target: 'metamask-contentscript',
-          });
-
-          // this will initialize the provider and set it as window.ethereum
-          initializeProvider({
-            connectionStream: metamaskStream as never,
-            shouldShimWeb3: true,
-          });
+          await injectMetamask();
         } else {
           return;
         }

@@ -137,13 +137,26 @@ describe('onFontsLoad', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it('calls back when a font cannot be loaded', async() => {
+  it('waits for a new font without waiting again for a failed one', async() => {
     const callback = vi.fn();
     font.start();
     onFontsLoad(callback);
 
     await font.fail();
     expect(callback).toHaveBeenCalledTimes(1);
+
+    // WebKit can report the same status for a pending font and a failed one.
+    const otherCallback = vi.fn();
+    otherFont.start('error');
+    onFontsLoad(otherCallback);
+    await settle();
+    expect(otherCallback).not.toHaveBeenCalled();
+
+    await otherFont.arrive();
+    expect(otherCallback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(otherFont.getPromise).toHaveBeenCalledTimes(1);
+    expect(font.getPromise).toHaveBeenCalledTimes(1);
   });
 
   it('does not call back after it was cancelled', async() => {

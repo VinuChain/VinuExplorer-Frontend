@@ -173,7 +173,8 @@ const HashStringShortenDynamic = ({ hash, noTooltip, tailLength = TAIL_LENGTH, a
   }
 
   const content = <chakra.span ref={ elementRef } as={ as } { ...props }>{ displayedString }</chakra.span>;
-  const isTruncated = hash !== displayedString;
+  // Until a new hash is measured, this is still about the previous one. Without its wrapper, an open tooltip of a focused link would close for good.
+  const isTruncated = measured.hash !== measured.text;
 
   if (isTruncated && !noTooltip) {
     return (

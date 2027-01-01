@@ -10,7 +10,9 @@ const handler = async(nextReq: NextApiRequest, nextRes: NextApiResponse) => {
     return;
   }
 
-  const url = resolveProxyUrl(nextReq.url.replace(/^\/node-api\/proxy/, ''), nextReq.headers['x-endpoint']);
+  // "headers" joins the values of a repeated header with a comma, "headersDistinct" keeps them apart
+  const endpointHeader = nextReq.headersDistinct?.['x-endpoint'] ?? nextReq.headers['x-endpoint'];
+  const url = resolveProxyUrl(nextReq.url.replace(/^\/node-api\/proxy/, ''), endpointHeader);
 
   if (!url) {
     nextRes.status(400).json({ error: 'this address does not belong to a known service' });

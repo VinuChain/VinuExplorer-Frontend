@@ -42,9 +42,9 @@ function getBaseUrl(header: string | Array<string> | undefined): string | undefi
     return appConfig.apis.general?.endpoint;
   }
 
-  // Node.js joins the values of a repeated header with a comma
-  const value = header.toString();
-  return value.includes(',') ? undefined : value;
+  // a repeated header does not name one API
+  const values = [ header ].flat();
+  return values.length === 1 ? values[0] : undefined;
 }
 
 // Returns the URL that a proxy request is for, or undefined if it is not on the origin of a configured API.

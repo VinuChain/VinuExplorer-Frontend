@@ -1,3 +1,6 @@
+import type { IncomingMessage } from 'http';
+import { createServer, get } from 'http';
+import type { AddressInfo } from 'net';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import type * as NodeFetch from 'node-fetch';
 import nodeFetch, { Response } from 'node-fetch';
@@ -62,6 +65,27 @@ async function callProxy(path: string, endpoint?: string | Array<string>, overri
   await handler(req, res as unknown as NextApiResponse);
 
   return res;
+}
+
+// Sends the header over a local connection, once per value, and returns it the way Node.js reads it
+async function receiveEndpointHeader(values: Array<string>): Promise<Pick<IncomingMessage, 'headers' | 'headersDistinct'>> {
+  const server = createServer();
+
+  try {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+
+    return await new Promise((resolve, reject) => {
+      server.on('request', (req, res) => {
+        res.end();
+        resolve({ headers: req.headers, headersDistinct: req.headersDistinct });
+      });
+      get({ host: '127.0.0.1', port: (server.address() as AddressInfo).port, headers: { 'x-endpoint': values }, agent: false })
+        .on('response', (res) => res.resume())
+        .on('error', reject);
+    });
+  } finally {
+    server.close();
+  }
 }
 
 // What the proxy did: the URLs it sent requests to, and the answer to the visitor
@@ -163,7 +187,7 @@ describe('/api/proxy refused requests', () => {
     [ 'a data: address', 'data:text/plain,hello' ],
     [ 'a blob: address of an allowed host', `blob:${ GENERAL_API }/id` ],
     [ 'an empty header', '' ],
-    [ 'a repeated header, joined', `${ GENERAL_API }/, ${ METADATA_API }` ],
+    [ 'an outside address with a comma', 'https://evil.example.net/v1,public' ],
     [ 'a repeated header, as a list', [ `${ GENERAL_API }/`, METADATA_API ] ],
   ])('refuses %s in the header', async(_name, endpoint) => {
     expect(await getOutcome('/api/v2/stats', endpoint)).toEqual(REFUSED);
@@ -208,6 +232,41 @@ describe('/api/proxy refused requests', () => {
     config.apis = { general: { endpoint: 'blob:https://evil.example.net/id' } };
 
     expect(await getOutcome('/api/v2/stats', 'https://evil.example.net')).toEqual(REFUSED);
+  });
+});
+
+describe('/api/proxy with a comma in the header', () => {
+  const OUTSIDE = 'https://evil.example.net';
+
+  it.each([
+    [ 'path', 'https://stats.example.test/v1,public' ],
+    [ 'query', 'https://stats.example.test/v1?scope=a,b' ],
+  ])('forwards to a configured address with a comma in the %s', async(_name, endpoint) => {
+    config.apis = { general: { endpoint: GENERAL_API }, stats: { endpoint } };
+    const received = await receiveEndpointHeader([ endpoint ]);
+
+    expect(await getOutcome('/api/v1/lines', undefined, received)).toEqual(forwardedTo('https://stats.example.test/api/v1/lines'));
+    expect(await getOutcome('', undefined, received)).toEqual(forwardedTo(endpoint));
+    expect(await getOutcome('/api/v1/lines', endpoint)).toEqual(forwardedTo('https://stats.example.test/api/v1/lines'));
+  });
+
+  it.each([
+    [ 'an allowed and an outside address', [ `${ GENERAL_API }/`, `${ OUTSIDE }/` ] ],
+    [ 'an outside and an allowed address', [ `${ OUTSIDE }/`, `${ GENERAL_API }/` ] ],
+    [ 'the same allowed address twice', [ `${ GENERAL_API }/`, `${ GENERAL_API }/` ] ],
+  ])('refuses a header sent twice, with %s', async(_name, values) => {
+    const received = await receiveEndpointHeader(values);
+
+    expect(received.headers['x-endpoint']).toBe(values.join(', '));
+    expect(await getOutcome('/api/v2/stats', undefined, received)).toEqual(REFUSED);
+  });
+
+  it('refuses joined values that start with an outside address', async() => {
+    expect(await getOutcome('/api/v2/stats', `${ OUTSIDE }/, ${ GENERAL_API }/`)).toEqual(REFUSED);
+  });
+
+  it('reads joined values that start with an allowed address as that address', async() => {
+    expect(await getOutcome('/api/v2/stats', `${ GENERAL_API }/, ${ OUTSIDE }/`)).toEqual(forwardedTo(`${ GENERAL_API }/api/v2/stats`));
   });
 });
 

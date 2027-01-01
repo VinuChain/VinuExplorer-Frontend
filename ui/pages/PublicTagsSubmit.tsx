@@ -4,7 +4,7 @@ import React from 'react';
 
 import type { TabItemRegular } from 'toolkit/components/AdaptiveTabs/types';
 import type { PublicTagType } from 'types/api/addressMetadata';
-import type { FormSubmitResult, FormSubmitResultItemGrouped, SubmitRequestBody } from 'ui/publicTags/submit/types';
+import type { FormSubmitResult, FormSubmitResultItem, FormSubmitResultItemGrouped, SubmitRequestBody } from 'ui/publicTags/submit/types';
 
 import appConfig from 'configs/app';
 import useApiQuery from 'lib/api/useApiQuery';
@@ -13,7 +13,7 @@ import RoutedTabs from 'toolkit/components/RoutedTabs/RoutedTabs';
 import PublicTagApplicationsList from 'ui/publicTags/list/PublicTagApplicationsList';
 import PublicTagsSubmitForm from 'ui/publicTags/submit/PublicTagsSubmitForm';
 import PublicTagsSubmitResult from 'ui/publicTags/submit/PublicTagsSubmitResult';
-import { getPublicTagFormKey, isUpdateMode } from 'ui/publicTags/submit/utils';
+import { getPublicTagFormKey, isUpdateMode, mergeSubmitResult } from 'ui/publicTags/submit/utils';
 import AccountPageDescription from 'ui/shared/AccountPageDescription';
 import PageTitle from 'ui/shared/Page/PageTitle';
 import useProfileQuery from 'ui/snippets/auth/useProfileQuery';
@@ -48,6 +48,10 @@ const UPDATE_TARGET_QUERY_PARAMS = [ 'submissionType', 'address', 'tagLabel', 't
 const PublicTagsSubmit = () => {
   const [ submitResult, setSubmitResult ] = React.useState<FormSubmitResult>();
   const [ retrySubmissions, setRetrySubmissions ] = React.useState<Array<SubmitRequestBody>>();
+  // While the user edits failed requests, this holds the rest: accepted ones, and failures to show again afterwards.
+  const [ otherResult, setOtherResult ] = React.useState<FormSubmitResult>();
+  // Set when the user leaves the form while its last request is still being answered.
+  const [ interruptedFormKey, setInterruptedFormKey ] = React.useState<string>();
 
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -56,17 +60,21 @@ const PublicTagsSubmit = () => {
   const updateMode = isUpdateMode(router.query);
   const formKey = getPublicTagFormKey(router.query);
   const pageTitle = updateMode ? 'Request a name tag update' : 'Request a public tag/label';
-  const previousFormKey = React.useRef(formKey);
+  const currentFormKey = React.useRef<string>(undefined);
 
-  React.useEffect(() => {
-    if (previousFormKey.current === formKey) {
-      return;
-    }
-
-    previousFormKey.current = formKey;
+  const resetForm = React.useCallback(() => {
     setSubmitResult(undefined);
     setRetrySubmissions(undefined);
-  }, [ formKey ]);
+    setOtherResult(undefined);
+  }, []);
+
+  React.useEffect(() => {
+    currentFormKey.current = formKey;
+    return () => {
+      currentFormKey.current = undefined;
+      resetForm();
+    };
+  }, [ formKey, resetForm ]);
 
   const configQuery = useApiQuery('metadata:public_tag_types', {
     queryOptions: {
@@ -75,18 +83,24 @@ const PublicTagsSubmit = () => {
   });
 
   const handleFormSubmitResult = React.useCallback(async(result: FormSubmitResult) => {
-    const failedUpdate = result.find((item) =>
-      item.status === 'error' && item.payload.submissionType === 'update',
-    );
-    setRetrySubmissions(failedUpdate ? [ failedUpdate.payload ] : undefined);
-    setSubmitResult(result);
+    // The user may have left this form, or the page, while the last request was being answered.
+    const isCurrentForm = () => currentFormKey.current === formKey;
+    const mergedResult = mergeSubmitResult(otherResult ?? [], result);
 
-    if (result.every((r) => r.status === 'ok')) {
+    setInterruptedFormKey((key) => key === formKey ? undefined : key);
+    if (isCurrentForm()) {
+      setSubmitResult(mergedResult);
+    }
+
+    if (result.some(({ status }) => status !== 'error')) {
       try {
         await queryClient.invalidateQueries({
           predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
         });
       } catch { /* non-fatal — list query refetches on tab mount anyway */ }
+    }
+
+    if (isCurrentForm() && mergedResult.every(({ status }) => status === 'ok')) {
       // Keep the receipt if the redirect fails so the user doesn't resubmit accepted requests.
       const navigated = await router.push(
         { pathname: '/public-tags/submit', query: { tab: 'my-requests' } },
@@ -94,68 +108,89 @@ const PublicTagsSubmit = () => {
         { shallow: true },
       ).catch(() => false);
       if (navigated) {
-        setSubmitResult(undefined);
+        resetForm();
       }
     }
-  }, [ queryClient, router ]);
+  }, [ formKey, otherResult, queryClient, resetForm, router ]);
+
+  const handleFormInterrupt = React.useCallback(() => {
+    setInterruptedFormKey(formKey);
+  }, [ formKey ]);
 
   const handleTabsValueChange = React.useCallback(({ value }: { value: string }) => {
-    if (value === 'submit-tag') {
-      setSubmitResult(undefined);
+    // Failed requests stay until the user edits them or starts a new tag.
+    if (value === 'submit-tag' && submitResult?.every(({ status }) => status === 'ok')) {
+      resetForm();
     }
-  }, []);
-
-  const handleAddNewTagClick = React.useCallback(() => {
-    setRetrySubmissions(undefined);
-    handleTabsValueChange({ value: 'submit-tag' });
-  }, [ handleTabsValueChange ]);
+  }, [ resetForm, submitResult ]);
 
   const handleEditFailedSubmission = React.useCallback((group?: FormSubmitResultItemGrouped) => {
-    const failures = submitResult?.filter((item) => item.status === 'error' &&
-      (!group || (item.error === group.error && group.addresses.includes(item.payload.address))),
-    );
-    setRetrySubmissions(failures?.map(({ payload }) => payload));
+    const isSelected = (item: FormSubmitResultItem) => group ?
+      item.status === group.status && item.status !== 'ok' && item.error === group.error && group.addresses.includes(item.payload.address) :
+      item.status === 'error';
+
+    setRetrySubmissions(submitResult?.filter(isSelected).map(({ payload }) => payload));
+    setOtherResult([
+      ...(otherResult ?? []).filter(({ status }) => status === 'ok'),
+      ...(submitResult ?? []).filter((item) => !isSelected(item)),
+    ]);
     setSubmitResult(undefined);
-  }, [ submitResult ]);
+  }, [ otherResult, submitResult ]);
 
   const tagTypes = configQuery.data?.tagTypes ?? DEFAULT_TAG_TYPES;
+
+  const submitTabContent = React.useMemo(() => {
+    if (interruptedFormKey === formKey) {
+      return <ContentLoader/>;
+    }
+
+    if (submitResult) {
+      return (
+        <PublicTagsSubmitResult
+          data={ submitResult }
+          onAddNewTagClick={ resetForm }
+          onEditClick={ handleEditFailedSubmission }
+        />
+      );
+    }
+
+    return (
+      <PublicTagsSubmitForm
+        key={ formKey }
+        config={{ tagTypes }}
+        onSubmitResult={ handleFormSubmitResult }
+        onInterrupt={ handleFormInterrupt }
+        retrySubmissions={ retrySubmissions }
+        otherResult={ otherResult }
+        userInfo={ profileQuery.data }
+      />
+    );
+  }, [
+    formKey,
+    handleEditFailedSubmission,
+    handleFormInterrupt,
+    handleFormSubmitResult,
+    interruptedFormKey,
+    otherResult,
+    profileQuery.data,
+    resetForm,
+    retrySubmissions,
+    submitResult,
+    tagTypes,
+  ]);
 
   const tabs: Array<TabItemRegular> = React.useMemo(() => [
     {
       id: 'submit-tag',
       title: updateMode ? 'Update name tag' : 'Submit new tag',
-      component: submitResult ? (
-        <PublicTagsSubmitResult
-          data={ submitResult }
-          onAddNewTagClick={ handleAddNewTagClick }
-          onEditClick={ handleEditFailedSubmission }
-        />
-      ) : (
-        <PublicTagsSubmitForm
-          key={ formKey }
-          config={{ tagTypes }}
-          onSubmitResult={ handleFormSubmitResult }
-          retrySubmissions={ retrySubmissions }
-          userInfo={ profileQuery.data }
-        />
-      ),
+      component: submitTabContent,
     },
     {
       id: 'my-requests',
       title: 'My requests',
       component: <PublicTagApplicationsList/>,
     },
-  ], [
-    submitResult,
-    handleAddNewTagClick,
-    handleEditFailedSubmission,
-    tagTypes,
-    handleFormSubmitResult,
-    formKey,
-    profileQuery.data,
-    retrySubmissions,
-    updateMode,
-  ]);
+  ], [ submitTabContent, updateMode ]);
 
   if (router.isReady === false || profileQuery.isLoading || (appConfig.features.addressMetadata.isEnabled && configQuery.isPending)) {
     return (

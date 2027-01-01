@@ -88,6 +88,8 @@ const EntityTag = ({ data, addressHash, isLoading, noLink, renderMode = 'categor
         cursor={ hasLink ? 'pointer' : 'default' }
         maxW={ canRequestUpdate ? '100%' : maxW }
         minW={ canRequestUpdate ? 0 : undefined }
+        // Tag rows clip anything drawn outside them.
+        _focusVisible={{ outlineOffset: '-2px' }}
         { ...rest }
       >
         <Tag

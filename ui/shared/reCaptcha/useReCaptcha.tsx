@@ -4,7 +4,8 @@ import type ReCAPTCHA from 'react-google-recaptcha';
 import getErrorCauseStatusCode from 'lib/errors/getErrorCauseStatusCode';
 import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
 
-const CHALLENGE_SELECTOR = 'div:has(div):has(iframe[title="recaptcha challenge expires in two minutes"])';
+// Google translates the iframe title, so match the address of the challenge page instead.
+const CHALLENGE_SELECTOR = 'div:has(div):has(iframe[src*="/recaptcha/"][src*="/bframe"])';
 
 export default function useReCaptcha({ trackReplacements = false } = {}) {
   const ref = React.useRef<ReCAPTCHA>(null);
@@ -56,6 +57,13 @@ export default function useReCaptcha({ trackReplacements = false } = {}) {
       container?.removeEventListener('click', handleContainerClick);
     };
   }, [ isOpen, handleContainerClick, trackReplacements ]);
+
+  React.useEffect(() => {
+    if (trackReplacements) {
+      // A batch must not wait for a challenge that disappeared with its widget.
+      return () => rejectCb.current?.(new Error('ReCaptcha was removed'));
+    }
+  }, [ trackReplacements ]);
 
   const fetchProtectedResource: <T>(fetcher: (token?: string) => Promise<T>, token?: string) => Promise<T> = React.useCallback(async(fetcher, token) => {
     try {

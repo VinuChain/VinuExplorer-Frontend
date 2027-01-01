@@ -9,9 +9,12 @@ import { act, cleanup, fireEvent, renderHook } from 'vitest/lib';
 import useReCaptcha from './useReCaptcha';
 
 // Google adds one of these to the page for every widget, and leaves the old ones behind.
-const addChallenge = () => {
+const addChallenge = (title = 'recaptcha challenge expires in two minutes') => {
   const container = document.createElement('div');
-  container.innerHTML = '<div class="backdrop"></div><div><iframe title="recaptcha challenge expires in two minutes"></iframe></div>';
+  container.innerHTML = '<div class="backdrop"></div><div><iframe></iframe></div>';
+  const iframe = container.querySelector('iframe') as HTMLIFrameElement;
+  iframe.title = title;
+  iframe.setAttribute('src', 'https://www.google.com/recaptcha/api2/bframe?hl=de&v=1&k=key');
   document.body.append(container);
   return container.querySelector('.backdrop') as HTMLElement;
 };
@@ -43,6 +46,21 @@ describe('useReCaptcha', () => {
     });
     expect(onClose).not.toHaveBeenCalled();
 
+    await act(async() => {
+      fireEvent.click(backdrop);
+    });
+    expect(onClose).toHaveBeenCalledWith(new Error('ReCaptcha is not solved'));
+  });
+
+  it.each([ false, true ])('notices a closed challenge in any language (batch: %s)', async(trackReplacements) => {
+    const backdrop = addChallenge('reCAPTCHA-Aufgabe läuft in zwei Minuten ab');
+    const { result } = renderHook(() => useReCaptcha({ trackReplacements }));
+    const { ref, executeAsync } = result.current;
+    setWidget(ref, () => new Promise(() => {}));
+    const onClose = vi.fn();
+    await act(async() => {
+      executeAsync().catch(onClose);
+    });
     await act(async() => {
       fireEvent.click(backdrop);
     });
@@ -97,7 +115,8 @@ describe('useReCaptcha', () => {
     second.expectDetached();
 
     const last = await start();
-    unmount();
+    await act(async() => unmount());
     last.expectDetached();
+    expect(last.onClose).toHaveBeenCalledWith(new Error('ReCaptcha was removed'));
   });
 });

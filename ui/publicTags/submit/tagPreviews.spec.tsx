@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from 'vitest/lib';
 
 import PublicTagsSubmitFieldTag from './fields/PublicTagsSubmitFieldTag';
-import { address1, baseFields } from './mocks';
+import { address1, address2, baseFields } from './mocks';
 import PublicTagsSubmitResultSuccess from './result/PublicTagsSubmitResultSuccess';
 import PublicTagsSubmitResultWithErrors from './result/PublicTagsSubmitResultWithErrors';
 
@@ -29,7 +29,7 @@ vi.mock('toolkit/components/forms/fields/FormFieldColor', () => ({ [String('Form
 vi.mock('toolkit/components/forms/fields/FormFieldText', () => ({ [String('FormFieldText')]: () => null }));
 vi.mock('toolkit/components/forms/fields/FormFieldUrl', () => ({ [String('FormFieldUrl')]: () => null }));
 vi.mock('ui/publicTags/list/PublicTagApplicationPreview', () => ({ 'default': () => null }));
-vi.mock('ui/shared/entities/address/AddressEntity', () => ({ 'default': () => null }));
+vi.mock('ui/shared/entities/address/AddressEntity', () => ({ 'default': ({ address }: { address: { hash: string } }) => <i>{ address.hash }</i> }));
 vi.mock('ui/shared/EntityTags/EntityTagIcon', () => ({ 'default': () => null }));
 vi.mock('ui/shared/EntityTags/EntityTagTooltip', () => ({ 'default': Block }));
 vi.mock('ui/shared/EntityTags/FittedTagName', () => ({ 'default': ({ text }: { text: string }) => <b>{ text }</b> }));
@@ -39,7 +39,7 @@ vi.mock('./fields/PublicTagsSubmitFieldTagType', () => ({ 'default': () => null 
 
 // this type has a category label, "Exchange", which lists show instead of the name
 const TAG = { name: 'My exchange', tagType: 'exchange' as const, meta: {} };
-const RESULT = { ...baseFields, items: [ { addresses: [ address1 ], tags: [ TAG ], error: null } ] };
+const RESULT = { ...baseFields, items: [ { status: 'ok' as const, addresses: [ address1 ], tags: [ TAG ], error: null } ] };
 
 describe('the preview of a submitted tag shows its name, not its category', () => {
   afterEach(cleanup);
@@ -57,8 +57,17 @@ describe('the preview of a submitted tag shows its name, not its category', () =
     expect(screen.queryByText('My exchange')).not.toBeNull();
   });
 
+  it('next to the addresses it was sent for', () => {
+    const items = [
+      RESULT.items[0],
+      { ...RESULT.items[0], addresses: [ address2 ], tags: [ { ...TAG, name: 'Other' }, { ...TAG, name: 'Other', tagType: 'project' as const } ] },
+    ];
+    const { container } = render(<PublicTagsSubmitResultSuccess data={{ ...RESULT, items }}/>);
+    expect(Array.from(container.querySelectorAll('i, b'), (node) => node.textContent)).toEqual([ address1, 'My exchange', address2, 'Other', 'Other' ]);
+  });
+
   it('when something was not sent', () => {
-    render(<PublicTagsSubmitResultWithErrors data={{ ...RESULT, items: [ { ...RESULT.items[0], error: 'Some error' } ] }}/>);
+    render(<PublicTagsSubmitResultWithErrors data={{ ...RESULT, items: [ { ...RESULT.items[0], status: 'error', error: 'Some error' } ] }}/>);
     expect(screen.queryByText('My exchange')).not.toBeNull();
   });
 });

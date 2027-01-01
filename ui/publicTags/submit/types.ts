@@ -18,7 +18,8 @@ export interface FormFields {
   // Discord", "https://etherscan.io/address/..."). Empty when not
   // provided.
   addressSource: string | undefined;
-  addresses: Array<{ hash: string; retryTagIds?: Array<number> }>;
+  // `retry` lists the tags that failed for the original address. It no longer applies if the address is changed.
+  addresses: Array<{ hash: string; retry?: { hash: string; tagIds: Array<number> } }>;
   tags: Array<FormFieldTag>;
   description: string | undefined;
 }
@@ -62,7 +63,8 @@ export interface SubmitRequestBody {
 
 export type FormSubmitResultItem =
   { status: 'ok'; payload: SubmitRequestBody; submission: PublicTagApplicationRow } |
-  { status: 'error'; payload: SubmitRequestBody; error: string };
+  // 'error' means the request was not saved. 'unknown' means it was sent, but no clear answer came back.
+  { status: 'error' | 'unknown'; payload: SubmitRequestBody; error: string };
 
 export type FormSubmitResult = Array<FormSubmitResultItem>;
 
@@ -76,6 +78,7 @@ export interface FormSubmitResultGrouped {
 }
 
 export interface FormSubmitResultItemGrouped {
+  status: FormSubmitResultItem['status'];
   error: string | null;
   addresses: Array<string>;
   tags: Array<Pick<SubmitRequestBody, 'name' | 'tagType' | 'meta'>>;

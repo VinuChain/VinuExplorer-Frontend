@@ -8,13 +8,16 @@ import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 import appConfig from 'configs/app';
 import useApiFetch from 'lib/api/useApiFetch';
 import getErrorMessage from 'lib/errors/getErrorMessage';
-import getErrorObjPayload from 'lib/errors/getErrorObjPayload';
+import { Alert } from 'toolkit/chakra/alert';
 import { Button } from 'toolkit/chakra/button';
 import { DialogBody, DialogCloseTrigger, DialogContent, DialogFooter, DialogHeader, DialogRoot } from 'toolkit/chakra/dialog';
 import { FormFieldText } from 'toolkit/components/forms/fields/FormFieldText';
+import getServerMessage from 'ui/publicTags/getServerMessage';
 
 interface Props {
   item: PublicTagApplicationRow;
+  // The request is no longer waiting for review, so the server would reject changes.
+  isLocked: boolean;
   open: boolean;
   onOpenChange: ({ open }: { open: boolean }) => void;
 }
@@ -24,7 +27,7 @@ interface EditFormFields {
   description: string;
 }
 
-const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
+const PublicTagApplicationEditModal = ({ item, isLocked, open, onOpenChange }: Props) => {
   const apiFetch = useApiFetch();
   const queryClient = useQueryClient();
   const [ error, setError ] = useState<string | null>(null);
@@ -41,6 +44,14 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
   }, [ onOpenChange ]);
 
   const onSubmit = useCallback(async(data: EditFormFields) => {
+    if (isLocked) {
+      return;
+    }
+
+    const refreshList = () => queryClient.invalidateQueries({
+      predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
+    });
+
     setError(null);
     try {
       await apiFetch('admin:public_tag_application_update', {
@@ -56,14 +67,14 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
           } as unknown as Record<string, unknown>,
         },
       });
-      await queryClient.invalidateQueries({
-        predicate: (q) => Array.isArray(q.queryKey) && q.queryKey[0] === 'admin:public_tag_applications_list',
-      });
+      await refreshList();
       onOpenChange({ open: false });
     } catch (err: unknown) {
-      setError(getErrorObjPayload<{ message?: string }>(err)?.message || getErrorMessage(err) || 'Failed to update tag request.');
+      setError(getServerMessage(err) ?? getErrorMessage(err) ?? 'Failed to update tag request.');
+      // The save may have failed because the status changed.
+      refreshList().catch(() => {});
     }
-  }, [ apiFetch, item.id, item.tag_type, onOpenChange, queryClient ]);
+  }, [ apiFetch, isLocked, item.id, item.tag_type, onOpenChange, queryClient ]);
 
   return (
     <DialogRoot open={ open } onOpenChange={ onOpenChange } size={{ lgDown: 'full', lg: 'md' }}>
@@ -73,6 +84,11 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
         <FormProvider { ...formApi }>
           <form onSubmit={ formApi.handleSubmit(onSubmit) }>
             <DialogBody>
+              { isLocked && (
+                <Alert status="warning" mb={ 3 }>
+                  This request is no longer waiting for review, so it cannot be edited.
+                </Alert>
+              ) }
               { error && (
                 <Box role="alert" aria-live="assertive" color="red.500" mb={ 2 }>
                   { error }
@@ -94,6 +110,7 @@ const PublicTagApplicationEditModal = ({ item, open, onOpenChange }: Props) => {
               <Button type="button" variant="outline" onClick={ handleClose }>Cancel</Button>
               <Button
                 type="submit"
+                disabled={ isLocked }
                 loading={ formApi.formState.isSubmitting }
                 loadingText="Saving"
               >

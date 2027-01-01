@@ -49,14 +49,14 @@ const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
                 <GridItem minW={ 0 } px={{ base: 4, lg: 6 }} pb={{ base: 2, lg: 4 }} pt={{ base: 0, lg: 4 }}>
                   <Box fontSize="sm" color="text.secondary" fontWeight={ 500 }>Tag</Box>
                   <Flex rowGap={ 2 } columnGap={ 2 } mt={ 2 } justifyContent="flex-start" flexWrap="wrap">
-                    { item.tags.map((tag) => data.submissionType === 'update' ? (
+                    { item.tags.map((tag, tagIndex) => data.submissionType === 'update' ? (
                       <PublicTagApplicationPreview
-                        key={ tag.name }
+                        key={ tagIndex }
                         item={{ tag_name: tag.name, meta: tag.meta, submission_type: 'update' }}
                       />
                     ) : (
                       <EntityTag
-                        key={ tag.name }
+                        key={ tagIndex }
                         maxW={{ base: '100%', lg: '300px' }}
                         data={{ ...tag, tagType: tag.tagType ?? 'name', slug: '', ordinal: 0 }}
                         noLink
@@ -79,7 +79,7 @@ const PublicTagsSubmitResultWithErrors = ({ data, onEditClick }: Props) => {
                 alignSelf={{ lg: 'center' }}
                 onClick={ handleStartOverClick(item) }
               >
-                Start  over
+                { item.status === 'unknown' ? 'Send again' : 'Start over' }
               </Button>
             ) }
             { !item.error && !isMobile && <Box w="95px" ml={ 6 } flexShrink={ 0 }/> }

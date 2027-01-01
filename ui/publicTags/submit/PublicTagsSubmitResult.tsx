@@ -30,7 +30,8 @@ const PublicTagsSubmitResult = ({ data, onAddNewTagClick, onEditClick }: Props) 
     return null;
   }
 
-  const hasErrors = groupedData.items.some((item) => item.error !== null);
+  const hasErrors = groupedData.items.some(({ status }) => status !== 'ok');
+  const canEdit = groupedData.items.some(({ status }) => status === 'error');
   const companyWebsite = makePrettyLink(groupedData.companyWebsite);
 
   return (
@@ -71,7 +72,7 @@ const PublicTagsSubmitResult = ({ data, onAddNewTagClick, onEditClick }: Props) 
       ) }
 
       <Flex flexDir={{ base: 'column', lg: 'row' }} columnGap={ 6 } mt={ 8 } rowGap={ 3 }>
-        { hasErrors && (
+        { canEdit && (
           <Button variant="outline" w={{ base: '100%', lg: 'auto' }} onClick={ handleEditClick }>
             Edit
           </Button>

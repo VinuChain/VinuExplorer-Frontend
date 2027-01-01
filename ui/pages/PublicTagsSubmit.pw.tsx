@@ -107,3 +107,40 @@ test('does not resend successful pairs when different tags fail for each address
     [ address1, 'Corrected' ], [ address2, 'Second' ],
   ]);
 });
+
+test('does not send an accepted or unconfirmed tag again by accident', async({ render, mockApiResponse, page }) => {
+  await mockApiResponse('general:user_info', profile.base);
+  await mockApiResponse('metadata:public_tag_types', publicTagTypes);
+  const submissions: Array<string> = [];
+  await page.route(buildUrl('admin:public_tag_application', { chainId: config.chain.id }), (route) => {
+    submissions.push(route.request().postDataJSON().submission.name);
+    return submissions.length === 2 ? route.abort() : route.fulfill({ json: PUBLIC_TAG_APPLICATION_ROW });
+  });
+
+  const component = await render(<PublicTagsSubmit/>);
+  const tag = component.getByLabel('Tag (max 35 characters)*');
+  const add = component.getByRole('button', { name: 'Add item' });
+  const send = component.getByRole('button', { name: 'Send request' });
+  await component.getByText('This is my personal/project address').click();
+  await component.getByLabel(/Smart contract \/ Address/i).fill(address1);
+  await tag.fill('First');
+  await add.last().click();
+  await tag.nth(1).fill('Second');
+  await component.getByLabel(/connection/i).fill('Official list');
+  await send.click();
+
+  await expect(component.getByText(/could not confirm that this request was saved/)).toBeVisible();
+  await expect(component.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
+  await component.getByRole('button', { name: 'Send again' }).click();
+  await expect(tag).toHaveValue('Second');
+  await add.last().click();
+  await tag.nth(1).fill('first');
+  await send.click();
+  await expect(component.getByText(/The tag "first" was already sent/)).toBeVisible();
+  expect(submissions).toEqual([ 'First', 'Second' ]);
+
+  await tag.nth(1).fill('Third');
+  await send.click();
+  await expect(component.getByText(/Success!/)).toBeVisible();
+  expect(submissions).toEqual([ 'First', 'Second', 'Second', 'Third' ]);
+});

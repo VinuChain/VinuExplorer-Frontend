@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import React from 'react';
 
 import * as addressMetadataMock from 'mocks/metadata/address';
+import { expectFocusRing } from 'playwright/helpers/focusRing';
 import { test, expect } from 'playwright/lib';
 
 import EntityTag from './EntityTag';
@@ -31,21 +32,27 @@ test('signed-out name tag keeps keyboard focus visible inside the tag row +@dark
   );
 
   const nameLink = component.getByRole('link', { name: 'Unicorn Uproar', exact: true });
-  await nameLink.focus();
+  await page.keyboard.press('Tab');
+  await expect(nameLink).toBeFocused();
+  await expectFocusRing(nameLink, { type: 'link', inset: true });
   await page.keyboard.press('Tab');
   await expect(updateLink).toBeFocused();
-  await expect(updateLink).toHaveCSS('outline-style', 'solid');
-  const outline = await updateLink.evaluate((node) => {
-    const style = getComputedStyle(node);
-    return { width: parseFloat(style.outlineWidth), offset: parseFloat(style.outlineOffset) };
-  });
-  expect(outline.width).toBeGreaterThanOrEqual(2);
-  expect(outline.width + outline.offset).toBeLessThanOrEqual(0);
+  await expectFocusRing(updateLink, { type: 'link', inset: true });
 
   const hitArea = await updateLink.boundingBox();
   expect(hitArea?.width).toBeGreaterThanOrEqual(44);
   expect(hitArea?.height).toBeGreaterThanOrEqual(44);
   await expect(nameLink).toBeVisible();
+});
+
+test('the button for more tags keeps keyboard focus visible inside the tag row +@dark-mode', async({ render, page }) => {
+  const tags = [ 1, 2, 3, 4 ].map((index) => ({ ...addressMetadataMock.genericTag, slug: `tag-${ index }` }));
+  const component = await render(<Box w="380px"><EntityTags tags={ tags }/></Box>);
+  const more = component.getByRole('button', { name: /^\+\d/ });
+  await page.keyboard.press('Shift');
+  await more.focus();
+  await expect(more).toBeFocused();
+  await expectFocusRing(more, { inset: true });
 });
 
 test.describe('touch target +@mobile -@default', () => {

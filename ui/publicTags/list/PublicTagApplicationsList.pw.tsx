@@ -3,6 +3,8 @@ import React from 'react';
 import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
 import * as appConfig from 'configs/app';
+import buildUrl from 'lib/api/buildUrl';
+import { expectFocusRing } from 'playwright/helpers/focusRing';
 import { test, expect } from 'playwright/lib';
 import { PUBLIC_TAG_APPLICATION_ROW } from 'stubs/publicTagSubmissions';
 import { generateListStub } from 'stubs/utils';
@@ -69,9 +71,42 @@ test('update and processing requests cannot be edited +@dark-mode', async({ rend
   await expect(processingBadge).not.toBeFocused();
   await page.keyboard.press('Tab');
   await expect(processingBadge).toBeFocused();
-  await expect(processingBadge).toHaveCSS('outline-style', 'solid');
-  await expect(processingBadge).toHaveCSS('outline-width', '2px');
-  await expect(processingBadge).toHaveCSS('outline-color', /^rgb\(/);
+  await expectFocusRing(processingBadge, { inset: true });
+});
+
+test('status explanations keep keyboard focus visible in the list +@mobile +@dark-mode', async({ render, mockApiResponse, page }) => {
+  const items: Array<PublicTagApplicationRow> = [
+    { ...PUBLIC_TAG_APPLICATION_ROW, id: 1, status: 'processing' },
+    { ...PUBLIC_TAG_APPLICATION_ROW, id: 2, status: 'rejected', reject_reason: 'Duplicate' },
+  ];
+  await mockApiResponse('admin:public_tag_applications_list', { items, next_page_params: null }, pathParams);
+  const component = await render(<PublicTagApplicationsList/>);
+
+  for (const label of [ 'Applying: approved changes are being applied', 'Rejected: Duplicate' ]) {
+    const badge = component.locator(`[aria-label="${ label }"]:visible`);
+    await expect(badge).toBeVisible();
+    await page.keyboard.press('Shift');
+    await badge.focus();
+    await expect(badge).toBeFocused();
+    await expectFocusRing(badge, { inset: true });
+  }
+});
+
+test('does not show placeholder values as requests while the list loads +@mobile', async({ render, page }) => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route(buildUrl('admin:public_tag_applications_list', { chainId }), async(route) => {
+    await promise;
+    await route.fulfill({ json: { items: [ { ...PUBLIC_TAG_APPLICATION_ROW, tag_name: 'Real tag' } ], next_page_params: null } });
+  });
+  const component = await render(<PublicTagApplicationsList/>);
+  const placeholder = component.getByText(PUBLIC_TAG_APPLICATION_ROW.tag_name, { exact: true });
+  await expect(placeholder).not.toHaveCount(0);
+  await expect(placeholder.filter({ visible: true })).toHaveCount(0);
+  await expect(component.getByText('Pending review').filter({ visible: true })).toHaveCount(0);
+
+  resolve();
+  await expect(component.getByText('Real tag').filter({ visible: true })).toHaveCount(1);
+  await expect(component.getByText('Pending review').filter({ visible: true })).toHaveCount(1);
 });
 
 test('partial update preview lists only requested visual changes', async({ render, mockApiResponse }) => {

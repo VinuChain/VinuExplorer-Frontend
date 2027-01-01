@@ -15,17 +15,27 @@ import type { Route } from 'nextjs-routes';
 
 import getQueryParamString from 'lib/router/getQueryParamString';
 
+type TagPair = Pick<SubmitRequestBody, 'address' | 'name'>;
+
+function isSamePair(a: TagPair, b: TagPair): boolean {
+  return a.address.toLowerCase() === b.address.toLowerCase() &&
+    a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+}
+
+// In a retry, an original tag is only sent to the addresses it failed for.
+function isPairRequested(address: FormFields['addresses'][number], tag: FormFieldTag): boolean {
+  const isOriginalAddress = address.retry?.hash.toLowerCase() === address.hash.toLowerCase();
+  return !isOriginalAddress || tag.retryId === undefined || Boolean(address.retry?.tagIds.includes(tag.retryId));
+}
+
 export function convertFormDataToRequestsBody(data: FormFields): Array<SubmitRequestBody> {
   const result: Array<SubmitRequestBody> = [];
-  const includedTags = new Set<FormFieldTag>();
 
   for (const address of data.addresses) {
-    const previousCount = result.length;
     for (const tag of data.tags) {
-      if (address.retryTagIds && tag.retryId !== undefined && !address.retryTagIds.includes(tag.retryId)) {
+      if (!isPairRequested(address, tag)) {
         continue;
       }
-      includedTags.add(tag);
       result.push({
         requesterName: data.requesterName,
         requesterEmail: data.requesterEmail,
@@ -46,12 +56,47 @@ export function convertFormDataToRequestsBody(data: FormFields): Array<SubmitReq
         }, Boolean),
       });
     }
-    if (result.length === previousCount) {
-      return [];
-    }
   }
 
-  return includedTags.size === data.tags.length ? result : [];
+  return result;
+}
+
+// Explains why a batch must not be sent. `otherResult` holds the requests from earlier rounds that are not in the form.
+export function getRequestsProblem(
+  { addresses, tags }: Pick<FormFields, 'addresses' | 'tags'>,
+  requests: Array<SubmitRequestBody>,
+  otherResult: FormSubmitResult = [],
+): string | undefined {
+  const unmatchedAddress = addresses.find((address) => !tags.some((tag) => isPairRequested(address, tag)));
+  if (unmatchedAddress) {
+    return `The tags that failed for ${ unmatchedAddress.hash } were removed. Remove this address too, or add a new tag.`;
+  }
+
+  const unmatchedTag = tags.find((tag) => !addresses.some((address) => isPairRequested(address, tag)));
+  if (unmatchedTag) {
+    return `The addresses that failed for the tag "${ unmatchedTag.name }" were removed. Remove this tag too, or add a new address.`;
+  }
+
+  for (const [ index, request ] of requests.entries()) {
+    const { address, name } = request;
+    if (requests.slice(0, index).some((item) => isSamePair(item, request))) {
+      return `The tag "${ name }" is listed more than once for ${ address }. Remove the duplicate.`;
+    }
+
+    const earlier = otherResult.find(({ status, payload }) => status !== 'error' && isSamePair(payload, request));
+    if (earlier) {
+      return `The tag "${ name }" ${ earlier.status === 'ok' ? 'was already sent' : 'may already have been sent' } for ${ address }. ` +
+        'Rename or remove the tag, or remove the address.';
+    }
+  }
+}
+
+// Failures that the user left out of this round stay in the result until they are retried.
+export function mergeSubmitResult(otherResult: FormSubmitResult, result: FormSubmitResult): FormSubmitResult {
+  const unresolved = otherResult.filter(({ status, payload }) =>
+    status !== 'ok' && !result.some((item) => isSamePair(item.payload, payload)),
+  );
+  return [ ...unresolved, ...result ];
 }
 
 export function convertUpdateFormDataToRequestBody(data: FormFields, target: PublicTagUpdateTarget): SubmitRequestBody {
@@ -95,16 +140,19 @@ export function groupSubmitResult(data: FormSubmitResult | undefined): FormSubmi
 
   const _items: Array<FormSubmitResultItemGrouped> = [];
 
-  // group by error and address
+  // group by status, error and address
   for (const item of data) {
-    const itemError = item.status === 'error' ? item.error : null;
-    const existingItem = _items.find(({ error, addresses }) => error === itemError && addresses.length === 1 && addresses[0] === item.payload.address);
+    const itemError = item.status === 'ok' ? null : item.error;
+    const existingItem = _items.find(({ status, error, addresses }) =>
+      status === item.status && error === itemError && addresses[0] === item.payload.address,
+    );
     if (existingItem) {
       existingItem.tags.push({ name: item.payload.name, tagType: item.payload.tagType, meta: item.payload.meta });
       continue;
     }
 
     _items.push({
+      status: item.status,
       error: itemError,
       addresses: [ item.payload.address ],
       tags: [ { name: item.payload.name, tagType: item.payload.tagType, meta: item.payload.meta } ],
@@ -113,9 +161,11 @@ export function groupSubmitResult(data: FormSubmitResult | undefined): FormSubmi
 
   const items: Array<FormSubmitResultItemGrouped> = [];
 
-  // merge items with the same error and tags
+  // merge items with the same status, error and tags
   for (const item of _items) {
-    const existingItem = items.find(({ error, tags }) => error === item.error && isEqual(tags, item.tags));
+    const existingItem = items.find(({ status, error, tags }) =>
+      status === item.status && error === item.error && isEqual(tags, item.tags),
+    );
     if (existingItem) {
       existingItem.addresses.push(...item.addresses);
       continue;
@@ -124,12 +174,15 @@ export function groupSubmitResult(data: FormSubmitResult | undefined): FormSubmi
     items.push(item);
   }
 
+  // Requests left over from an earlier round come first, so the last one has the details the user entered most recently.
+  const { payload } = data[data.length - 1];
+
   return {
-    requesterName: data[0].payload.requesterName,
-    requesterEmail: data[0].payload.requesterEmail,
-    companyName: data[0].payload.companyName,
-    companyWebsite: data[0].payload.companyWebsite,
-    submissionType: data[0].payload.submissionType,
+    requesterName: payload.requesterName,
+    requesterEmail: payload.requesterEmail,
+    companyName: payload.companyName,
+    companyWebsite: payload.companyWebsite,
+    submissionType: payload.submissionType,
     items: items.sort((a, b) => {
       if (a.error && !b.error) {
         return 1;
@@ -144,7 +197,13 @@ export function groupSubmitResult(data: FormSubmitResult | undefined): FormSubmi
 
 // A retry is not always a full address × tag batch. Keep the failed pairs attached to the editable rows.
 function getCreateRetryValues(failed: Array<SubmitRequestBody>) {
-  const [ first ] = failed;
+  const latest = failed[failed.length - 1];
+  // Moderators rely on these answers, so ask again if the failed requests gave different ones.
+  const isSameStatement = failed.every(({ description, meta }) =>
+    description === latest.description &&
+    meta.ownerStatement === latest.meta.ownerStatement &&
+    meta.addressSource === latest.meta.addressSource,
+  );
   const tags: Array<FormFieldTag> = [];
   const addresses = new Map<string, Array<number>>();
   for (const payload of failed) {
@@ -159,14 +218,14 @@ function getCreateRetryValues(failed: Array<SubmitRequestBody>) {
   }
 
   return {
-    requesterName: first.requesterName,
-    requesterEmail: first.requesterEmail,
-    companyName: first.companyName,
-    companyWebsite: first.companyWebsite,
-    description: first.description,
-    ownership: first.meta.ownerStatement,
-    addressSource: first.meta.addressSource,
-    addresses: Array.from(addresses, ([ hash, retryTagIds ]) => ({ hash, retryTagIds })),
+    requesterName: latest.requesterName,
+    requesterEmail: latest.requesterEmail,
+    companyName: latest.companyName,
+    companyWebsite: latest.companyWebsite,
+    description: isSameStatement ? latest.description : undefined,
+    ownership: isSameStatement ? latest.meta.ownerStatement : undefined,
+    addressSource: isSameStatement ? latest.meta.addressSource : undefined,
+    addresses: Array.from(addresses, ([ hash, tagIds ]) => ({ hash, retry: { hash, tagIds } })),
     tags: tags.map((tag, retryId) => ({ ...tag, retryId })),
   };
 }

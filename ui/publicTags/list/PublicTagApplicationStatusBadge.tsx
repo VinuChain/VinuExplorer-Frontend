@@ -31,6 +31,8 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
           role="note"
           aria-label={ `Rejected: ${ reason }` }
           display="inline-block"
+          // The mobile list clips anything drawn outside its cells.
+          _focusVisible={{ outlineOffset: '-2px' }}
         >
           { badge }
         </Box>
@@ -47,6 +49,8 @@ const PublicTagApplicationStatusBadge = ({ status, reason }: Props) => {
           role="note"
           aria-label="Applying: approved changes are being applied"
           display="inline-block"
+          // The mobile list clips anything drawn outside its cells.
+          _focusVisible={{ outlineOffset: '-2px' }}
         >
           { badge }
         </Box>

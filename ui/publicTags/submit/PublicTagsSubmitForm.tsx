@@ -11,8 +11,7 @@ import type { PublicTagApplicationRow } from 'types/api/publicTagSubmissions';
 
 import appConfig from 'configs/app';
 import useApiFetch from 'lib/api/useApiFetch';
-import getErrorObj from 'lib/errors/getErrorObj';
-import getErrorObjPayload from 'lib/errors/getErrorObjPayload';
+import getErrorObjStatusCode from 'lib/errors/getErrorObjStatusCode';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import { Alert } from 'toolkit/chakra/alert';
 import { Button } from 'toolkit/chakra/button';
@@ -22,6 +21,7 @@ import { FormFieldRadio } from 'toolkit/components/forms/fields/FormFieldRadio';
 import { FormFieldText } from 'toolkit/components/forms/fields/FormFieldText';
 import { FormFieldUrl } from 'toolkit/components/forms/fields/FormFieldUrl';
 import { Hint } from 'toolkit/components/Hint/Hint';
+import getServerMessage from 'ui/publicTags/getServerMessage';
 import ReCaptcha from 'ui/shared/reCaptcha/ReCaptcha';
 import useReCaptcha from 'ui/shared/reCaptcha/useReCaptcha';
 
@@ -32,6 +32,7 @@ import {
   convertFormDataToRequestsBody,
   convertUpdateFormDataToRequestBody,
   getFormDefaultValues,
+  getRequestsProblem,
   getUpdateTarget,
   isUpdateMode,
 } from './utils';
@@ -40,10 +41,14 @@ interface Props {
   config?: PublicTagTypesResponse | undefined;
   userInfo?: UserInfo | undefined;
   retrySubmissions?: Array<SubmitRequestBody>;
+  // Requests from earlier rounds that are not in this form.
+  otherResult?: FormSubmitResult;
   onSubmitResult: (result: FormSubmitResult) => void;
+  // Called if the form is removed while it is sending. onSubmitResult still follows.
+  onInterrupt?: () => void;
 }
 
-const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResult }: Props) => {
+const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, otherResult, onSubmitResult, onInterrupt }: Props) => {
   const isMobile = useIsMobile();
   const router = useRouter();
   const apiFetch = useApiFetch();
@@ -58,6 +63,18 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
     mode: 'onBlur',
     defaultValues: getFormDefaultValues(router.query, userInfo, retrySubmissions),
   });
+
+  const isSendingRef = React.useRef(false);
+  const isRemovedRef = React.useRef(false);
+  React.useEffect(() => {
+    isRemovedRef.current = false;
+    return () => {
+      isRemovedRef.current = true;
+      if (isSendingRef.current) {
+        onInterrupt?.();
+      }
+    };
+  }, [ onInterrupt ]);
 
   const ownership = formApi.watch('ownership');
   const showAddressSource = ownership === 'not_owner';
@@ -99,8 +116,9 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
       [ convertUpdateFormDataToRequestBody(data, updateTarget) ] :
       convertFormDataToRequestsBody(data);
 
-    if (!requestsBody.length) {
-      formApi.setError('root', { type: 'validate', message: 'Remove unmatched addresses or tags, or add the missing entries before sending.' });
+    const problem = updateTarget ? undefined : getRequestsProblem(data, requestsBody, otherResult);
+    if (problem) {
+      formApi.setError('root', { type: 'validate', message: problem });
       return;
     }
 
@@ -113,12 +131,14 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
     }
 
     const result: FormSubmitResult = [];
+    isSendingRef.current = true;
 
     for (const body of requestsBody) {
       const token = await recaptcha.executeAsync().catch(() => null);
 
-      if (!token) {
-        if (result.length === 0) {
+      if (!token || isRemovedRef.current) {
+        if (result.length === 0 && !isRemovedRef.current) {
+          isSendingRef.current = false;
           formApi.setError('root', { type: 'captcha', message: 'Solve the captcha to send your request.' });
           return;
         }
@@ -128,7 +148,9 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
         result.push(...unsent.map((payload) => ({
           status: 'error' as const,
           payload,
-          error: 'The captcha was not solved, so this request was not sent.',
+          error: isRemovedRef.current ?
+            'You left the form before this request was sent.' :
+            'The captcha was not solved, so this request was not sent.',
         })));
         break;
       }
@@ -147,18 +169,25 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
           return { status: 'ok' as const, payload: body, submission };
         })
         .catch((error: unknown) => {
-          const errorObj = getErrorObj(error);
-          const messageFromPayload = getErrorObjPayload<{ message?: string }>(errorObj)?.message;
-          const messageFromError = errorObj && 'message' in errorObj && typeof errorObj.message === 'string' ? errorObj.message : undefined;
-          const message = messageFromPayload || messageFromError || 'Something went wrong.';
-          return { status: 'error' as const, payload: body, error: message };
+          const statusCode = getErrorObjStatusCode(error);
+          if (statusCode !== undefined && statusCode >= 400 && statusCode < 500) {
+            return { status: 'error' as const, payload: body, error: getServerMessage(error) ?? 'Something went wrong.' };
+          }
+
+          // A lost connection, a server failure or an unreadable answer doesn't tell whether the request was saved.
+          return {
+            status: 'unknown' as const,
+            payload: body,
+            error: 'We could not confirm that this request was saved. Send it again only if it is not in My requests.',
+          };
         });
 
       result.push(item);
     }
 
+    isSendingRef.current = false;
     onSubmitResult(result);
-  }, [ apiFetch, formApi, onSubmitResult, recaptcha, updateTarget ]);
+  }, [ apiFetch, formApi, onSubmitResult, otherResult, recaptcha, updateTarget ]);
 
   if (!appConfig.services.reCaptchaV2.siteKey) {
     return null;
@@ -261,6 +290,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
                 <GridItem colSpan={{ base: 1, lg: 3 }}>
                   <Alert status="info">
                     Only failed address and tag pairs will be retried. A new tag applies to all addresses, and a new address gets all tags.
+                    { otherResult?.some(({ status }) => status !== 'ok') && ' Your other unsent requests will be shown again afterwards.' }
                   </Alert>
                 </GridItem>
               ) }
@@ -286,7 +316,7 @@ const PublicTagsSubmitForm = ({ config, userInfo, retrySubmissions, onSubmitResu
 
           { formApi.formState.errors.root?.message && (
             <GridItem colSpan={{ base: 1, lg: 3 }}>
-              <Alert status="error">{ formApi.formState.errors.root.message }</Alert>
+              <Alert status="error" overflowWrap="anywhere">{ formApi.formState.errors.root.message }</Alert>
             </GridItem>
           ) }
 

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { expectFocusRing } from 'playwright/helpers/focusRing';
 import { test, expect } from 'playwright/lib';
 
 import SocketNewItemsNotice from './SocketNewItemsNotice';
@@ -21,9 +22,7 @@ test('shows keyboard focus on the new transactions button +@dark-mode', async({ 
   const button = component.getByRole('button', { name: '2 more transactions' });
   await page.keyboard.press('Tab');
   await expect(button).toBeFocused();
-  await expect(button).toHaveCSS('outline-style', 'solid');
-  await expect(button).toHaveCSS('outline-width', '2px');
-  await expect(button).toHaveCSS('outline-color', /^rgb\(/);
+  await expectFocusRing(button);
 });
 
 test('connection loss', async({ render }) => {

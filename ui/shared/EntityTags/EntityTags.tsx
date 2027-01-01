@@ -93,7 +93,7 @@ const EntityTags = ({ tags, addressHash, className, isLoading }: Props) => {
           { metaSuitesPlaceholder }
           <PopoverRoot>
             <PopoverTrigger>
-              <Badge loading={ isLoading } cursor="pointer" as="button" _hover={{ color: 'hover' }}>
+              <Badge loading={ isLoading } cursor="pointer" as="button" _hover={{ color: 'hover' }} _focusVisible={{ outlineOffset: '-2px' }}>
                 +{ chips.length - visibleNum }
               </Badge>
             </PopoverTrigger>

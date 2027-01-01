@@ -9,6 +9,7 @@ import getQueryParamString from 'lib/router/getQueryParamString';
 import { PUBLIC_TAG_APPLICATION_ROW } from 'stubs/publicTagSubmissions';
 import { generateListStub } from 'stubs/utils';
 import { Button } from 'toolkit/chakra/button';
+import { isUpdateMode } from 'ui/publicTags/submit/utils';
 import { ACTION_BAR_HEIGHT_DESKTOP } from 'ui/shared/ActionBar';
 import DataListDisplay from 'ui/shared/DataListDisplay';
 import useQueryWithPages from 'ui/shared/pagination/useQueryWithPages';
@@ -80,6 +81,9 @@ const PublicTagApplicationsList = () => {
     }
   }, [ handleEditModalClose ]);
 
+  // The request can change while the user edits it, for example when a moderator picks it up.
+  const latestEditItem = editItem && !isPlaceholderData ? data?.items.find(({ id }) => id === editItem.id) : undefined;
+
   const content = data?.items ? (
     <>
       <Box hideFrom="lg">
@@ -110,6 +114,8 @@ const PublicTagApplicationsList = () => {
     />
   );
 
+  const submitTabTitle = isUpdateMode(router.query) ? 'Update name tag' : 'Submit new tag';
+
   const actionBar = pagination.isVisible ? (
     <StickyPaginationWithText
       text={ null }
@@ -125,7 +131,7 @@ const PublicTagApplicationsList = () => {
       <DataListDisplay
         isError={ isError }
         itemsNum={ data?.items.length }
-        emptyText={ <>No requests yet — submit one from the <strong>Submit new tag</strong> tab.</> }
+        emptyText={ <>No requests yet — submit one from the <strong>{ submitTabTitle }</strong> tab.</> }
         filterProps={{
           hasActiveFilters: Boolean(statusFilter),
           emptyFilteredText: 'There are no requests with this status.',
@@ -142,6 +148,7 @@ const PublicTagApplicationsList = () => {
       { editItem && (
         <PublicTagApplicationEditModal
           item={ editItem }
+          isLocked={ !latestEditItem || !isPublicTagApplicationEditable(latestEditItem) }
           open={ Boolean(editItem) }
           onOpenChange={ handleEditOpenChange }
         />

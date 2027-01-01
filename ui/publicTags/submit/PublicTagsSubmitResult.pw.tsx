@@ -45,12 +45,13 @@ test.describe('wide submitted names', () => {
   const results: Record<string, FormSubmitResult> = {
     success: [ { ...mocks.allSuccessResponses[0], payload } ],
     error: [ { status: 'error', payload, error: 'Some error' } ],
+    'failed update': [ { status: 'error', payload: { ...payload, submissionType: 'update' }, error: 'Some error' } ],
   };
 
   for (const [ status, data ] of Object.entries(results)) {
     test(`fits a wide submitted tag on ${ status } +@mobile`, async({ render }) => {
       const component = await render(<PublicTagsSubmitResult data={ data }/>);
-      await expect(component.getByText(name, { exact: true })).toBeVisible();
+      await expect(component.getByText(name)).toBeVisible();
       await expect.poll(() => component.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
     });
   }

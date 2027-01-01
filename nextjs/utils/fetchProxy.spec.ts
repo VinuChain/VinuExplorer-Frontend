@@ -199,7 +199,12 @@ describe('callers', () => {
   });
 
   it('/api/proxy does not carry the visitor headers over to another configured API', async() => {
-    expect(handlers.proxy.getAllowedOrigins().has(otherApi.origin)).toBe(true);
+    // the proxy sends requests to this API when they name it, so it is a configured one
+    const directReq = createRequest({ url: '/node-api/proxy/direct', headers: { 'x-endpoint': otherApi.origin } });
+    await settle(handlers.proxy.default(directReq, {} as NextApiResponse));
+    expect(otherApi.requests).toMatchObject([ { url: '/direct' } ]);
+    otherApi.reset();
+
     api.respond = redirectTo(`${ otherApi.origin }/landing`);
     const req = createRequest({ url: '/node-api/proxy/api/v2/stats' });
 

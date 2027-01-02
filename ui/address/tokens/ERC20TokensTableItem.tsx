@@ -42,6 +42,9 @@ const ERC20TokensTableItem = ({
     return chain;
   }, [ chainValues ]);
 
+  // the control is hidden when the chain of the row is unknown, because it would use the wrong network
+  const canAddToWallet = !chainValues || Boolean(chainInfo);
+
   return (
     <TableRow className="group" >
       <TableCell verticalAlign="middle">
@@ -66,7 +69,9 @@ const ERC20TokensTableItem = ({
             truncation="constant"
             noIcon
           />
-          <AddressAddToWallet token={ token } ml={ 4 } isLoading={ isLoading } opacity="0" _groupHover={{ opacity: 1 }}/>
+          { canAddToWallet && (
+            <AddressAddToWallet token={ token } chain={ chainInfo } ml={ 4 } isLoading={ isLoading } opacity="0" _groupHover={{ opacity: 1 }}/>
+          ) }
         </Flex>
       </TableCell>
       <TableCell isNumeric verticalAlign="middle">

@@ -38,6 +38,9 @@ const ERC20TokensListItem = ({ token, value, isLoading, chain_values: chainValue
     return chain;
   }, [ chainValues ]);
 
+  // the control is hidden when the chain of the row is unknown, because it would use the wrong network
+  const canAddToWallet = !chainValues || Boolean(chainInfo);
+
   return (
     <ListItemMobile rowGap={ 2 }>
       <Flex alignItems="center" width="100%" columnGap={ 2 }>
@@ -59,7 +62,7 @@ const ERC20TokensListItem = ({ token, value, isLoading, chain_values: chainValue
           truncation="constant"
           noIcon
         />
-        <AddressAddToWallet token={ token } ml={ 2 } isLoading={ isLoading }/>
+        { canAddToWallet && <AddressAddToWallet token={ token } chain={ chainInfo } ml={ 2 } isLoading={ isLoading }/> }
       </Flex>
       { token.exchange_rate !== undefined && token.exchange_rate !== null && (
         <HStack gap={ 3 }>

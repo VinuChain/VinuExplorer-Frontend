@@ -76,6 +76,9 @@ const TokensTableItem = ({
     return chain;
   }, [ chainInfos ]);
 
+  // the control is hidden when the chain of the row is unknown, because it would use the wrong network
+  const canAddToWallet = !chainInfos || Boolean(chainInfo);
+
   return (
     <TableRow className="group">
       <TableCell py={ 3 }>
@@ -116,13 +119,16 @@ const TokensTableItem = ({
                 textStyle="sm"
                 fontWeight={ 500 }
               />
-              <AddressAddToWallet
-                token={ token }
-                isLoading={ isLoading }
-                iconSize={ 5 }
-                opacity={ 0 }
-                _groupHover={{ opacity: 1 }}
-              />
+              { canAddToWallet && (
+                <AddressAddToWallet
+                  token={ token }
+                  chain={ chainInfo }
+                  isLoading={ isLoading }
+                  iconSize={ 5 }
+                  opacity={ 0 }
+                  _groupHover={{ opacity: 1 }}
+                />
+              ) }
             </Flex>
             <Flex columnGap={ 1 } minW={ 0 }>
               <Tag loading={ isLoading }>{ getTokenTypeName(type) }</Tag>

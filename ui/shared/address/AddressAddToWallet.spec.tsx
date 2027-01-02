@@ -52,7 +52,7 @@ interface WalletOptions {
   finalSwitchError?: object;
 }
 
-// A wallet that keeps its own network, answers later than it is asked,
+// A wallet that keeps its own network, logs a request when it arrives, answers it later,
 // and does not select a network when it is added.
 function setupWallet({ known, addError, finalSwitchError }: WalletOptions) {
   let active = OTHER;
@@ -60,8 +60,8 @@ function setupWallet({ known, addError, finalSwitchError }: WalletOptions) {
   const log: Array<string> = [];
 
   request.mockImplementation(async({ method }: { method: string }) => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
     log.push(`${ method } on ${ active }`);
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     switch (method) {
       case 'wallet_switchEthereumChain': {

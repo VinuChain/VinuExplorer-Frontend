@@ -4,6 +4,9 @@ import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 import React from 'react';
 
 import type config from 'configs/app';
+import multichainConfig from 'configs/multichain';
+import { useMultichainContext } from 'lib/contexts/multichain';
+import useAddChain from 'lib/web3/useAddChain';
 import { tokenInfoERC20a } from 'mocks/tokens/tokenInfo';
 import ERC20TokensListItem from 'ui/address/tokens/ERC20TokensListItem';
 import ERC20TokensTableItem from 'ui/address/tokens/ERC20TokensTableItem';
@@ -18,11 +21,13 @@ const LABEL = 'Add token to wallet';
 const DEFAULT_CHAIN = '0x64';
 const ROW_CHAIN = '0x65';
 
-const { request, success, error, web3Wallet } = vi.hoisted(() => ({
+const { request, success, error, web3Wallet, chainWallet, rewardsChain } = vi.hoisted(() => ({
   request: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
   web3Wallet: { isEnabled: true, wallets: [ 'metamask' ], addToken: { isDisabled: false } },
+  chainWallet: { isEnabled: true, wallets: [ 'metamask' ], addToken: { isDisabled: false } },
+  rewardsChain: vi.fn(),
 }));
 
 vi.mock('configs/app', async(importOriginal) => {
@@ -39,14 +44,23 @@ vi.mock('configs/multichain', async() => {
   const { 'default': app } = await import('configs/app');
   return {
     'default': () => ({
-      chains: [ '100', '101' ].map((id) => ({ id, name: `Chain ${ id }`, app_config: { ...app, chain: { ...app.chain, id } } })),
+      chains: [ '100', '101' ].map((id) => ({
+        id,
+        name: `Chain ${ id }`,
+        app_config: { ...app, chain: { ...app.chain, id }, features: { ...app.features, web3Wallet: chainWallet } },
+      })),
     }),
   };
 });
 vi.mock('lib/web3/useProvider', () => ({
   'default': () => ({ data: { wallet: 'metamask', provider: { request } } }),
 }));
-vi.mock('lib/hooks/useRewardsActivity', () => ({ 'default': () => ({ trackUsage: vi.fn() }) }));
+vi.mock('lib/hooks/useRewardsActivity', () => ({
+  'default': () => {
+    rewardsChain(useMultichainContext()?.chain.id);
+    return { trackUsage: vi.fn() };
+  },
+}));
 vi.mock('lib/hooks/useIsMobile', () => ({ 'default': () => false }));
 vi.mock('lib/mixpanel/index', () => ({ logEvent: vi.fn(), EventTypes: {} }));
 vi.mock('toolkit/chakra/toaster', () => ({ toaster: { success, error } }));
@@ -75,15 +89,18 @@ vi.mock('ui/shared/ListItemMobile/ListItemMobile', () => ({
 }));
 
 const token = { ...tokenInfoERC20a, decimals: '18' };
-const chainValues = { '101': '1' };
-const chainInfos = { '101': { holders_count: '1', total_supply: '1', is_verified: true, contract_name: 'Token' } };
+const getChainValues = (id?: string) => id ? { [id]: '1' } : undefined;
+const getToken = (id?: string) => id ?
+  { ...token, chain_infos: { [id]: { holders_count: '1', total_supply: '1', is_verified: true, contract_name: 'Token' } } } :
+  token;
 
-// Every request is logged with the network that is active when it arrives.
+// Every request is logged with the network that is active when it arrives. The answer comes later.
 function setupWallet() {
   let active = '0x1';
   const log: Array<string> = [];
   request.mockImplementation(async({ method, params }: { method: string; params: Array<{ chainId: string }> }) => {
     log.push(`${ method } on ${ active }`);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     if (method === 'wallet_switchEthereumChain') {
       active = params[0].chainId;
       return null;
@@ -98,39 +115,71 @@ const renderUi = (ui: React.ReactNode) => render(<ChakraProvider value={ default
 beforeEach(() => {
   vi.clearAllMocks();
   web3Wallet.addToken.isDisabled = false;
+  chainWallet.addToken.isDisabled = false;
 });
 afterEach(cleanup);
 
 describe('token rows', () => {
   const rows = [
-    { name: 'ERC20TokensTableItem', getRow: (isMultichain: boolean) => (
-      <ERC20TokensTableItem token={ token } value="1" isLoading={ false } chain_values={ isMultichain ? chainValues : undefined }/>
+    { name: 'ERC20TokensTableItem', getRow: (chainId?: string) => (
+      <ERC20TokensTableItem token={ token } value="1" isLoading={ false } chain_values={ getChainValues(chainId) }/>
     ) },
-    { name: 'ERC20TokensListItem', getRow: (isMultichain: boolean) => (
-      <ERC20TokensListItem token={ token } value="1" isLoading={ false } chain_values={ isMultichain ? chainValues : undefined }/>
+    { name: 'ERC20TokensListItem', getRow: (chainId?: string) => (
+      <ERC20TokensListItem token={ token } value="1" isLoading={ false } chain_values={ getChainValues(chainId) }/>
     ) },
-    { name: 'TokensTableItem', getRow: (isMultichain: boolean) => (
-      <TokensTableItem token={ isMultichain ? { ...token, chain_infos: chainInfos } : token } index={ 0 } page={ 1 }/>
+    { name: 'TokensTableItem', getRow: (chainId?: string) => (
+      <TokensTableItem token={ getToken(chainId) } index={ 0 } page={ 1 }/>
     ) },
-    { name: 'TokensListItem', getRow: (isMultichain: boolean) => (
-      <TokensListItem token={ isMultichain ? { ...token, chain_infos: chainInfos } : token } index={ 0 } page={ 1 }/>
+    { name: 'TokensListItem', getRow: (chainId?: string) => (
+      <TokensListItem token={ getToken(chainId) } index={ 0 } page={ 1 }/>
     ) },
   ];
 
   it.each(rows)('$name requests the token on the chain of the row', async({ getRow }) => {
     const log = setupWallet();
-    renderUi(getRow(true));
+    renderUi(getRow('101'));
     fireEvent.click(screen.getByLabelText(LABEL));
     await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
     expect(log).toEqual([ 'wallet_switchEthereumChain on 0x1', `wallet_watchAsset on ${ ROW_CHAIN }` ]);
   });
 
+  it.each(rows)('$name hides the control when the chain of the row is not in the config', ({ getRow }) => {
+    renderUi(getRow('999'));
+    expect(screen.queryByLabelText(LABEL)).toBeNull();
+  });
+
+  it.each(rows)('$name hides the control when its chain turns it off', ({ getRow }) => {
+    chainWallet.addToken.isDisabled = true;
+    renderUi(getRow('101'));
+    expect(screen.queryByLabelText(LABEL)).toBeNull();
+  });
+
+  it.each(rows)('$name keeps the rewards on the chain of the page', ({ getRow }) => {
+    renderUi(getRow('101'));
+    expect(rewardsChain).toHaveBeenCalled();
+    expect(rewardsChain).not.toHaveBeenCalledWith('101');
+  });
+
   it.each(rows)('$name uses the default chain on a single-chain explorer', async({ getRow }) => {
     const log = setupWallet();
-    renderUi(getRow(false));
+    renderUi(getRow());
     fireEvent.click(screen.getByLabelText(LABEL));
     await waitFor(() => expect(success).toHaveBeenCalledTimes(1));
     expect(log).toEqual([ 'wallet_switchEthereumChain on 0x1', `wallet_watchAsset on ${ DEFAULT_CHAIN }` ]);
+  });
+});
+
+describe('adding a missing network', () => {
+  const AddChain = ({ chainId }: { chainId?: string }) => (
+    <button onClick={ useAddChain(multichainConfig()?.chains.find(({ id }) => id === chainId)) }>Add</button>
+  );
+
+  it.each([ [ '101', ROW_CHAIN ], [ undefined, DEFAULT_CHAIN ] ])('with the chain %s asks for the network %s', async(chainId, expected) => {
+    setupWallet();
+    renderUi(<AddChain chainId={ chainId }/>);
+    fireEvent.click(screen.getByText('Add'));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[0][0]).toMatchObject({ method: 'wallet_addEthereumChain', params: [ { chainId: expected } ] });
   });
 });
 

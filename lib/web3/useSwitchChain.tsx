@@ -1,5 +1,7 @@
 import React from 'react';
 
+import type { ClusterChainConfig } from 'types/multichain';
+
 import config from 'configs/app';
 import { useMultichainContext } from 'lib/contexts/multichain';
 
@@ -14,11 +16,11 @@ function getParams(chainConfig: typeof config): { chainId: string } {
   return { chainId: getHexadecimalChainId(Number(chainConfig.chain.id)) };
 }
 
-export default function useSwitchChain() {
-  const { data: { wallet, provider } = {} } = useProvider();
+export default function useSwitchChain(chain?: ClusterChainConfig) {
+  const { data: { wallet, provider } = {} } = useProvider(chain);
   const multichainContext = useMultichainContext();
 
-  const chainConfig = multichainContext?.chain.app_config ?? config;
+  const chainConfig = (chain ?? multichainContext?.chain)?.app_config ?? config;
 
   return React.useCallback(() => {
     if (!wallet || !provider) {

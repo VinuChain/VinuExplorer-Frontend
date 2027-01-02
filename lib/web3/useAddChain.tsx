@@ -1,6 +1,8 @@
 import React from 'react';
 import type { AddEthereumChainParameter } from 'viem';
 
+import type { ClusterChainConfig } from 'types/multichain';
+
 import config from 'configs/app';
 import { useMultichainContext } from 'lib/contexts/multichain';
 import { SECOND } from 'toolkit/utils/consts';
@@ -27,12 +29,12 @@ function getParams(chainConfig: typeof config): AddEthereumChainParameter {
   };
 }
 
-export default function useAddChain() {
-  const { data: { wallet, provider } = {} } = useProvider();
+export default function useAddChain(chain?: ClusterChainConfig) {
+  const { data: { wallet, provider } = {} } = useProvider(chain);
   const { trackUsage } = useRewardsActivity();
   const multichainContext = useMultichainContext();
 
-  const chainConfig = multichainContext?.chain.app_config || config;
+  const chainConfig = (chain ?? multichainContext?.chain)?.app_config || config;
 
   return React.useCallback(async() => {
     if (!wallet || !provider) {

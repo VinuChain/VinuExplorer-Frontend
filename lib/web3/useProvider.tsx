@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type { ClusterChainConfig } from 'types/multichain';
+
 import { getFeaturePayload } from 'configs/app/features/types';
 
 import config from 'configs/app';
@@ -18,16 +20,27 @@ async function initializeMetamask() {
   const { WindowPostMessageStream } = (await import('@metamask/post-message-stream'));
   const { initializeProvider } = (await import('@metamask/providers'));
 
+  // a wallet may have added its own provider while the packages were loading
+  if ('ethereum' in window && window.ethereum) {
+    return;
+  }
+
   const metamaskStream = new WindowPostMessageStream({
     name: 'metamask-inpage',
     target: 'metamask-contentscript',
   });
 
   // this will initialize the provider and set it as window.ethereum
-  initializeProvider({
-    connectionStream: metamaskStream as never,
-    shouldShimWeb3: true,
-  });
+  try {
+    initializeProvider({
+      connectionStream: metamaskStream as never,
+      shouldShimWeb3: true,
+    });
+  } catch (error) {
+    // otherwise, the failed stream keeps listening next to the one of the next attempt
+    metamaskStream.destroy();
+    throw error;
+  }
 }
 
 // Lookups that run at the same time share one injection,
@@ -39,9 +52,10 @@ function injectMetamask() {
   return metamaskInjection;
 }
 
-export default function useProvider() {
+// By default, the chain of the page is used
+export default function useProvider(chain?: ClusterChainConfig) {
   const multichainContext = useMultichainContext();
-  const feature = (multichainContext?.chain.app_config ?? config).features.web3Wallet;
+  const feature = ((chain ?? multichainContext?.chain)?.app_config ?? config).features.web3Wallet;
   const wallets = getFeaturePayload(feature)?.wallets;
 
   const { detect: detectWalletEip6963 } = useDetectWalletEip6963();

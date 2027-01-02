@@ -6,7 +6,8 @@ import type { TokenInfo } from 'types/api/token';
 import type { ClusterChainConfig } from 'types/multichain';
 
 import config from 'configs/app';
-import { MultichainContext } from 'lib/contexts/multichain';
+import { getFeaturePayload } from 'configs/app/features/types';
+import { useMultichainContext } from 'lib/contexts/multichain';
 import useIsMobile from 'lib/hooks/useIsMobile';
 import useRewardsActivity from 'lib/hooks/useRewardsActivity';
 import * as mixpanel from 'lib/mixpanel/index';
@@ -59,11 +60,16 @@ interface Props {
   isLoading?: boolean;
   variant?: 'icon' | 'button';
   iconSize?: number;
+
+  /** Chain of the token, for lists that mix chains. By default, the chain of the page is used. */
+  chain?: ClusterChainConfig;
 }
 
-const AddToWalletControl = ({ className, token, tokenId, isLoading, variant = 'icon', iconSize = 6 }: Props) => {
-  const { data: { wallet, provider } = {} } = useProvider();
-  const switchOrAddChain = useSwitchOrAddChain();
+const AddressAddToWallet = ({ className, token, tokenId, isLoading, variant = 'icon', iconSize = 6, chain }: Props) => {
+  const multichainContext = useMultichainContext();
+  const chainFeature = (chain ?? multichainContext?.chain)?.app_config?.features?.web3Wallet;
+  const { data: { wallet, provider } = {} } = useProvider(chain);
+  const switchOrAddChain = useSwitchOrAddChain(chain);
   const isMobile = useIsMobile();
   const { trackUsage } = useRewardsActivity();
 
@@ -110,7 +116,10 @@ const AddToWalletControl = ({ className, token, tokenId, isLoading, variant = 'i
     }
   }, [ wallet, token, tokenId, switchOrAddChain, provider, trackUsage ]);
 
-  if (!provider || !wallet || !feature.isEnabled || feature.addToken.isDisabled) {
+  // on a multichain explorer, both the explorer and the chain can turn the control off
+  const isDisabled = !feature.isEnabled || feature.addToken.isDisabled || (chainFeature && getFeaturePayload(chainFeature)?.addToken?.isDisabled);
+
+  if (!provider || !wallet || isDisabled) {
     return null;
   }
 
@@ -153,26 +162,6 @@ const AddToWalletControl = ({ className, token, tokenId, isLoading, variant = 'i
         <IconSvg name={ WALLETS_INFO[wallet].icon } boxSize={ iconSize }/>
       </Box>
     </Tooltip>
-  );
-};
-
-interface AddressAddToWalletProps extends Props {
-
-  /** Chain of the token, for lists that mix chains. By default, the chain of the page is used. */
-  chain?: ClusterChainConfig;
-}
-
-const AddressAddToWallet = ({ chain, ...rest }: AddressAddToWalletProps) => {
-  const chainContext = React.useMemo(() => chain ? { chain } : null, [ chain ]);
-
-  if (!chainContext) {
-    return <AddToWalletControl { ...rest }/>;
-  }
-
-  return (
-    <MultichainContext.Provider value={ chainContext }>
-      <AddToWalletControl { ...rest }/>
-    </MultichainContext.Provider>
   );
 };
 

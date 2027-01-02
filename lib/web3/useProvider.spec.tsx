@@ -12,9 +12,13 @@ import { cleanup, render, screen, waitFor } from 'vitest/lib';
 
 import useProvider from './useProvider';
 
-const { initializeProvider } = vi.hoisted(() => ({ initializeProvider: vi.fn() }));
+const { initializeProvider, destroyStream } = vi.hoisted(() => ({ initializeProvider: vi.fn(), destroyStream: vi.fn() }));
 
-vi.mock('@metamask/post-message-stream', () => ({ [String('WindowPostMessageStream')]: vi.fn() }));
+vi.mock('@metamask/post-message-stream', () => ({
+  [String('WindowPostMessageStream')]: class {
+    destroy = destroyStream;
+  },
+}));
 vi.mock('@metamask/providers', () => ({ initializeProvider }));
 vi.mock('./detectWallet', () => ({ 'default': (wallet: string) => ({ wallet, provider: {} }) }));
 vi.mock('./useDetectWalletEip6963', () => ({ 'default': () => ({ detect: () => Promise.resolve(undefined) }) }));
@@ -26,14 +30,14 @@ const withMetamask = getChain('2', { isEnabled: true, wallets: [ 'metamask' ] })
 const withRabby = getChain('3', { isEnabled: true, wallets: [ 'rabby' ] });
 const withMetamaskAndRabby = getChain('4', { isEnabled: true, wallets: [ 'metamask', 'rabby' ] });
 
-const Wallet = () => <span>{ useProvider().data?.wallet }</span>;
+const Wallet = ({ chain }: { chain?: ClusterChainConfig }) => <span>{ useProvider(chain).data?.wallet }</span>;
 
-const renderChains = (chains: Array<ClusterChainConfig>) => {
+const renderChains = (chains: Array<ClusterChainConfig>, chainOfRow?: ClusterChainConfig) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={ client }>
       { chains.map((chain) => (
-        <MultichainContext.Provider key={ chain.id } value={{ chain }}><Wallet/></MultichainContext.Provider>
+        <MultichainContext.Provider key={ chain.id } value={{ chain }}><Wallet chain={ chainOfRow }/></MultichainContext.Provider>
       )) }
     </QueryClientProvider>,
   );
@@ -63,10 +67,17 @@ it('finds the wallet that each chain supports', async() => {
   expect(await screen.findByText('rabby')).toBeTruthy();
 });
 
+it('prefers the given chain to the chain of the page', async() => {
+  renderChains([ withMetamask ], withRabby);
+  expect(await screen.findByText('rabby')).toBeTruthy();
+  expect(screen.queryByText('metamask')).toBeNull();
+});
+
 describe('MetaMask in Firefox, where the provider has to be injected', () => {
   beforeEach(() => {
     vi.unstubAllGlobals();
     vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Firefox');
+    destroyStream.mockReset();
     initializeProvider.mockReset();
     initializeProvider.mockImplementation(() => vi.stubGlobal('ethereum', {}));
   });
@@ -78,6 +89,39 @@ describe('MetaMask in Firefox, where the provider has to be injected', () => {
     renderChains([ withMetamask, withMetamaskAndRabby ]);
     await waitFor(() => expect(screen.getAllByText('metamask')).toHaveLength(2));
     expect(initializeProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not inject it again for a chain that appears later', async() => {
+    renderChains([ withMetamask ]);
+    expect(await screen.findByText('metamask')).toBeTruthy();
+    cleanup();
+    renderChains([ withMetamaskAndRabby ]);
+    expect(await screen.findByText('metamask')).toBeTruthy();
+    expect(initializeProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a provider that appears while the packages are loading', async() => {
+    const provider = {};
+    renderChains([ withMetamask ]);
+    vi.stubGlobal('ethereum', provider);
+    expect(await screen.findByText('metamask')).toBeTruthy();
+    expect(initializeProvider).not.toHaveBeenCalled();
+    expect((window as { ethereum?: unknown }).ethereum).toBe(provider);
+  });
+
+  it('shares one failed start between lookups and then tries once more', async() => {
+    initializeProvider.mockImplementationOnce(() => {
+      throw new Error('Failed');
+    });
+    renderChains([ withMetamask, withMetamaskAndRabby ]);
+    await waitFor(() => expect(destroyStream).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(initializeProvider).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('metamask')).toBeNull();
+    cleanup();
+    renderChains([ withMetamask, withMetamaskAndRabby ]);
+    await waitFor(() => expect(screen.getAllByText('metamask')).toHaveLength(2));
+    expect(initializeProvider).toHaveBeenCalledTimes(2);
   });
 
   it('tries again after a failure', async() => {

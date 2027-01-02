@@ -63,6 +63,9 @@ const TokensListItem = ({
     return chain;
   }, [ chainInfos ]);
 
+  // the control is hidden when the chain of the row is unknown, because it would use the wrong network
+  const canAddToWallet = !chainInfos || Boolean(chainInfo);
+
   return (
     <ListItemMobile rowGap={ 2 }>
       <Grid
@@ -107,7 +110,7 @@ const TokensListItem = ({
           truncation="constant"
           noIcon
         />
-        <AddressAddToWallet token={ token } chain={ chainInfo } isLoading={ isLoading }/>
+        { canAddToWallet && <AddressAddToWallet token={ token } chain={ chainInfo } isLoading={ isLoading }/> }
       </Flex>
       { labelTags.length > 0 && (
         <HStack gap={ 2 } alignItems="flex-start">
